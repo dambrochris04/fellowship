@@ -36,7 +36,7 @@ Rules:
 - Use ONLY numbers and facts in the brief. Never invent scores, records, or events. Double-check every number you write.
 - Use the private background notes only where it is funny and flows. Never list them, never repeat them word for word, no more than one or two per story, and do not use them in every story.
 - Never joke about anything sensitive: health, money struggles, family problems. Teasing about fandom, smack talk, quirks and the league is fine. Keep it affectionate.
-- In the Toilet Bowl the LOWER score advances, and the lowest scorer in the final takes the punishment (18 holes caddying for the champion). Write those stories accordingly.
+- Toilet Bowl: this is a losers bracket. Everyone in it is trying to WIN, because the manager who LOSES (scores less than their opponent) advances to the next round, and the one who loses both games takes the punishment (18 holes caddying for the champion). Nobody is trying to score low or lose on purpose, and never write it as if managers want a bad week. Write it as a fight to escape the punishment, where the 'favorite' is the manager more likely to lose and get stuck, which is a dubious honor. Hailey vs Chandler style: say who is more likely to be the loser and why.
 - Vary sentence shapes and jokes across stories and avoid repeating phrases from the previous stories you are shown. Do not reuse headlines.
 - "managers" must be first names exactly as they appear in the standings.`;
 

@@ -447,14 +447,14 @@ footer p{position:absolute;left:0;right:0;bottom:8px;margin:0;text-shadow:0 1px 
   <section class="panel" id="p-winnings" role="tabpanel" hidden>
     <h2>The Spoils</h2><svg class="orn"><use href="#orn"/></svg>
     <p class="sub" id="poolLine">Counting the gold…</p>
+    <h3>Accolades and Facts</h3>
     <div class="prizes" id="prizes"></div>
+    <h3>Weekly High Score</h3><div class="chips" id="highs"></div>
+    <h3>Rivalry Records</h3><p class="sub" id="rivSub" style="text-align:left;margin-bottom:8px"></p><div class="scroll" id="rivals"></div>
+    <h3>Where the Gold Came From</h3><div class="scroll" id="breakdown"></div>
     <h3>Net Profit This Season</h3>
     <p class="sub" id="netSub" style="text-align:left;margin-bottom:10px"></p>
     <div id="netChart"></div>
-    <h3>Where the Gold Came From</h3><div class="scroll" id="breakdown"></div>
-    <h3>Weekly High Score</h3><div class="chips" id="highs"></div>
-    <h3>Rivalry Records</h3><p class="sub" id="rivSub" style="text-align:left;margin-bottom:8px"></p><div class="scroll" id="rivals"></div>
-    <h3>How the Spoils Are Won</h3><ul id="how"></ul>
   </section>
 
   <section class="panel" id="p-rules" role="tabpanel" hidden>
@@ -464,6 +464,7 @@ footer p{position:absolute;left:0;right:0;bottom:8px;margin:0;text-shadow:0 1px 
       <button data-k="general" aria-pressed="true">General Rules</button>
       <button data-k="scoring" aria-pressed="false">Scoring Rules</button>
       <button data-k="keeper" aria-pressed="false">Keeper Rules</button>
+      <button data-k="winnings" aria-pressed="false">Winnings Rules</button>
     </div>
     <div id="r-general">
       <div class="rcards" id="rGlance"></div>
@@ -471,6 +472,7 @@ footer p{position:absolute;left:0;right:0;bottom:8px;margin:0;text-shadow:0 1px 
       <h3>Rules of the Realm</h3><ul id="rules"></ul>
     </div>
     <div id="r-scoring" hidden><div class="scoring" id="rScoring"></div></div>
+    <div id="r-winnings" hidden><h3>How the Spoils Are Won</h3><ul id="how"></ul></div>
     <div id="r-keeper" hidden><div class="rcards" id="rKeepCards"></div><div id="rWaiver"></div><ul id="rKeep" style="margin-top:16px"></ul></div>
   </section>
 
@@ -541,7 +543,7 @@ const MANAGERS = [
    The champion has no fixed prize: they take whatever is left of the pool (all the buy-ins)
    after every prize below is paid. */
 // Manager photos: add a line per manager (first name) with an image data URI or web address, e.g. Dambro: 'photos/dambro.jpg'
-const MANAGER_PHOTOS = {};
+const MANAGER_PHOTOS = { Tadhg: 'tadhg.jpg' }; // add more as  Name: 'file.jpg', with the image uploaded next to index.html
 const BUY_INS = { '2026': 30 };   // add a line each year the buy-in goes up, e.g. '2027': 35
 const PAY = { weeklyHigh: 5, rivalryWin: 5, rivalrySweep: 10, regSeason: 20, mostPoints: 10, runnerUp: 35, third: 15 };
 const SEASON_OVERRIDES = {
@@ -1410,8 +1412,8 @@ const LORE = {
   ],
   toilet: [
     d => `Deep beneath the Misty Mountains, where the lamps do not reach, ${d.A} and ${d.B} were summoned to the Toilet Bowl. A whisper drifted up from the dark: "Lose it, precious... lose it." The rules here run backward, and that is exactly what makes the cave so cold.`,
-    d => `The Dead Marshes lit up with pale candles as ${d.A} and ${d.B} stepped onto the causeway. In the Toilet Bowl the lower score walks on, and the marsh spirits had already placed their bets. Do not follow the lights. Do not look down. Do not start your kicker.`,
-    d => `Gimli shook his head slowly. "Never thought I would see two managers beg for a bad week," he said, eyeing ${d.A} and ${d.B}. Legolas pointed out that it was the only way to win. Gimli said that was exactly his problem with it.`
+    d => `The Dead Marshes lit up with pale candles as ${d.A} and ${d.B} stepped onto the causeway. In the Toilet Bowl, whoever loses walks on toward the punishment, and the marsh spirits had already placed their bets. Do not follow the lights. Do not look down. Do not let the kicker get hurt.`,
+    d => `Gimli shook his head slowly. "Never thought I would see two managers fighting this hard to avoid a prize," he said, eyeing ${d.A} and ${d.B}. Legolas pointed out that the loser walks on toward the punishment. Gimli said that was exactly his problem with it.`
   ],
   byes: [
     d => `While the rest of the realm marched to war, ${d.A} and ${d.B} took the long way around: a quiet week at the Prancing Pony, feet up, first-round byes earned the hard way. Frodo would have traded the ring for that kind of rest.`,
@@ -1614,7 +1616,7 @@ function storyBrief() {
   L.push('\nWEEK-BY-WEEK RESULTS (W/L, score-opponent score, opponent):');
   ids.forEach(id => L.push(`${nm(id)}: ` + (res.scores[id] || []).slice().sort((a, b) => a.week - b.week).map(g => `W${g.week} ${g.pts > g.oppPts ? 'W' : g.pts < g.oppPts ? 'L' : 'T'} ${g.pts.toFixed(0)}-${g.oppPts.toFixed(0)} ${nm(g.opp)}`).join('; ')));
   let pairs = [];
-  try { if (liveWeek > regEnd) { const pp = playoffPairs(liveWeek); pairs = pp.pairs.map(m => ({ a: m.a, b: m.b, tag: m.br === 'l' ? 'Toilet Bowl (lower score advances)' : 'Playoffs' })); if (pp.byes.length) L.push('\nFIRST-ROUND BYES: ' + pp.byes.map(nm).join(', ')); } else pairs = liveGames(liveWeek).map(g => ({ a: g.a.roster_id, b: g.b.roster_id, tag: 'Regular season' })); } catch (e) {}
+  try { if (liveWeek > regEnd) { const pp = playoffPairs(liveWeek); pairs = pp.pairs.map(m => ({ a: m.a, b: m.b, tag: m.br === 'l' ? 'Toilet Bowl (the LOSER advances toward the punishment; everyone is trying to WIN)' : 'Playoffs' })); if (pp.byes.length) L.push('\nFIRST-ROUND BYES: ' + pp.byes.map(nm).join(', ')); } else pairs = liveGames(liveWeek).map(g => ({ a: g.a.roster_id, b: g.b.roster_id, tag: 'Regular season' })); } catch (e) {}
   L.push('\nTHIS WEEK\'S MATCHUPS, with head-to-head history this season:');
   pairs.forEach(p => { const h = h2hSum(res, p.a, p.b); L.push(`${nm(p.a)} vs ${nm(p.b)} (${p.tag}). Series: ${h.n ? `${h.aw}-${h.bw}${h.t ? '-' + h.t : ''} in favor of ${h.aw >= h.bw ? nm(p.a) : nm(p.b)}` : 'never met'}`); });
   if (Object.keys(MANAGER_NOTES).length) { L.push('\nPRIVATE BACKGROUND NOTES (use only when it is funny and flows, never as a list, never word for word):');
@@ -1893,22 +1895,22 @@ function buildPosts() {
         const nextN = !tb ? pp.wb.find(n => (n.t1_from && n.t1_from.w === m.m) || (n.t2_from && n.t2_from.w === m.m)) : null;
         const nextOpp = nextN ? (nextN.t1 != null ? nextN.t1 : nextN.t2 != null ? nextN.t2 : null) : null;
         const lore = loreText(tb ? 'toilet' : 'playoff', { A, B, rl }, key) || `${A} and ${B} meet in ${rl}.`;
-        const intro = tb ? [`Nobody asks to be in the Toilet Bowl. But here we are, and ${A} and ${B} deserve a proper send-off.`, `I have been dreading writing this one. ${A} against ${B}, and the prize for winning is something nobody wants.`, `Welcome to the one game where playing badly is the plan. ${A} and ${B} are both fighting it out, so let me walk you through how we got here.`][hh0 % 3]
+        const intro = tb ? [`Nobody asks to be in the Toilet Bowl. But here we are, and ${A} and ${B} deserve a proper send-off.`, `I have been dreading writing this one. ${A} against ${B}, and the loser takes a step closer to a prize nobody wants.`, `Welcome to the game where winning is how you stay out of trouble. ${A} and ${B} both have a lot to lose, so let me walk you through how we got here.`][hh0 % 3]
           : [`I have spent more time than I'd like to admit staring at ${A} and ${B}, and this is the matchup that actually matters.`, `Every week ${A} and ${B} show up in my notes, and this time it finally counts for something.`, `Forget everything you think you know about ${A} and ${B}. The playoffs reset the clock, and this is where the season gets real.`][hh0 % 3];
         const hist = H2 && H2.short ? `<p><b class="k">WHAT HISTORY SAYS.</b> ${H2.short}${BN && BN.short ? ' ' + BN.short : ''} ${['Rivalries have a way of ignoring the standings, and I would not read too much into the past.', 'History is fun to bring up, but nobody starts a lineup based on what happened in Week 3.', 'I will say this: the weirdest results in this league tend to come from matchups like this one.'][hh0 % 3]}</p>` : '';
         const hot = ((sa.l3 || 0) - (sa.ppg || 0)) >= ((sb.l3 || 0) - (sb.ppg || 0)) ? a : b, wild = (sa.sd || 0) >= (sb.sd || 0) ? a : b;
         const V = (arr, k) => arr[hsh(key + k) % arr.length];
         const lean = favP < .55 ? `This is about as close as it gets, and I have flip-flopped on it all morning.` : favP < .65 ? `I lean ${nm(fav)}, but this is nowhere near locked in.` : `${nm(fav)} should win this one more often than not.`;
         const mine = tb
-          ? `<p><b class="k">MY TAKE.</b> ${lean} ${V(['Because the lower score moves on, this is a contest to see who can underperform with the most conviction.', 'The rules flip everything here: every bench decision, every injury scare, every late scratch is a gift.', 'Normally you want your players to catch touchdowns. This week, a dropped pass is a victory.', 'There is a strange art to losing on purpose in a league that does not allow tanking, and both managers are about to learn it.', 'It is the one week where a quiet Sunday from your running back is cause for celebration.'], 'tb1')} My numbers give ${nm(fav)} about a ${pct}% chance of the lower score, with a ${f1(fav === a ? sA : sB)} scoring average against ${f1(dog === a ? sA : sB)} for ${nm(dog)}. ${V([`The wild card is ${nm(wild)}, whose scores swing about ${f1((SS[wild] || {}).sd)} points, which can wreck any plan.`, `Keep an eye on ${nm(wild)}: with a ${f1((SS[wild] || {}).sd)}-point swing, one big week would be a disaster here.`, `${nm(wild)} is the unpredictable one, and unpredictable is the last thing you want when the goal is to score less.`], 'tb2')} ${V([`My pick: ${nm(fav)} lays the bigger egg and moves on.`, `I will take ${nm(fav)} to flop the hardest.`, `${nm(fav)} gets my vote for the most impressive disappointment.`, `Give me ${nm(fav)}, and I mean that as the worst possible compliment.`], 'tb3')} ${esc(quip(res.name(a), res.name(b), hsh('q' + key)))}</p>`
+          ? `<p><b class="k">MY TAKE.</b> ${lean} ${V(['Nobody is trying to lose here. The loser moves on toward the punishment, so both of them will be starting their best lineups and praying.', 'Everyone in the Toilet Bowl is trying to win, because the loser moves one step closer to the punishment.', 'The way this bracket works, the loser keeps going, and the only way to get off the road is to win.', 'It is the one week where a win feels like escaping a trap, and a loss feels like walking into one.'], 'tb1')} My numbers give ${nm(fav)} about a ${pct}% chance of being the one who loses and moves on, with a ${f1(fav === a ? sA : sB)} scoring average against ${f1(dog === a ? sA : sB)} for ${nm(dog)}. ${V([`The wild card is ${nm(wild)}, whose scores swing about ${f1((SS[wild] || {}).sd)} points, so a big week could save them.`, `Keep an eye on ${nm(wild)}: with a ${f1((SS[wild] || {}).sd)}-point swing, one huge week would change everything.`, `${nm(wild)} is the unpredictable one, and unpredictable is exactly what you want when you need a miracle.`], 'tb2')} ${V([`My pick: ${nm(fav)} comes up short and moves on to the next round, which is not the kind of advancing anyone wants.`, `I expect ${nm(fav)} to fall short, which sends them one step closer to the punishment.`, `${nm(fav)} is the one I think gets stuck on the road.`, `I have ${nm(fav)} as the likely loser, and I say that with sympathy.`], 'tb3')} ${esc(quip(res.name(a), res.name(b), hsh('q' + key)))}</p>`
           : `<p><b class="k">MY TAKE.</b> ${lean} ${V([`The numbers have ${nm(fav)} at about ${pct}%`, `By my math ${nm(fav)} wins about ${pct}% of the time`, `I make it ${pct}% for ${nm(fav)}`, `The model gives ${nm(fav)} a ${pct}% edge`], 'p1')}, with a ${f1(fav === a ? sA : sB)} scoring average to ${f1(dog === a ? sA : sB)} for ${nm(dog)}. ${V([`But ${nm(hot)} is the hotter team right now`, `Still, ${nm(hot)} has the momentum heading in`, `${nm(hot)} is the one trending upward, though`, `Do not overlook that ${nm(hot)} has been the stronger team lately`], 'p2')}, and ${V([`the wild card is ${nm(wild)}, whose scores swing about ${f1((SS[wild] || {}).sd)} points from week to week.`, `${nm(wild)} is the boom-or-bust piece here, with a ${f1((SS[wild] || {}).sd)}-point swing in weekly scoring.`, `the x-factor is ${nm(wild)}, a ${f1((SS[wild] || {}).sd)}-point weekly swing waiting to happen.`], 'p3')} ${V(['That can sink a favorite or rescue an underdog.', 'Volatility like that makes the favorite less safe than the number suggests.', 'One huge week from that side changes the whole picture.'], 'p4')} ${V([`If you made me bet, I would take ${nm(fav)}`, `My pick is ${nm(fav)}`, `I am riding with ${nm(fav)}`, `I have ${nm(fav)} winning this one`], 'p5')}${favP < .6 ? V([', and I would not be shocked to be wrong', ', though I will not be surprised if this goes the other way', ', but this one could easily flip'], 'p6') : ''}. ${m.r === pp.maxR ? V(['The winner is the champion of the league.', 'And the winner gets to call themselves the champion.', 'Then it is over, and one of them gets the crown.'], 'p7') : `The winner moves on${nextOpp != null ? ` to meet ${nm(nextOpp)}${pp.seedOf[nextOpp] ? ' (the ' + ord(pp.seedOf[nextOpp]) + ' seed)' : ''}` : ''}, and the loser's season ends right here.`} ${esc(quip(res.name(a), res.name(b), hsh('q' + key)))}</p>`;
         const story = `<p class="lore">${lore}</p>${projNote2}<p>${intro}</p>` +
           `<p><b class="k">${A.toUpperCase()}: THE ROAD HERE.</b> ${seedLine(a, tb)} ${arc(a, key)} ${taleBit(a)}</p>` +
           `<p><b class="k">${B.toUpperCase()}: THE ROAD HERE.</b> ${seedLine(b, tb)} ${arc(b, key)} ${taleBit(b)}</p>` + hist + mine +
-          (tb ? `<p><b class="k">THE PRICE.</b> ${esc(PUNISHMENT_TEXT)}. Whoever scores the fewest points in the final game pays it, so for the love of the Shire, bench your best player.</p>` : '') +
+          (tb ? `<p><b class="k">THE PRICE.</b> ${esc(PUNISHMENT_TEXT)}. The manager who loses both games, ending with the lower score in the final, pays it, so for the love of the Shire, start your best lineup and hope.</p>` : '') +
           `<p>${mlink(a, b, 'Open the full matchup')} for lineups and scores.</p>`;
-        const body = `<p>${A} meets ${B} in ${rl}. ${nm(fav)} is ${tb ? 'more likely to move on' : 'the favorite'} at ${pct}%.</p>`;
-        const HK = tb ? [`Toilet Bowl: ${A} and ${B} are both begging for a bad week`, `${A} vs ${B}: the only game where the lowest score wins`, `Down in the dark: ${A} and ${B} fight for the wrong prize`]
+        const body = `<p>${A} meets ${B} in ${rl}. ${tb ? nm(fav) + ' is more likely to lose and move on toward the punishment' : nm(fav) + ' is the favorite'} at ${pct}%.</p>`;
+        const HK = tb ? [`Toilet Bowl: ${A} and ${B} both need a win to stay out of the dark`, `${A} vs ${B}: the loser walks on toward the punishment`, `Down in the dark: ${A} and ${B} are fighting to escape the wrong prize`]
           : [`${A} vs ${B}: only one keeps walking toward Mordor`, `${A} meets ${B}, and the season is on the line`, `Win or go home: ${A} and ${B} face the fire`];
         add(tb ? 'Toilet Bowl' : 'Playoffs', 'league', `${A} vs ${B}: ${rl}`, body, tb ? 90 : 92, [a, b], story, key);
         const last = P[P.length - 1]; last.lore = 'done'; last.hook = HK[hh0 % HK.length];
@@ -3310,7 +3312,7 @@ $('pkTabs').onclick = e => { const b = e.target.closest('button'); if (b) { curP
 $('histTabs').onclick = e => { const b = e.target.closest('button'); if (b) { curHist = b.dataset.k; renderHistory(true); } };
 $('rTabs').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
-  ['general', 'scoring', 'keeper'].forEach(k => { $('r-' + k).hidden = k !== b.dataset.k; });
+  ['general', 'scoring', 'keeper', 'winnings'].forEach(k => { $('r-' + k).hidden = k !== b.dataset.k; });
   [...$('rTabs').children].forEach(x => x.setAttribute('aria-pressed', x === b));
 };
 $('mgrTabs').onclick = e => { const b = e.target.closest('button'); if (b) { curMgr = b.dataset.k; renderManagers(true); } };
