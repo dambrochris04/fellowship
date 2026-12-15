@@ -4,11 +4,11 @@ import { chromium } from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
- 
+
 const MODEL = process.env.CLAUDE_MODEL || 'claude-sonnet-5-5';
 const API_URL = process.env.API_URL || 'https://api.anthropic.com/v1/messages';
 const KEEP = 40; // newest stories kept in stories.json
- 
+
 // 1. Get the brief from the live site (same text as the "Copy story brief" button)
 async function getBrief() {
   if (process.env.BRIEF_FILE) return fs.readFileSync(process.env.BRIEF_FILE, 'utf8');
@@ -24,10 +24,10 @@ async function getBrief() {
     return await page.evaluate(() => storyBrief());
   } finally { await browser.close(); srv.close(); }
 }
- 
+
 // 2. Ask Claude
 const SYSTEM = `You write the weekly stories for a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme). You are a funny, opinionated league columnist with a conversational voice.
- 
+
 Rules:
 - Return ONLY a JSON array, no commentary, no code fences.
 - Each item: {"key":"short-unique-slug","tag":"Playoffs|Toilet Bowl|Matchup|Stat Desk","head":"headline","managers":["Name","Name"],"body":"paragraph one\\n\\nparagraph two"}. Optional "replaces" for Stat Desk items, one of: tale-jump, tale-still, tale-unlucky, tale-sheltered.
@@ -39,12 +39,15 @@ Rules:
 - In the Toilet Bowl the LOWER score advances, and the lowest scorer in the final takes the punishment (18 holes caddying for the champion). Write those stories accordingly.
 - Vary sentence shapes and jokes across stories and avoid repeating phrases from the previous stories you are shown. Do not reuse headlines.
 - "managers" must be first names exactly as they appear in the standings.`;
- 
+
 async function ask(brief, extra = '') {
   const sample = fs.existsSync('style-sample.json') ? fs.readFileSync('style-sample.json', 'utf8') : '[]';
   let prev = '[]'; try { prev = JSON.stringify(JSON.parse(fs.readFileSync('stories.json', 'utf8')).slice(0, 12).map(s => ({ head: s.head, body: s.body }))); } catch {}
   const user = `${brief}\n\n---\nSTYLE EXAMPLES (match this voice and quality, but do not copy their jokes or sentences):\n${sample}\n\nRECENT STORIES ALREADY PUBLISHED (do not repeat their jokes, phrasing, or headlines):\n${prev}\n${extra}`;
-  const r = await fetch(API_URL, { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY || '', 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: MODEL, max_tokens: 16000, system: SYSTEM, messages: [{ role: 'user', content: user }] }) });
+  const call = (extra, max) => fetch(API_URL, { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY || '', 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: MODEL, max_tokens: max, system: SYSTEM, messages: [{ role: 'user', content: user }], ...extra }) });
+  // First try with thinking switched off so the whole budget goes to the stories; if the API refuses that, give it a big budget instead.
+  let r = await call({ thinking: { type: 'disabled' } }, 20000);
+  if (r.status === 400) { console.log('thinking=disabled was refused (' + (await r.text()).slice(0, 200) + '), retrying with a larger budget'); r = await call({}, 48000); }
   if (!r.ok) throw new Error('API error ' + r.status + ' ' + (await r.text()).slice(0, 400));
   const j = await r.json();
   const text = (j.content || []).filter(c => c.type === 'text').map(c => c.text || '').join('');
@@ -52,7 +55,7 @@ async function ask(brief, extra = '') {
   if (!/\[[\s\S]*\]/.test(text)) console.log('REPLY STARTED WITH: ' + (text.slice(0, 700) || JSON.stringify(j).slice(0, 700)));
   return text;
 }
- 
+
 // 3. Check the answer
 export function parseStories(text, names) {
   const m = text.match(/\[[\s\S]*\]/); if (!m) throw new Error('no JSON array in reply');
@@ -66,14 +69,14 @@ export function parseStories(text, names) {
   });
   return a;
 }
- 
+
 // 4. Merge into stories.json
 export function merge(old, fresh, week, now) {
   const keep = old.filter(s => !String(s.key || '').startsWith(`wk${week}-`));
   const made = fresh.map((s, i) => ({ ...s, key: `wk${week}-${String(s.key || i).replace(/[^a-z0-9-]/gi, '-').toLowerCase().replace(/^wk\d+-/, '')}`, date: new Date(now - (i + 1) * 23 * 60000).toISOString() }));
   return made.concat(keep).sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, KEEP);
 }
- 
+
 async function main() {
   if (!process.env.ANTHROPIC_API_KEY && !process.env.API_URL) throw new Error('ANTHROPIC_API_KEY is not set');
   let brief = await getBrief();
@@ -92,4 +95,3 @@ async function main() {
   console.log(`wrote ${stories.length} stories for week ${week}`);
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) main().catch(e => { console.error(e); process.exit(1); });
- 
