@@ -361,6 +361,31 @@ footer p+p{bottom:42px}
 .poster .plv .up{color:#9be39f}.poster .plv .dn{color:#ff9b7a}
 .comic{border:3px solid var(--gold);border-radius:10px;overflow:hidden;background:#120a08;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 .comic img{display:block;width:100%;height:auto}
+.bwrap{overflow-x:auto;padding:4px 2px 10px}
+.bracket{display:flex;min-width:max-content;align-items:stretch}
+.bcol{display:flex;flex-direction:column;width:250px;flex:none;padding-right:28px}
+.bcol:last-child{padding-right:0}
+.bcol .rnd{margin:0 0 8px}
+.bgames{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:16px}
+.bslot,.bpair{position:relative}
+.bpair{display:flex;flex-direction:column;gap:16px}
+.bslot.out::after{content:'';position:absolute;left:100%;top:50%;width:28px;border-top:2px solid var(--ink)}
+.bpair::after{content:'';position:absolute;left:100%;top:25%;bottom:25%;width:14px;border:2px solid var(--ink);border-left:0}
+.bpair::before{content:'';position:absolute;left:calc(100% + 14px);top:50%;width:14px;border-top:2px solid var(--ink)}
+.b3{margin-top:14px;max-width:250px}
+@media(max-width:700px){.bcol{width:225px;padding-right:22px}.bslot.out::after{width:22px}.bpair::after{width:11px}.bpair::before{left:calc(100% + 11px);width:11px}}
+#prizes .prize{text-align:center}#prizes .prize>div{flex:1}#prizes .prize .amt{display:block;margin-top:2px}
+#prizes .prize .hold{margin:12px 0 2px;padding-top:10px;border-top:1px dashed var(--gold)}
+#prizes .prize .hold small{display:block;font-family:'EB Garamond',serif;font-weight:400;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-bottom:2px}
+.pklines{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pkl table{width:100%;min-width:0;font-size:14px}.pkl td{padding:2px 4px}.pkl td.pks{color:var(--mute);width:42px}
+.pkh{font-family:'Cinzel',serif;font-weight:700;text-align:center;margin-bottom:4px}.pkt{text-align:center;font-size:13px;color:var(--mute);margin:6px 0 0}
+.pkch{max-width:440px;margin:12px auto 0}.pkch svg{width:100%;height:auto;display:block}
+.pkrecap{font-size:16px;line-height:1.5;margin:10px 0 6px;text-align:left}
+@media(max-width:700px){.pklines{grid-template-columns:1fr}}
+.liveline{border-left:3px solid var(--ember);padding:4px 10px;margin-top:10px;font-size:15px;color:var(--mute)}
+.gnote{margin-top:14px;padding:12px 14px;border:1px solid var(--gold);border-radius:6px;background:rgba(255,255,255,.25)}.gnote b{font-family:'Cinzel',serif}.gnote p{margin:6px 0}
+.mlink{color:inherit;text-decoration:none;cursor:pointer}.mlink:hover{color:var(--ember)}
 .prize .hold{display:block;font-family:'Cinzel',serif;font-weight:700;font-size:19px;line-height:1.25;color:#2a2014;margin:3px 0 2px}
 #mgrBody .mhead .av{width:160px;height:160px;border-width:3px}
 #mgrBody .mhead{gap:20px}
@@ -712,7 +737,7 @@ function renderStandings(season, week) {
   const rows = Object.values(teams).sort((x, y) => y.w - x.w || y.pf - x.pf);
   $('stSub').textContent = `${season} season, through week ${week}. Ties in wins are broken by points scored.`;
   $('stBody').innerHTML = `<table><thead><tr><th></th><th class="team">Manager</th><th>W</th><th>L</th><th>T</th><th>Points For</th><th>Points Against</th></tr></thead><tbody>` +
-    rows.map((t, i) => `<tr class="${i === 0 ? 'first' : i === rows.length - 1 ? 'last' : ''}"><td class="rank">${i + 1}</td><td class="team">${avatar(t)}<span>${esc(t.name)}</span></td><td>${t.w}</td><td>${t.l}</td><td>${t.t}</td><td>${t.pf.toFixed(2)}</td><td>${t.pa.toFixed(2)}</td></tr>`).join('') + '</tbody></table>';
+    rows.map((t, i) => `<tr class="${i === 0 ? 'first' : i === rows.length - 1 ? 'last' : ''}"><td class="rank">${i + 1}</td><td class="team">${avatar(t)}<span><a href="#managers" class="mlink" data-m="${esc(t.name)}">${esc(t.name)}</a></span></td><td>${t.w}</td><td>${t.l}</td><td>${t.t}</td><td>${t.pf.toFixed(2)}</td><td>${t.pa.toFixed(2)}</td></tr>`).join('') + '</tbody></table>';
   return rows;
 }
 let ST_SEL = null;
@@ -1076,7 +1101,7 @@ function renderWinnings(res) {
     ['Weekly high score', usd(pay.weeklyHigh) + ' each week', 'Regular season only, ties split, no playoff bonus'],
     ['Rivalry records', `${usd(pay.rivalryWin)} for 2 of 3, ${usd(pay.rivalrySweep)} for a sweep`, `Weeks ${RIVALRY_WEEKS.join(', ')}`]
   ];
-  $('prizes').innerHTML = cards.map(([l, a, n]) => `<div class="prize">${icon}<div><b>${esc(l)}</b><span class="amt">${esc(a)}</span><br><small style="color:var(--mute)">${[].concat(n).filter(Boolean).map(x => /^(Holder|Leading): /.test(x) ? `<span class="hold">${esc(x)}</span>` : esc(x)).join('<br>')}</small></div></div>`).join('');
+  $('prizes').innerHTML = cards.map(([l, a, n]) => `<div class="prize">${icon}<div><b>${esc(l)}</b><span class="amt">${esc(a)}</span><br><small style="color:var(--mute)">${[].concat(n).filter(Boolean).map(x => /^(Holder|Leading): /.test(x) ? `<span class="hold"><small>${x.startsWith('Holder') ? 'Holder' : 'Leading'}</small>${esc(x.replace(/^(Holder|Leading): /, ''))}</span>` : esc(x)).join('<br>')}</small></div></div>`).join('');
 
   $('netSub').textContent = `Winnings so far minus the ${usd(buy)} buy-in. Bars to the right of the line are in profit, bars to the left are still in the red.`;
   netChart('netChart', res.rows.map(r => ({ name: r.name, net: r.net, title: `${r.name}: won ${usd(r.total)}, paid ${usd(buy)} in, net ${sg(r.net)}` })));
@@ -1396,14 +1421,15 @@ function renderSeasonPane(it, nets) {
 const NFL_URL = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard';
 const nowMs = () => NOW_OVERRIDE != null ? NOW_OVERRIDE : Date.now();
 /* The weekly feature posts (recap, Comic Desk, Gandalf's Pick, records) are on the Live tab from Wednesday morning until Sunday's 12:15 pm ET run. Add ?preview to the address to see them any day. */
-function liveWin() {
+function liveWin(pick) {
   try {
     if (/[?&]preview\b/.test(location.search)) return true;
     const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(new Date(nowMs())).reduce((o, x) => (o[x.type] = x.value, o), {});
     const d = p.weekday, h = (+p.hour % 24) + (+p.minute) / 60;
-    if (d === 'Thu' || d === 'Fri' || d === 'Sat') return true;
+    if (d === 'Thu' || d === 'Fri') return true;
     if (d === 'Wed') return h >= 9.5;
-    if (d === 'Sun') return h < 12.25;
+    if (d === 'Sat') return pick ? true : h < 8; // recap, Comic Desk and records come down Saturday 8 am ET; Gandalf's Pick stays until Sunday's run
+    if (d === 'Sun') return pick ? h < 12.25 : false;
     return false;
   } catch (e) { return true; }
 }
@@ -1451,15 +1477,19 @@ function recapPost(res, w, head) {
 }
 
 /* ---------------- Trades ---------------- */
-let TRADES = [], TNAMES = {}, PDB_RAW = null;
+let TRADES = [], TNAMES = {}, PDB_RAW = null, WAIVERS = [];
 async function loadTrades(onlyCur) {
   const top = Math.max(1, Math.min(liveWeek || 1, 18));
-  const ws = onlyCur ? [top] : Array.from({ length: top }, (_, i) => i + 1);
+  const ws = onlyCur ? [top - 1, top, top + 1].filter(w => w >= 1 && w <= 18) : Array.from({ length: Math.min(18, top + 1) }, (_, i) => i + 1);
   const lists = await Promise.all(ws.map(w => j(`/league/${LEAGUE_ID}/transactions/${w}`).catch(() => [])));
   const m = new Map(TRADES.map(t => [t.transaction_id, t]));
   lists.forEach(l => (Array.isArray(l) ? l : []).forEach(t => { if (t && t.type === 'trade' && t.status === 'complete') m.set(t.transaction_id, t); }));
   TRADES = Array.from(m.values()).sort((a, b) => (b.created || 0) - (a.created || 0));
+  { const wm = new Map(WAIVERS.map(t => [t.transaction_id, t]));
+    lists.forEach(l => (Array.isArray(l) ? l : []).forEach(t => { if (t && (t.type === 'waiver' || t.type === 'free_agent') && t.status === 'complete' && t.adds) wm.set(t.transaction_id, t); }));
+    WAIVERS = Array.from(wm.values()).filter(t => nowMs() - (t.status_updated || t.created || 0) < 9 * 864e5).sort((a, b) => (a.status_updated || a.created || 0) - (b.status_updated || b.created || 0)); }
   const need = new Set();
+  WAIVERS.forEach(t => Object.keys(t.adds || {}).concat(Object.keys(t.drops || {})).forEach(id => { if (!TNAMES[id]) need.add(id); }));
   TRADES.filter(t => nowMs() - (t.created || 0) < 8 * 864e5).forEach(t => Object.keys(t.adds || {}).concat(Object.keys(t.drops || {})).forEach(id => { if (!TNAMES[id]) need.add(id); }));
   if (TRADES.some(t => nowMs() - (t.created || 0) < 8 * 864e5)) { try { if (!PDB_RAW) PDB_RAW = await j('/players/nfl'); } catch (e) { console.warn(e); } await loadDraft(); }
   if (need.size) {
@@ -1759,6 +1789,35 @@ function recapFacts() {
   return L;
 }
 /* Drawn graphic for the Weekly Recap: last week's results */
+/* Waiver wire post: Sleeper runs waivers around 2-3 am Wednesday. The post shows from Wednesday 3:30 am ET until Saturday 8:00 am ET (the page hides it by the clock; no job run is needed). ?preview shows it any day. */
+function waiverWin() {
+  try {
+    if (/[?&]preview\b/.test(location.search)) return true;
+    const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(new Date(nowMs())).reduce((o, x) => (o[x.type] = x.value, o), {});
+    const d = p.weekday, h = (+p.hour % 24) + (+p.minute) / 60;
+    return d === 'Thu' || d === 'Fri' || (d === 'Wed' && h >= 3.5) || (d === 'Sat' && h < 8);
+  } catch (e) { return true; }
+}
+function lastWedStart() { // midnight (ET) at the start of the most recent Wednesday
+  const n = nowMs(), p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(new Date(n)).reduce((o, x) => (o[x.type] = x.value, o), {});
+  const back = { Wed: 0, Thu: 1, Fri: 2, Sat: 3, Sun: 4, Mon: 5, Tue: 6 }[p.weekday] || 0;
+  return n - back * 864e5 - ((+p.hour % 24) * 60 + (+p.minute)) * 6e4;
+}
+function waiverMoves() {
+  const cut = lastWedStart(), out = [];
+  (WAIVERS || []).forEach(t => {
+    if ((t.status_updated || t.created || 0) < cut) return;
+    const adds = t.adds || {}, drops = t.drops || {};
+    const byR = {}; Object.entries(adds).forEach(([pid, rid]) => { (byR[rid] = byR[rid] || { rid: +rid, add: [], drop: [], bid: (t.settings && t.settings.waiver_bid) || 0, type: t.type, ts: t.status_updated || t.created || 0 }).add.push(pid); });
+    Object.entries(drops).forEach(([pid, rid]) => { if (byR[rid]) byR[rid].drop.push(pid); });
+    Object.values(byR).forEach(x => out.push(x));
+  });
+  return out.map(x => { const pl = pid => { const i = TNAMES[pid] || { n: 'Player ' + pid, p: '', t: '' }, pr = projOf(pid, i); return { n: i.n, pos: i.p, team: i.t, proj: pr.v, est: pr.est }; };
+    const a = x.add.map(pl), d = x.drop.map(pl), net = a.reduce((s_, q) => s_ + q.proj, 0) - d.reduce((s_, q) => s_ + q.proj, 0);
+    const best = a.slice().sort((p1, p2) => p2.proj - p1.proj)[0], skill = q => !/^(K|DEF)$/.test(q.pos);
+    const tag = best && best.proj >= 12 ? 'strong' : (best && skill(best) && best.proj < 5) ? 'pointless' : (d.length && net <= -3) ? 'downgrade' : 'depth';
+    return { ...x, a, d, net, tag, best }; }).sort((p1, p2) => p2.ts - p1.ts);
+}
 function recapBrief() {
   try {
     const res = SEASON_RESULTS[SEASON]; if (!res || !res.scores) return null;
@@ -1788,6 +1847,20 @@ function recapPoster() {
   } catch (e) { return ''; }
 }
 /* Gandalf's Pick of the Week: the closest matchup of the week by scoring average. Used by the story brief and the picture. */
+/* This week's projected scores with every manager's BEST lineup (highest-projected healthy players in the right spots), used by the Wednesday brief */
+function bestBoard() {
+  try {
+    const res = SEASON_RESULTS[SEASON]; if (!res || !PLAYERS || !PROJ.map) return null;
+    const nm = id => res.name(id), f1 = x => x.toFixed(1), out = [];
+    let games = [];
+    if (liveWeek > regEnd) { const pp = playoffPairs(liveWeek); games = pp ? pp.pairs.map(m => ({ a: m.a, b: m.b, tb: m.br === 'l' })) : []; }
+    else games = liveGames(liveWeek).map(g => ({ a: g.a.roster_id, b: g.b.roster_id }));
+    games.forEach(g => { const A = lineupFor(g.a), B = lineupFor(g.b); if (!A || !B || A.proj <= 0 || B.proj <= 0) return;
+      const pa = Math.round(phi((A.proj - B.proj) / (19 * Math.SQRT2)) * 100), sw = (id, L) => L.swaps && L.swaps.length ? ` (needs to start ${L.swaps.slice(0, 2).map(x => x.inn + ' over ' + x.out).join(' and ')} to reach it)` : '';
+      out.push({ a: g.a, b: g.b, A, B, pa, line: `${nm(g.a)} ${f1(A.proj)}${sw(g.a, A)} vs ${nm(g.b)} ${f1(B.proj)}${sw(g.b, B)}: ${pa >= 50 ? nm(g.a) : nm(g.b)} is the projected winner at ${Math.max(pa, 100 - pa)}%${g.tb ? ' (Toilet Bowl: the lower score advances toward the punishment)' : ''}` }); });
+    return out.length ? out : null;
+  } catch (e) { return null; }
+}
 function pickBrief() {
   try {
     const res = SEASON_RESULTS[SEASON]; if (!res || !res.scores) return null;
@@ -1802,7 +1875,7 @@ function pickBrief() {
     cand.sort((x, y) => (x.d - y.d) || (y.t - x.t));
     const c = cand[0], a = c.a, b = c.b, pa = Math.round(phi((SS[a].ppg - SS[b].ppg) / (19 * Math.SQRT2)) * 100), h = h2hSum(res, a, b);
     const team = id => { const r = rowOf(id), q = SS[id]; return `${nm(id)}: ${r ? recStr(r) + ', ranked ' + ord(r.rank) + ', ' : ''}${f1(q.ppg)} points a game, ${f1(q.l3)} over the last three weeks, best week ${q.hi ? f1(q.hi.pts) : '-'}, worst week ${q.low ? f1(q.low.pts) : '-'}`; };
-    const lines = [`${nm(a)} vs ${nm(b)}, Week ${week}, ${c.label}. This is the closest matchup of the week: only ${f1(c.d)} points a game apart.`, team(a), team(b), `Model win chance: ${nm(a)} ${pa}%, ${nm(b)} ${100 - pa}%.`,
+    const lines = [`${nm(a)} vs ${nm(b)}, Week ${week}, ${c.label}. This is the closest matchup of the week: only ${f1(c.d)} points a game apart.`, team(a), team(b), `Model win chance from scoring averages: ${nm(a)} ${pa}%, ${nm(b)} ${100 - pa}%.`, ...(() => { const bb = bestBoard(), g = bb && bb.find(x => (x.a === a && x.b === b) || (x.a === b && x.b === a)); return g ? [`With each manager's BEST possible lineup (their highest-projected healthy players, even if not set yet): ${g.line}.`] : []; })(),
       `Series this season: ${h.n ? `${h.aw}-${h.bw}${h.t ? '-' + h.t : ''} in favor of ${h.aw >= h.bw ? nm(a) : nm(b)}` : 'they have not met'}${allSeries(nm(a), nm(b))}`];
     return { a, b, names: [nm(a), nm(b)], week, photos: [MANAGER_PHOTOS[nm(a)] || '', MANAGER_PHOTOS[nm(b)] || ''], lines,
       scene: 'A funny, epic cartoon scene: a wise old wizard with a long grey beard, a tall pointed grey hat and a gnarled wooden staff, wearing grey robes, stands in a sunny Middle-earth meadow between two comical fantasy heroes who are squaring off, nose to nose, with exaggerated determined faces and silly oversized foam weapons. The wizard looks amused and holds up a glowing crystal ball as if making a prediction. Cheering hobbits watch from a hillside.' };
@@ -1826,6 +1899,7 @@ function storyBrief() {
   let pairs = [];
   try { if (liveWeek > regEnd) { const pp = playoffPairs(liveWeek); pairs = pp.pairs.map(m => ({ a: m.a, b: m.b, tag: m.br === 'l' ? 'Toilet Bowl (the LOSER advances toward the punishment; everyone is trying to WIN)' : 'Playoffs' })); if (pp.byes.length) L.push('\nFIRST-ROUND BYES: ' + pp.byes.map(nm).join(', ')); } else pairs = liveGames(liveWeek).map(g => ({ a: g.a.roster_id, b: g.b.roster_id, tag: 'Regular season' })); } catch (e) {}
   try { recapFacts().forEach(x => L.push(x)); } catch (e) {}
+  try { const bb = bestBoard(); if (bb) { L.push(`\nPROJECTED SCORES THIS WEEK, assuming every manager starts their BEST lineup (highest-projected healthy players in the right spots). Use these for predictions:`); bb.forEach(x => L.push(x.line)); } } catch (e) {}
   try { const pk = pickBrief(); if (pk) { L.push(`\nGANDALF'S PICK OF THE WEEK MATCHUP (the matchup for the Gandalf's Pick story):`); pk.lines.forEach(x => L.push(x)); } } catch (e) {}
   L.push('\nTHIS WEEK\'S MATCHUPS, with head-to-head history this season:');
   pairs.forEach(p => { const h = h2hSum(res, p.a, p.b); L.push(`${nm(p.a)} vs ${nm(p.b)} (${p.tag}). Series: ${h.n ? `${h.aw}-${h.bw}${h.t ? '-' + h.t : ''} in favor of ${h.aw >= h.bw ? nm(p.a) : nm(p.b)}` : 'never met'}${allSeries(nm(p.a), nm(p.b))}`); });
@@ -1900,7 +1974,7 @@ const plainText = h => String(h || '').replace(/<\/(p|li|h\d)>/g, '\n').replace(
 /* Graphic posts that get a longer write-up from the weekly job. The job asks Claude to write them and saves writeups.json. */
 function writeupBriefs() {
   try {
-    return buildPosts().filter(p => /^poster-/.test(p.key) && p.sig && p.slot).map(p => ({ key: p.key, sig: p.sig, tag: p.tag, head: plainText(p.hook || p.head), facts: plainText(p.orig || p.story || p.body), words: /^poster-comic-/.test(p.key) ? [150, 300] : [100, 200] }));
+    return buildPosts().filter(p => /^poster-/.test(p.key) && p.sig && (p.slot || p.wire)).map(p => ({ key: p.key, sig: p.sig, tag: p.tag, head: plainText(p.hook || p.head), facts: plainText(p.orig || p.story || p.body), words: /^poster-comic-/.test(p.key) ? [150, 300] : p.wire ? [180, 300] : [100, 200] }));
   } catch (e) { return []; }
 }
 let COMICS = [];
@@ -2090,13 +2164,14 @@ function buildPosts() {
   (EXTRA_STORIES || []).forEach((e, i) => { try {
     if (!e || !e.head || !e.body || e.retired) return;
     if (isG(e) && e !== PICK_E) return; // only the newest Gandalf's Pick is shown // a retired Weekly Recap is taken off the Live tab but stays saved for the story memory
-    { const tt = Date.parse(e.date); if ((isG(e) || /^weekly recap$/i.test(e.tag || '')) && (!liveWin() || (tt && now - tt > 6 * 864e5))) return; }
+    { const tt = Date.parse(e.date); if ((isG(e) || /^weekly recap$/i.test(e.tag || '')) && (!liveWin(isG(e)) || (tt && now - tt > 6 * 864e5))) return; }
     const want = (e.managers || []).map(x => String(x).toLowerCase()), ids = Object.keys(res.scores).map(Number).filter(id => want.includes(String(res.name(id)).toLowerCase()));
     const fmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b class="k">$1</b>'), paras = String(e.body).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
     const deck = paras[0].length > 230 ? paras[0].slice(0, 227).replace(/\s+\S*$/, '') + '...' : paras[0];
     add(e.tag || 'Story', 'league', esc(e.head), `<p>${fmt(deck)}</p>`, 96, ids.length ? ids : null, paras.map(x => `<p>${fmt(x)}</p>`).join(''), 'x-' + (e.key || i));
     const p = P[P.length - 1]; p.lore = 'done'; p.hook = e.head; const t = Date.parse(e.date); if (t) p.ts = Math.min(t, now - 60000);
     if (/^weekly recap$/i.test(e.tag || '')) { p.slot = 1; p.poster = true; const ri = (COMICS || []).find(x => x.kind === 'recap'); p.img = ri ? `<div class="comic"><img src="${esc(ri.file)}" alt="${esc(e.head)}" loading="lazy"></div>` : (recapPoster() || null); }
+    if (isG(e) && ids.length === 2) { const ll = gandalfLive(ids[0], ids[1]); if (ll) { p.body += ll; p.story += ll; } }
     if (isG(e)) { p.slot = 3; p.poster = true; const pi = (COMICS || []).find(x => x.kind === 'pick'); if (pi) p.img = `<div class="comic"><img src="${esc(pi.file)}" alt="${esc(e.head)}" loading="lazy"></div>`; }
   } catch (err) { console.warn('story skipped', err); } });
   if (TALES && TALES.ids.length >= 6) {
@@ -2593,6 +2668,18 @@ function buildPosts() {
     const q = P[P.length - 1]; q.poster = true; q.lore = 'done'; q.hook = c.head; q.img = `<div class="comic"><img src="${esc(c.file)}" alt="${esc(c.head)}" loading="lazy"></div>`;
     const t = Date.parse(c.date); if (t) q.ts = Math.min(t, now - 60000);
   } catch (e) { console.warn('comic skipped', e); } }
+  if (waiverWin()) { try { // Waiver wire: one post for every claim Sleeper processed this week
+    const mv = waiverMoves();
+    if (mv.length) {
+      const f1_ = x => x.toFixed(1), pn = q => `${esc(q.n)}${q.pos ? ` (${esc(q.pos)}${q.team ? ', ' + esc(q.team) : ''})` : ''}`, who = x => nm(x.rid), bid = x => x.type === 'waiver' && x.bid > 0 ? ` for a $${x.bid} bid` : x.type === 'free_agent' ? ' as a free agent' : '';
+      const line = x => `<li><b>${who(x)}</b> added ${x.a.map(q => `${pn(q)}, projected ${f1_(q.proj)}${q.est ? ' (estimate)' : ''}`).join(' and ')}${bid(x)}${x.d.length ? `, and dropped ${x.d.map(q => `${pn(q)}, projected ${f1_(q.proj)}`).join(' and ')}` : ''}. Net projection change: ${x.net >= 0 ? '+' : ''}${f1_(x.net)}. <i>${{ strong: 'Looks like a strong pickup.', pointless: 'Looks like a pointless pickup.', downgrade: 'Looks like a downgrade.', depth: 'Depth move.' }[x.tag]}</i></li>`;
+      const goods = mv.filter(x => x.tag === 'strong'), duds = mv.filter(x => x.tag === 'pointless'), top = goods.slice().sort((p1, p2) => p2.best.proj - p1.best.proj)[0];
+      const head = top ? `Waiver wire: ${mv.length} move${mv.length === 1 ? '' : 's'}, and ${esc(top.best.n)} is the pickup to watch` : `Waiver wire: ${mv.length} move${mv.length === 1 ? '' : 's'} went through this week`;
+      const ids = Array.from(new Set(mv.map(x => x.rid))).filter(id => teams[id]).slice(0, 4);
+      add('Waiver Wire', 'league', head, `<p>${mv.length} waiver and free-agent move${mv.length === 1 ? '' : 's'} went through since Wednesday morning. ${goods.length} look strong and ${duds.length} look pointless.</p>`, 70, ids.length ? ids : null, `<ul>${mv.map(line).join('')}</ul>`, 'poster-waiver');
+      const q = P[P.length - 1]; q.lore = 'done'; q.hook = head; q.wire = true; q.pin = true; q.pri = 295; q.ts = Math.min(Math.max(...mv.map(x => x.ts)), now - 60000);
+    }
+  } catch (e) { console.warn('waiver post skipped', e); } }
   try { // Injury Desk: starters listed out, doubtful or questionable for this week's games
     const inj = (phase !== 'over' && !nflDone) ? injuryList(week) : [];
     if (inj.length) {
@@ -2972,7 +3059,7 @@ async function refreshLive() {
     weeks[liveWeek] = await j(`/league/${LEAGUE_ID}/matchups/${liveWeek}`);
     if (liveWeek > regEnd) { WB = await j('/league/' + LEAGUE_ID + '/winners_bracket').catch(() => WB); LB = await j('/league/' + LEAGUE_ID + '/losers_bracket').catch(() => LB); }
     await loadNfl();
-    await Promise.all([loadPlayers(), loadStats(true)]).catch(() => {});
+    await Promise.all([loadPlayers(), loadStats(true), loadProj()]).catch(() => {});
     const res = computeSeason({ teams, weeks, regEnd, isFinal, wb: WB, lb: LB, season: SEASON, playoffTeams: (lg.settings || {}).playoff_teams });
     SEASON_RESULTS[SEASON] = res;
     await loadTrades(true).catch(() => {});
@@ -3015,7 +3102,7 @@ function renderSchedule(refocus) {
   if (!list.length) return;
   const years = Array.from(new Set(Object.keys(SEASON_RESULTS).concat(String(SEASON)))).sort().reverse();
   if (!years.includes(curSchYear)) curSchYear = String(SEASON);
-  $('schYears').innerHTML = years.map(y => `<button data-y="${esc(y)}" aria-pressed="${y === curSchYear}">${y === String(SEASON) ? 'Current Season' : esc(y)}</button>`).join('');
+  $('schYears').innerHTML = years.filter(y => y !== String(SEASON)).map(y => `<button data-y="${esc(y)}" aria-pressed="${y === curSchYear}" title="Click again to go back to this season">${esc(y)}</button>`).join('');
   const past = curSchYear !== String(SEASON) && SEASON_RESULTS[curSchYear];
   if (past) list = Array.from(new Set(past.rows.map(x => x.name))).sort((a, b) => a.localeCompare(b)).map(n => ({ name: n }));
   if (!list.some(t => t.name === curSch)) curSch = list[0].name;
@@ -3121,12 +3208,37 @@ function projOf(pid, pl) {
   const a = avgPts(pid);
   return { v: a != null ? a : (POS_DEF[pl.p] || 8), est: true };
 }
+/* Assume every manager starts their highest-projected players in the right spots: starters whose games have started or finished stay locked, and the open slots are filled with the best-projected healthy players on the roster (FLEX slots take the best of what is left). */
+const SLOT_ELIG = { FLEX: ['RB', 'WR', 'TE'], SUPER_FLEX: ['QB', 'RB', 'WR', 'TE'], REC_FLEX: ['WR', 'TE'], WRRB_FLEX: ['WR', 'RB'] };
+function bestFor(m, rows, locked) {
+  if (!PLAYERS || !NFL || !m.players || !m.players.length || !ROSTER_POS.length) return null;
+  const G = {}; NFL.forEach(e => { G[normAb(e.home.ab)] = e; G[normAb(e.away.ab)] = e; });
+  const used = new Set(), out = [];
+  let total = 0, rem = 0;
+  rows.forEach((r, i) => { if (locked[i]) { total += locked[i].exp; used.add(String(m.starters[i])); rem += r.k === 'in' ? 0.5 : 0; } });
+  const out_ = new Set(['Out', 'IR', 'PUP', 'Sus', 'Suspended', 'NA']);
+  const cands = m.players.map(String).filter(pid => !used.has(pid)).map(pid => {
+    const pl = PLAYERS[pid]; if (!pl) return null; const e = G[pl.t]; if (!e || e.state === 'post' || e.state === 'in') return null;
+    const raw = PDB_RAW && PDB_RAW[pid], hurt = raw && out_.has(raw.injury_status);
+    return { pid, pl, v: hurt ? 0 : projOf(pid, pl).v };
+  }).filter(Boolean);
+  const prio = slot => SLOT_ELIG[slot] ? (slot === 'SUPER_FLEX' ? 3 : slot === 'FLEX' ? 2 : 1) : 0;
+  const open = rows.map((r, i) => i).filter(i => !locked[i]).sort((x, y) => prio(ROSTER_POS[x]) - prio(ROSTER_POS[y]));
+  const swaps = [], pick = {};
+  open.forEach(i => {
+    const slot = ROSTER_POS[i], el = SLOT_ELIG[slot];
+    const pool = cands.filter(c => !used.has(c.pid) && (el ? el.includes(c.pl.p) : c.pl.p === slot)).sort((a, b) => b.v - a.v);
+    const c = pool[0]; if (c) { used.add(c.pid); pick[i] = c; total += c.v; rem += 1; }
+  });
+  open.forEach(i => { const c = pick[i], r = rows[i]; if (c && String(m.starters[i]) !== c.pid && c.v > (r.proj || 0) + 0.5) swaps.push({ slot: r.slot, out: r.name, outV: r.proj || 0, inn: c.pl.n, inV: c.v, gain: c.v - (r.proj || 0) }); });
+  return { proj: total, rem, swaps: swaps.sort((a, b) => b.gain - a.gain) };
+}
 function lineupFor(rid) {
   const m = (weeks[liveWeek] || []).find(x => x.roster_id === rid);
   if (!m || !m.starters || !m.starters.length) return null;
   const G = {};
   (NFL || []).forEach(e => { G[normAb(e.home.ab)] = e; G[normAb(e.away.ab)] = e; });
-  let est = false, rem = 0, delta = 0;
+  let est = false, rem = 0, delta = 0; const lockedExp = {};
   const rows = m.starters.map((pid, i) => {
     const empty = pid === '0' || pid == null;
     const pl = empty ? { n: 'Empty slot', p: '', t: '' } : (PLAYERS && PLAYERS[pid]) || { n: 'Player ' + pid, p: '', t: '' };
@@ -3144,12 +3256,14 @@ function lineupFor(rid) {
     const pr = empty ? { v: 0, est: false } : projOf(pid, pl);
     if (pr.est && (k === 'pre' || k === 'in' || k === 'unk')) est = true;
     const exp = k === 'post' || k === 'bye' ? pts : k === 'in' ? Math.max(pts, pr.v) : k === 'pre' ? pr.v : (pts ? Math.max(pts, pr.v) : pr.v);
-    delta += exp - pts;
+    delta += exp - pts; if (k === 'post' || k === 'in') lockedExp[i] = { exp };
     rem += k === 'pre' ? 1 : k === 'in' ? 0.5 : k === 'unk' && !pts ? 1 : 0;
     return { slot: SLOT[ROSTER_POS[i]] || ROSTER_POS[i] || '', name: pl.n, pos: pl.p, team: pl.t, k, label, pts, proj: pr.v };
   });
   const cur = m.points || 0;
-  return { rows, cur, proj: cur + delta, rem, est, left: rows.filter(r => r.k === 'pre' || r.k === 'in') };
+  let proj = cur + delta, swaps = [], remX = rem;
+  try { const b = bestFor(m, rows, lockedExp); if (b && b.proj > 0) { proj = b.proj; swaps = b.swaps; remX = b.rem; } } catch (e) { console.warn(e); }
+  return { rows, cur, proj, projAsSet: cur + delta, swaps, rem: remX, est, left: rows.filter(r => r.k === 'pre' || r.k === 'in') };
 }
 function renderDetail() {
   const box = $('liveDetail'), d = liveDetail, nm = id => esc(teams[id] ? teams[id].name : '?');
@@ -3169,6 +3283,7 @@ function renderDetail() {
   const notes = [];
   notes.push(PROJ.map ? "Projections come from Sleeper's weekly player projections." : "Sleeper's projections could not be loaded, so remaining players are estimated from their season scoring averages.");
   notes.push('The win chance is a rough estimate and shifts as games finish.');
+  notes.push('Projections assume each manager starts their highest-projected healthy players in the right spots, even if their lineup is not set that way yet.');
   if (!NFL) notes.push('NFL game times are unavailable, so who has played is not shown.');
   if (PLAYERS_ERR) notes.push('Player names could not be loaded.');
   box.innerHTML = back +
@@ -3176,7 +3291,7 @@ function renderDetail() {
     (real ? '' : `<p class="sub" style="text-align:left">${nm(d.a)} and ${nm(d.b)} do not play each other this week. This is a head to head comparison of their lineups.</p>`) +
     `<div class="mvs">${side(d.a, A)}<div class="mmid">vs</div>${side(d.b, B)}</div>` +
     `<div class="wp" role="img" aria-label="Win chance, ${pctA} percent ${esc(teams[d.a] ? teams[d.a].name : '')}"><div style="width:${pctA}%"></div></div><div class="wpl"><span>${pctA}%</span><span>${100 - pctA}%</span></div>` +
-    `<div class="verdict">${verdict}</div>` + leftTxt(d.a, A) + leftTxt(d.b, B) +
+    `<div class="verdict">${verdict}</div>` + leftTxt(d.a, A) + leftTxt(d.b, B) + [[d.a, A], [d.b, B]].map(([id, L]) => L.swaps && L.swaps.length ? `<p><b>${nm(id)} should start:</b> ${L.swaps.slice(0, 4).map(x => `${esc(x.inn)} over ${esc(x.out)} at ${esc(x.slot)} (+${x.gain.toFixed(1)})`).join(', ')}. The projection above assumes this.</p>` : '').join('') +
     `<div class="mcols"><div><h3>${nm(d.a)}</h3>${tbl(A)}</div><div><h3>${nm(d.b)}</h3>${tbl(B)}</div></div>` +
     `<p class="sub" style="margin-top:14px">${esc(notes.join(' '))}</p>`;
 }
@@ -3210,7 +3325,7 @@ $('p-live').onclick = e => {
   if (t) liveAct(t);
 };
 $('p-live').onkeydown = e => { if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('click')) liveAct(e.target); };
-$('schYears').onclick = e => { const b = e.target.closest('button'); if (b) { curSchYear = b.dataset.y; renderSchedule(false); } };
+$('schYears').onclick = e => { const b = e.target.closest('button'); if (b) { curSchYear = (curSchYear === b.dataset.y) ? String(SEASON) : b.dataset.y; renderSchedule(false); } };
 $('schTabs').onclick = e => { const b = e.target.closest('button'); if (b) { curSch = b.dataset.k; renderSchedule(true); } };
 
 /* ---------------- Playoff model ---------------- */
@@ -3454,6 +3569,10 @@ function bracketModel(pm, res) {
   Object.entries(res.scores).forEach(([id, list]) => { const b = base[id]; if (b) list.forEach(g => { b.pf += g.pts; b.n++; }); });
   const totN = ids.reduce((a, id) => a + base[id].n, 0), lm = totN ? ids.reduce((a, id) => a + base[id].pf, 0) / totN : 105;
   const mu = {}; ids.forEach(id => { mu[id] = (base[id].pf + 3 * lm) / (base[id].n + 3); });
+  // (empty lineups, or weeks Sleeper has no projections for yet, fall back to the scoring average)
+  // Playoff weeks: use each team's actual lineup (projected points still to come from the starters who have not played) instead of the season average
+  const remP = {}, remF = {};
+  try { if (liveWeek > regEnd && PLAYERS) ids.forEach(id => { const L = lineupFor(id); const left = L ? L.proj - L.cur : 0; if (L && L.rows && L.rows.length && (left > 1 || (L.rem === 0 && L.cur > 0))) { remP[id] = Math.max(0, left); remF[id] = Math.min(1, L.rem / L.rows.length); } }); } catch (e) { console.warn(e); }
   const SD = 19, N = 10000, f = nflFrac();
   const ptsOf = (wk, id) => { const e = (weeks[wk] || []).find(x => x.roster_id === id); return e && e.points ? e.points : 0; };
   const all = [].concat(nodesW.map(m => ({ k: 'w' + m.m, m, br: 'w' })), nodesL.map(m => ({ k: 'l' + m.m, m, br: 'l' })));
@@ -3488,9 +3607,9 @@ function bracketModel(pm, res) {
         const { wk, done } = play(x), pa = ptsOf(wk, a), pb = ptsOf(wk, b);
         let fr = 0;
         if (!done && wk === curWeek && pa + pb > 0) fr = f != null ? f : Math.min(0.95, (pa + pb) / (mu[a] + mu[b]));
-        const rf = 1 - fr;
-        const sa = (done ? 0 : pa) + (done ? pa : (rf > 0 ? mu[a] * rf + SD * Math.sqrt(rf) * gauss() : 0));
-        const sb = (done ? 0 : pb) + (done ? pb : (rf > 0 ? mu[b] * rf + SD * Math.sqrt(rf) * gauss() : 0));
+        const rf = 1 - fr, useL = !done && wk === curWeek && remP[a] != null && remP[b] != null;
+        const sa = useL ? pa + remP[a] + (remF[a] > 0 ? SD * Math.sqrt(remF[a]) * gauss() : 0) : (done ? 0 : pa) + (done ? pa : (rf > 0 ? mu[a] * rf + SD * Math.sqrt(rf) * gauss() : 0));
+        const sb = useL ? pb + remP[b] + (remF[b] > 0 ? SD * Math.sqrt(remF[b]) * gauss() : 0) : (done ? 0 : pb) + (done ? pb : (rf > 0 ? mu[b] * rf + SD * Math.sqrt(rf) * gauss() : 0));
         const aWins = x.br === 'l' ? sa < sb : sa >= sb;
         if (aWins) { w = a; l = b; } else { w = b; l = a; }
       }
@@ -3501,7 +3620,7 @@ function bracketModel(pm, res) {
     if (finalL) { const r = sim['l' + finalL.m]; if (r && r.w != null && r.l != null) pay[TOILET_PUNISHED === 'loser' ? r.l : r.w]++; }
   }
   const top = (o, i) => Object.entries(o).sort((x, y) => y[1] - x[1]).slice(0, 2).map(([id, c]) => ({ id: +id, p: c / N }));
-  return { nodesW, nodesL, official, seedOf, mu, N, occ, win, title, runner, final, pay, finalW, finalL, top, ptsOf, play, wkOf, mu, ids, byes: pm.byes, pt };
+  return { nodesW, nodesL, official, seedOf, mu, N, occ, win, title, runner, final, pay, finalW, finalL, top, ptsOf, play, wkOf, mu, ids, byes: pm.byes, pt, remP };
 }
 function renderBracket(pm, res, opts) {
   const only = opts && opts.only, bm = bracketModel(pm, res), nm = id => esc(res.name(id));
@@ -3535,16 +3654,17 @@ function renderBracket(pm, res, opts) {
     else {
       const fr = m['t' + (i + 1) + '_from'], tp = bm.top(bm.occ[x.k][i]);
       label = fr ? `${fr.w != null ? 'Winner' : 'Loser'} of game ${(fr.w != null ? fr.w : fr.l) % 100}` : 'To be decided';
-      if (tp.length) sub = ` <small>likely ${nm(tp[0].id)} ${P(tp[0].p)}</small>`;
+      if (tp.length && (wk === curWeek || done)) sub = ` <small>likely ${nm(tp[0].id)} ${P(tp[0].p)}</small>`;
     }
     const cand = known ? id : (bm.top(bm.occ[x.k][i])[0] || {}).id, oc = (known ? o : (bm.top(bm.occ[x.k][1 - i])[0] || {}).id);
     let pts = '–', pc = '', cls = '';
-    if (cand != null) {
+    const later = !done && m.w == null && wk !== curWeek; // later rounds stay empty until their lineups are set
+    if (cand != null && !later) {
       const act = bm.ptsOf(wk, cand);
       if (m.w != null || done) { pts = act ? act.toFixed(2) : '–'; if (m.w != null) cls = m.w === cand ? 'w' : 'l'; }
       else {
         const fr = act > 0 && wk === curWeek ? (nflFrac() != null ? nflFrac() : Math.min(.95, act / bm.mu[cand])) : 0;
-        const pr = act + bm.mu[cand] * (1 - fr);
+        const pr = (bm.remP && bm.remP[cand] != null && wk === curWeek) ? act + bm.remP[cand] : act + bm.mu[cand] * (1 - fr);
         pts = (act > 0 ? act.toFixed(2) + ' ▸ ' : '') + pr.toFixed(1);
         if (known && o != null) { const wins = (bm.win[x.k][id] || 0) / bm.N; pc = P(wins); }
         else if (cand != null) pc = '';
@@ -3562,12 +3682,24 @@ function renderBracket(pm, res, opts) {
     return `<div class="bgame ${status === 'LIVE' ? 'live' : ''}"><div class="btt"><span>${tag}</span><span>${status}</span></div>${side(x, 0, a, b)}${side(x, 1, a, b)}</div>`;
   };
   const rounds = br => { const o = {}; bm.nodesW.concat(bm.nodesL); (br === 'w' ? bm.nodesW : bm.nodesL).forEach(m => (o[m.r] = o[m.r] || []).push(m)); return o; };
-  const section = br => {
+  const sectionOld = br => {
     const rs = rounds(br), nr = Math.max(...Object.keys(rs).map(Number));
     return Object.keys(rs).sort((a, b) => a - b).map(r => {
       const nm_ = br === 'w' ? (+r === nr ? 'The Final' : +r === nr - 1 ? 'Semifinals' : +r === 1 ? 'Round 1' : 'Round ' + r) : (+r === nr ? 'The Final' : 'Round ' + r);
       return `<div class="rnd">${nm_}<small>Week ${bm.wkOf(+r)}</small></div><div class="bg">${rs[r].sort((a, b) => (a.p || 9) - (b.p || 9) || a.m - b.m).map(m => gameHTML({ m, br, k: br + m.m })).join('')}</div>`;
     }).join('');
+  };
+  const section = br => {
+    const rs = rounds(br), keys = Object.keys(rs).map(Number).sort((a, b) => a - b), nr = keys[keys.length - 1];
+    const rname = r => br === 'w' ? (r === nr ? 'The Final' : r === nr - 1 ? 'Semifinals' : r === 1 ? 'Round 1' : 'Round ' + r) : (r === nr ? 'The Final' : 'Round ' + r);
+    const gm = m => gameHTML({ m, br, k: br + m.m }), third = [];
+    const cols = keys.map((r, i) => {
+      const all = rs[r].slice().sort((a, b) => (a.p || 9) - (b.p || 9) || a.m - b.m), main = all.filter(m => m.p !== 3); all.filter(m => m.p === 3).forEach(m => third.push(m));
+      const nextN = i < keys.length - 1 ? rs[keys[i + 1]].filter(m => m.p !== 3).length : 0;
+      const inner = nextN && main.length === nextN * 2 ? Array.from({ length: nextN }, (_, k) => `<div class="bpair"><div>${gm(main[2 * k])}</div><div>${gm(main[2 * k + 1])}</div></div>`).join('') : main.map(m => `<div class="bslot${nextN ? ' out' : ''}">${gm(m)}</div>`).join('');
+      return `<div class="bcol"><div class="rnd">${rname(r)}<small>Week ${bm.wkOf(r)}</small></div><div class="bgames">${inner}</div></div>`;
+    }).join('');
+    return `<div class="bwrap"><div class="bracket">${cols}</div>${third.map(m => `<div class="b3">${gm(m)}</div>`).join('')}</div>`;
   };
   const rtbl = (list, col, lab) => `<table><thead><tr><th class="team">Manager</th><th>Seed</th><th>${lab}</th></tr></thead><tbody>${list.map(r => `<tr><td class="nm">${nm(r.id)}</td><td>${mapSeed[r.id]}</td><td>${tfmt(r[col], false)}</td></tr>`).join('')}</tbody></table>`;
   const crownTbl = `<table><thead><tr><th class="team">Manager</th><th>Seed</th><th>Final</th><th>Title</th></tr></thead><tbody>${crownRows.map(r => `<tr><td class="nm">${nm(r.id)}</td><td>${mapSeed[r.id]}</td><td>${P(r.f)}</td><td><b>${P(r.t)}</b></td></tr>`).join('')}</tbody></table>`;
@@ -3582,7 +3714,7 @@ function renderBracket(pm, res, opts) {
   $('racePaths').innerHTML = ''; $('racePaths').className = '';
   document.querySelectorAll('#p-race h3').forEach(h => { if (h.textContent === 'Playoff Pathways') h.hidden = true; });
   $('pathSub').textContent = '';
-  $('raceNote').textContent = `Projections come from ${bm.N.toLocaleString()} simulated playoff runs. Each team's expected score is its season scoring average, and a game in progress counts what has already been scored. Projected scores show the current score ▸ the expected final. Seeds follow the final regular-season standings.`;
+  $('raceNote').textContent = `Projections come from ${bm.N.toLocaleString()} simulated playoff runs. For this week's games, each team's expected score is built from its actual lineup: points already scored plus Sleeper's projections for the starters still to play, so the odds move when lineups change. Games in later rounds use each team's season scoring average. Projected scores show the current score ▸ the expected final. Seeds follow the final regular-season standings.`;
 }
 function renderPunTop(pm, res) {
   const box = $('punTop'); if (!box) return;
@@ -3605,7 +3737,13 @@ function renderSeedBracket(pm, res) {
   if (!nodes.length) { box.innerHTML = ''; return; }
   const nr = Math.max(...nodes.map(n => n.r)), rs = {}; nodes.forEach(n => (rs[n.r] = rs[n.r] || []).push(n));
   const side = (t, fr, r) => t != null ? `<div class="bs"><span class="sd">${seedOf[t]}</span><span class="nmx">${nm(t)}${r > 1 ? ' <small>(first-round bye)</small>' : ''}</span><span class="pt"></span><span class="pc"></span></div>` : `<div class="bs tbd"><span class="sd"></span><span class="nmx">Winner of game ${fr ? fr.w % 100 : '?'}</span><span class="pt"></span><span class="pc"></span></div>`;
-  const html = Object.keys(rs).sort((a, b) => a - b).map(r => `<div class="rnd">${+r === nr ? 'The Final' : +r === nr - 1 ? 'Semifinals' : 'Round ' + r}<small>Week ${regEnd + +r}</small></div><div class="bg">${rs[r].map(n => `<div class="bgame"><div class="btt"><span>${n.p === 1 ? 'Championship' : 'Game ' + n.m}</span><span>IF THE SEASON ENDED NOW</span></div>${side(n.t1, n.t1_from, n.r)}${side(n.t2, n.t2_from, n.r)}</div>`).join('')}</div>`).join('');
+  const gmS = n => `<div class="bgame"><div class="btt"><span>${n.p === 1 ? 'Championship' : 'Game ' + n.m}</span><span>IF THE SEASON ENDED NOW</span></div>${side(n.t1, n.t1_from, n.r)}${side(n.t2, n.t2_from, n.r)}</div>`;
+  const rkeys = Object.keys(rs).map(Number).sort((a, b) => a - b), thirdS = [];
+  const colsS = rkeys.map((r, i) => { const main = rs[r].filter(n => n.p !== 3); rs[r].filter(n => n.p === 3).forEach(n => thirdS.push(n));
+    const nextN = i < rkeys.length - 1 ? rs[rkeys[i + 1]].filter(n => n.p !== 3).length : 0;
+    const inner = nextN && main.length === nextN * 2 ? Array.from({ length: nextN }, (_, k) => `<div class="bpair"><div>${gmS(main[2 * k])}</div><div>${gmS(main[2 * k + 1])}</div></div>`).join('') : main.map(n => `<div class="bslot${nextN ? ' out' : ''}">${gmS(n)}</div>`).join('');
+    return `<div class="bcol"><div class="rnd">${r === nr ? 'The Final' : r === nr - 1 ? 'Semifinals' : 'Round ' + r}<small>Week ${regEnd + r}</small></div><div class="bgames">${inner}</div></div>`; }).join('');
+  const html = `<div class="bwrap"><div class="bracket">${colsS}</div>${thirdS.map(n => `<div class="b3">${gmS(n)}</div>`).join('')}</div>`;
   box.innerHTML = `<h3>The Bracket Right Now</h3><p class="sub" style="text-align:left">This is how the playoffs would look if the season ended this minute: the top ${pt} by record, with ties broken by total points${live ? ', counting games in progress' : ''}. It updates automatically as scores change.</p>${html}`;
 }
 function renderRace() {
@@ -3707,6 +3845,26 @@ async function loadPicks() {
     lsSet('fellowship-picks-v1', JSON.stringify(PICKS));
   } catch (e) { console.warn(e); PK_ERR = true; }
 }
+/* Gandalf's pick (the closest matchup of the week) is also the Weekly Pick game, so the two always agree. */
+function gandalfNow() {
+  try {
+    const now = nowMs();
+    const e = (EXTRA_STORIES || []).filter(x => x && /^gandalf/i.test(x.tag || '') && !x.retired && x.body && now - Date.parse(x.date) < 6 * 864e5).sort((x, y) => Date.parse(y.date) - Date.parse(x.date))[0];
+    if (!e) return null;
+    const ids = (e.managers || []).map(n => Object.values(teams).find(t => String(t.name).toLowerCase() === String(n).toLowerCase())).filter(Boolean).map(t => t.id);
+    return ids.length === 2 ? { e, a: ids[0], b: ids[1] } : null;
+  } catch (x) { return null; }
+}
+/* A small live line that keeps updating under Gandalf's frozen post */
+function gandalfLive(a, b) {
+  try {
+    if (!PLAYERS || !PROJ.map) return '';
+    const A = lineupFor(a), B = lineupFor(b), nmx = id => esc((teams[id] || {}).name || '?');
+    if (!A || !B || A.proj <= 0 || B.proj <= 0) return '';
+    const n = A.rem + B.rem, pa = Math.round((n === 0 ? (A.cur > B.cur ? 1 : A.cur < B.cur ? 0 : .5) : phi((A.proj - B.proj) / (19 * Math.SQRT2))) * 100), lead = pa >= 50 ? a : b, pct = Math.max(pa, 100 - pa), started = (A.cur + B.cur) > 0;
+    return `<p class="liveline"><b>Live projection</b> (updates through the week; Gandalf's pick above stays as written): ${nmx(a)} ${A.proj.toFixed(1)} vs ${nmx(b)} ${B.proj.toFixed(1)}, ${nmx(lead)} ${pct}% to win${started ? `. Score right now: ${nmx(a)} ${A.cur.toFixed(1)}, ${nmx(b)} ${B.cur.toFixed(1)}` : ''}.</p>`;
+  } catch (e) { return ''; }
+}
 function featuredGame() {
   const res = SEASON_RESULTS[SEASON], w = liveWeek;
   if (!res || curWeek > 18) return null;
@@ -3716,6 +3874,9 @@ function featuredGame() {
   const mk = (a, b, why) => ({ a, b, an: nmOf(a), bn: nmOf(b), why });
   const ov = FEATURED_OVERRIDE[w];
   if (ov) { const x = Object.values(teams).find(t => t.name === ov[0]), y = Object.values(teams).find(t => t.name === ov[1]); if (x && y) return mk(x.id, y.id, 'Hand-picked for this week.'); }
+  { const same = (x, y) => gs.some(g => (g.a.roster_id === x && g.b.roster_id === y) || (g.a.roster_id === y && g.b.roster_id === x)), gn = gandalfNow();
+    if (gn && same(gn.a, gn.b)) return mk(gn.a, gn.b, "Gandalf's Pick of the Week: the closest matchup on paper.");
+    const pk = pickBrief(); if (pk && same(pk.a, pk.b)) return mk(pk.a, pk.b, "Gandalf's Pick of the Week: the closest matchup on paper."); }
   if (w > regEnd) {
     const ms = (WB || []).filter(m => m.r === w - regEnd && m.t1 != null && m.t2 != null).sort((x, y) => (x.p || 9) - (y.p || 9));
     if (ms.length) return mk(ms[0].t1, ms[0].t2, ms[0].p === 1 ? 'The championship game.' : 'The top playoff game of the round.');
@@ -3736,6 +3897,71 @@ function featuredGame() {
     if (!best || key[0] > best.key[0] || (key[0] === best.key[0] && key[1] > best.key[1])) best = { key, a: ra.rank <= rb.rank ? a : b, b: ra.rank <= rb.rank ? b : a, why };
   });
   return best ? mk(best.a, best.b, best.why) : null;
+}
+/* ---- Weekly Pick extras: lineups under the names, a smaller win-probability graph, and Tuesday's result card ---- */
+function pkLineups(f) {
+  try {
+    const A = lineupFor(f.a), B = lineupFor(f.b), nmx = id => esc((teams[id] || {}).name || '?');
+    const col = (id, L) => {
+      if (!L) return `<div class="pkl"><div class="pkh">${nmx(id)}</div><p class="sub" style="text-align:left">Lineup not set yet.</p></div>`;
+      const stat = r => r.k === 'post' || r.k === 'in' ? `<b>${r.pts.toFixed(1)}</b>${r.k === 'in' ? ' live' : ''}` : r.k === 'bye' ? '<span class="st st-bye">no game</span>' : `proj ${r.proj.toFixed(1)}`;
+      return `<div class="pkl"><div class="pkh">${nmx(id)}</div><table><tbody>${L.rows.map(r => `<tr><td class="l pks">${esc(r.slot)}</td><td class="l">${esc(r.name)}${r.pos || r.team ? ` <small>${esc([r.pos, r.team].filter(Boolean).join(', '))}</small>` : ''}</td><td>${stat(r)}</td></tr>`).join('')}</tbody></table><p class="pkt">${L.cur > 0 ? `Scored ${L.cur.toFixed(1)}. ` : ''}Projected ${L.proj.toFixed(1)}${L.swaps && L.swaps.length ? ` with the best lineup (should start ${esc(L.swaps[0].inn)} over ${esc(L.swaps[0].out)})` : ''}</p></div>`;
+    };
+    return `<div class="pklines">${col(f.a, A)}${col(f.b, B)}</div>`;
+  } catch (e) { return ''; }
+}
+function pkGraph(f) {
+  try {
+    if (!NFL || !NFL.length || !PLAYERS || !PROJ.map) return '';
+    const now = nowMs(), G = {}; NFL.forEach(e => { G[normAb(e.home.ab)] = e; G[normAb(e.away.ab)] = e; });
+    const wkStarted = liveGames(liveWeek).some(g => g.played); if (!wkStarted) return `<p class="sub" style="text-align:center;margin:10px 0 0">The win-probability graph appears once the first game kicks off.</p>`;
+    const t0 = Math.min(...NFL.map(e => e.date.getTime())) - 3600e3, t1 = Math.max(...NFL.map(e => e.date.getTime())) + WK_DUR;
+    const PA = weekPlayers(f.a, G), PB = weekPlayers(f.b, G); if (!PA || !PB) return '';
+    const c = weekCurve(PA, PB, t0, t1, now, 72), nA = esc(f.an), nB = esc(f.bn), pn = c.now, pe = c.ps[c.ps.length - 1];
+    let sw = null; const stp = Math.round(60 * 60e3 / ((t1 - t0) / 72)) || 2;
+    for (let k = 0; k + stp < c.ts.length && c.ts[k + stp] <= now; k++) { const dlt = c.ps[k + stp] - c.ps[k]; if (!sw || Math.abs(dlt) > Math.abs(sw.d)) sw = { d: dlt, t: c.ts[k + stp] }; }
+    let swing = '';
+    if (sw && Math.abs(sw.d) >= .05) { const aUp = sw.d > 0, up = c.contrib(aUp ? c.PA : c.PB, sw.t, 3600e3).slice(0, 1)[0];
+      swing = `${wkTime(sw.t)}: ${aUp ? nA : nB}'s win chance jumped ${Math.round(Math.abs(sw.d) * 100)} points` + (up ? ` as ${esc(up.p.n)} scored ${up.d.toFixed(1)} points${up.p.game ? ' in ' + esc(up.p.game) : ''}.` : '.'); }
+    return `<div class="pkch">${wkChart(c, 900, nA, nB, t0, t1, now)}</div><p class="wkread" style="text-align:center;margin:4px 0">Started at ${Math.round(c.ps[0] * 100)}% for ${nA}, now ${Math.round(pn * 100)}%, projected finish ${Math.round(pe * 100)}%.</p>${swing ? `<p class="wkcap" style="text-align:center">${swing}</p>` : ''}`;
+  } catch (e) { return ''; }
+}
+/* Tuesday (ET): last week's pick result, who picked right, and a short recap */
+function pkResultWin() {
+  try {
+    if (/[?&]preview\b/.test(location.search)) return true;
+    const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', hour12: false }).formatToParts(new Date(nowMs())).reduce((o, x) => (o[x.type] = x.value, o), {});
+    return p.weekday === 'Tue' && (+p.hour % 24) >= 5;
+  } catch (e) { return false; }
+}
+function pkResult() {
+  try {
+    const wk = liveWeek - 1; if (wk < 1 || !pkResultWin()) return '';
+    const s_ = String(SEASON), gs = (EXTRA_STORIES || []).filter(x => x && /^gandalf/i.test(x.tag || '') && (x.managers || []).length === 2).sort((x, y) => Date.parse(y.date) - Date.parse(x.date))[0], e = (PICKS[s_] || {})[wk] || {};
+    let an, bn; if (gs) { an = gs.managers[0]; bn = gs.managers[1]; } else if (e.g) { an = e.g.a; bn = e.g.b; }
+    if (!an) return '';
+    const byName = n => Object.values(teams).find(t => String(t.name).toLowerCase() === String(n).toLowerCase());
+    const ta = byName(an), tb = byName(bn); if (!ta || !tb) return '';
+    const W = weeks[wk] || [], ma = W.find(x => x.roster_id === ta.id), mb = W.find(x => x.roster_id === tb.id);
+    if (!ma || !mb || (ma.points || 0) + (mb.points || 0) <= 0) return '';
+    const pa = ma.points || 0, pb = mb.points || 0, tie = pa === pb, win = pa >= pb ? [ta, ma, tb, mb] : [tb, mb, ta, ma], [tw, mw, tl, ml] = win, margin = Math.abs(pa - pb);
+    const v = e.v || {}, voters = Object.keys(v), right = voters.filter(k => String(v[k]).toLowerCase() === String(tw.name).toLowerCase()), wrong = voters.filter(k => !right.includes(k));
+    const pn = pid => ((PLAYERS && PLAYERS[pid]) || {}).n || 'a starter';
+    const tops = m => (m.starters || []).map((pid, i) => ({ n: pn(pid), v: Number((m.starters_points || [])[i]) || 0 })).filter(x => x.v > 0).sort((x, y) => y.v - x.v);
+    const bench = m => Object.entries(m.players_points || {}).filter(([pid]) => !(m.starters || []).includes(pid)).map(([pid, x]) => ({ n: pn(pid), v: x })).sort((x, y) => y.v - x.v)[0];
+    const tW = tops(mw), tL = tops(ml), bW = bench(mw), bL = bench(ml), f1 = x => x.toFixed(1), h = hsh(wk + tw.name + tl.name);
+    const pickOne = a => a[h % a.length];
+    const parts = [];
+    parts.push(tie ? `${ta.name} and ${tb.name} played to a ${f1(pa)} to ${f1(pb)} tie.` : `${tw.name} beat ${tl.name} ${f1(mw.points)} to ${f1(ml.points)}, ${margin < 5 ? pickOne(['a nail-biter', 'a heart-stopper', 'a coin flip that landed late']) + ' decided by ' + f1(margin) + ' points' : margin < 20 ? pickOne(['a solid win', 'a comfortable win', 'a clean win']) + ' by ' + f1(margin) : pickOne(['a blowout', 'a beatdown', 'a rout']) + ' by ' + f1(margin) + ' points'}.`);
+    if (tW[0]) parts.push(`${tw.name} was powered by ${tW[0].n} with ${f1(tW[0].v)}${tW[1] ? ` and ${tW[1].n} with ${f1(tW[1].v)}` : ''}.`);
+    if (tL[0]) parts.push(`${tl.name} got ${f1(tL[0].v)} from ${tL[0].n}${tL[1] ? ` and ${f1(tL[1].v)} from ${tL[1].n}` : ''}, ${margin < 10 ? 'and fell just short' : pickOne(['but it was not nearly enough', 'but never really caught up', 'but the rest of the lineup stayed quiet'])}.`);
+    const bb = [[tl, bL], [tw, bW]].filter(x => x[1] && x[1].v >= 12).sort((x, y) => y[1].v - x[1].v)[0];
+    if (bb) parts.push(`${bb[0].name} also left ${bb[1].n} on the bench with ${f1(bb[1].v)} points${bb[0] === tl ? ', which stings' : ', and still won'}.`);
+    parts.push(voters.length ? `${right.length} of ${voters.length} pickers called it${right.length === voters.length ? '. Nobody missed' : ''}.` : 'Nobody made a pick this week.');
+    const li = arr => arr.length ? arr.map(esc).join(', ') : 'nobody';
+    return `<div class="pgame pkres"><div class="pwhy">Week ${wk} Weekly Pick: final result</div><div class="pbtns"><div class="pbtn ${!tie && tw === ta ? 'win' : ''}"><b>${esc(ta.name)}</b><small>${f1(pa)}</small></div><div class="pvs">vs</div><div class="pbtn ${!tie && tw === tb ? 'win' : ''}"><b>${esc(tb.name)}</b><small>${f1(pb)}</small></div></div>` +
+      `<p class="pline">${tie ? 'The game ended in a tie, so it does not count.' : `${esc(tw.name)} won.`}</p>${voters.length && !tie ? `<p class="pline"><b>Picked correctly:</b> ${li(right)}<br><b>Picked incorrectly:</b> ${li(wrong)}</p>` : ''}<p class="pkrecap">${parts.map(esc).join(' ')}</p><p class="pline"><small>The next pick is announced Wednesday morning.</small></p></div>`;
+  } catch (e) { console.warn(e); return ''; }
 }
 function pickLocked(f) {
   if (curWeek > 18 || liveWeek < curWeek) return true;
@@ -3812,6 +4038,14 @@ function renderPicks() {
     if (locked && tot) who = `<small>${esc(f.an)}: ${Object.keys(votes).filter(k => votes[k] === f.an).map(esc).join(', ') || 'nobody'}<br>${esc(f.bn)}: ${Object.keys(votes).filter(k => votes[k] === f.bn).map(esc).join(', ') || 'nobody'}</small>`;
     g = `<div class="pgame"><div class="pwhy">Week ${liveWeek}. ${esc(f.why)}</div><div class="pbtns">${btn(f.a, f.an, cntA)}<div class="pvs">vs</div>${btn(f.b, f.bn, cntB)}</div><p class="pline">${line}</p>${lockNote ? `<p class="pline"><small>${lockNote}</small></p>` : ''}${waiting.length && tot ? `<p class="pline"><small>Still to pick: ${waiting.map(esc).join(', ')}</small></p>` : ''}${who ? `<p class="pline">${who}</p>` : ''}</div>`;
   }
+  let gG = '';
+  try { const gn = gandalfNow();
+    if (f && gn && liveWin(true) && ((f.a === gn.a && f.b === gn.b) || (f.a === gn.b && f.b === gn.a))) {
+      const para = String(gn.e.body).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean)[0] || '', ex = para.replace(/\*\*/g, '');
+      gG = `<div class="gnote"><b>Gandalf's Pick of the Week</b><p>${esc(ex.length > 520 ? ex.slice(0, 517).replace(/\s+\S*$/, '') + '...' : ex)}</p>${gandalfLive(f.a, f.b)}<button class="back" data-go="live">Read Gandalf's full pick on the Live tab</button></div>`;
+    } } catch (e) { console.warn(e); }
+  try { if (f) { const mine_ = f; g += `<div class="pgame pkx">${pkLineups(f)}${pkGraph(f)}</div>`; } g += gG; } catch (e) { console.warn(e); }
+  try { const rr = pkResult(); if (rr) g = rr; } catch (e) { console.warn(e); }
   $('pkGame').innerHTML = g;
   // ledger
   $('pkTabs').innerHTML = [['season', SEASON + ' Season'], ['all', 'All-Time']].map(([k, t]) => `<button data-k="${k}" aria-pressed="${curPk === k}">${esc(t)}</button>`).join('');
@@ -3839,6 +4073,7 @@ $('rTabs').onclick = e => {
   ['general', 'scoring', 'keeper', 'winnings'].forEach(k => { $('r-' + k).hidden = k !== b.dataset.k; });
   [...$('rTabs').children].forEach(x => x.setAttribute('aria-pressed', x === b));
 };
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a.mlink'); if (!a) return; e.preventDefault(); curMgr = a.dataset.m; showTab('managers'); try { renderManagers(false); } catch (x) { console.warn(x); } window.scrollTo(0, 0); });
 $('mgrTabs').onclick = e => { const b = e.target.closest('button'); if (b) { curMgr = b.dataset.k; renderManagers(true); } };
 
 async function loadHistory(league) {
@@ -3915,7 +4150,7 @@ async function init() {
     loadTrades().then(() => renderLive()).catch(e => console.warn(e));
     Promise.all([loadPlayers(), loadStats()]).then(() => { renderLive(); }).catch(e => console.warn(e));
     loadPicks().then(renderPicks);
-    loadNfl().then(() => { renderLive(); renderPicks(); renderRace(); startLive(); return Promise.all([loadPlayers(), loadStats(true)]); }).then(() => renderLive()).catch(e => console.warn(e));
+    loadNfl().then(() => { renderLive(); renderPicks(); renderRace(); startLive(); return Promise.all([loadPlayers(), loadStats(true), loadProj()]); }).then(() => { renderLive(); renderRace(); }).catch(e => console.warn(e));
     $('status').textContent = `${league.name || 'The Fellowship'}, ${league.season}, ${curWeek > 18 ? 'season complete' : 'week ' + curWeek}`;
     $('stamp').textContent = new Date().toLocaleString();
     renderHistory();
