@@ -1,0 +1,91 @@
+// Writes this week's league stories into stories.json using the Claude API.
+// Runs on GitHub Actions (see stories.yml). Needs: ANTHROPIC_API_KEY, optional MANAGER_NOTES.
+import { chromium } from 'playwright';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const MODEL = process.env.CLAUDE_MODEL || 'claude-sonnet-5-5';
+const API_URL = process.env.API_URL || 'https://api.anthropic.com/v1/messages';
+const KEEP = 40; // newest stories kept in stories.json
+
+// 1. Get the brief from the live site (same text as the "Copy story brief" button)
+async function getBrief() {
+  if (process.env.BRIEF_FILE) return fs.readFileSync(process.env.BRIEF_FILE, 'utf8');
+  const html = fs.readFileSync('index.html');
+  const srv = http.createServer((q, r) => { r.setHeader('Content-Type', q.url.startsWith('/stories.json') ? 'application/json' : 'text/html'); r.end(q.url.startsWith('/stories.json') ? '[]' : html); });
+  await new Promise(ok => srv.listen(0, ok));
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(`http://localhost:${srv.address().port}/`);
+    await page.waitForFunction(() => typeof storyBrief === 'function' && typeof SEASON_RESULTS !== 'undefined' && SEASON_RESULTS[SEASON] && liveWeek > 0, null, { timeout: 120000 });
+    await page.waitForTimeout(3000);
+    return await page.evaluate(() => storyBrief());
+  } finally { await browser.close(); srv.close(); }
+}
+
+// 2. Ask Claude
+const SYSTEM = `You write the weekly stories for a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme). You are a funny, opinionated league columnist with a conversational voice.
+
+Rules:
+- Return ONLY a JSON array, no commentary, no code fences.
+- Each item: {"key":"short-unique-slug","tag":"Playoffs|Toilet Bowl|Matchup|Stat Desk","head":"headline","managers":["Name","Name"],"body":"paragraph one\\n\\nparagraph two"}. Optional "replaces" for Stat Desk items, one of: tale-jump, tale-still, tale-unlucky, tale-sheltered.
+- Write one story for EVERY matchup listed under THIS WEEK'S MATCHUPS (tag "Playoffs" or "Toilet Bowl" in the playoffs, otherwise "Matchup"). If there are first-round byes, one story about the bye teams (tag "Playoffs"). Then 3 or 4 "Stat Desk" stories from the data: the biggest climber in the rank-by-week table; the team that has moved the least; a team whose record is worse than its points suggest (lots of points for AND against); a team whose record is better than its points suggest (very few points against). Use whichever of those the data truly supports.
+- 3 to 5 conversational paragraphs each, roughly 200-330 words. No section labels, no bullet lists, no bold. Tell a story: how each team got here (start of season, streaks, rank movement, close games, scoring trends), the head-to-head history, a pick with a hedge.
+- Use ONLY numbers and facts in the brief. Never invent scores, records, or events. Double-check every number you write.
+- Use the private background notes only where it is funny and flows. Never list them, never repeat them word for word, no more than one or two per story, and do not use them in every story.
+- Never joke about anything sensitive: health, money struggles, family problems. Teasing about fandom, smack talk, quirks and the league is fine. Keep it affectionate.
+- In the Toilet Bowl the LOWER score advances, and the lowest scorer in the final takes the punishment (18 holes caddying for the champion). Write those stories accordingly.
+- Vary sentence shapes and jokes across stories and avoid repeating phrases from the previous stories you are shown. Do not reuse headlines.
+- "managers" must be first names exactly as they appear in the standings.`;
+
+async function ask(brief, extra = '') {
+  const sample = fs.existsSync('style-sample.json') ? fs.readFileSync('style-sample.json', 'utf8') : '[]';
+  let prev = '[]'; try { prev = JSON.stringify(JSON.parse(fs.readFileSync('stories.json', 'utf8')).slice(0, 12).map(s => ({ head: s.head, body: s.body }))); } catch {}
+  const user = `${brief}\n\n---\nSTYLE EXAMPLES (match this voice and quality, but do not copy their jokes or sentences):\n${sample}\n\nRECENT STORIES ALREADY PUBLISHED (do not repeat their jokes, phrasing, or headlines):\n${prev}\n${extra}`;
+  const r = await fetch(API_URL, { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY || '', 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: MODEL, max_tokens: 16000, system: SYSTEM, messages: [{ role: 'user', content: user }] }) });
+  if (!r.ok) throw new Error('API error ' + r.status + ' ' + (await r.text()).slice(0, 400));
+  const j = await r.json();
+  return (j.content || []).map(c => c.text || '').join('');
+}
+
+// 3. Check the answer
+export function parseStories(text, names) {
+  const m = text.match(/\[[\s\S]*\]/); if (!m) throw new Error('no JSON array in reply');
+  const a = JSON.parse(m[0]); if (!Array.isArray(a) || !a.length) throw new Error('empty array');
+  const nm = new Set(names.map(x => x.toLowerCase()));
+  a.forEach((s, i) => {
+    if (!s.head || !s.body || typeof s.head !== 'string' || typeof s.body !== 'string') throw new Error('story ' + i + ' missing head/body');
+    if (s.body.split(/\n\s*\n/).length < 2 || s.body.length < 600) throw new Error('story ' + i + ' too short');
+    if (!Array.isArray(s.managers) || !s.managers.length || s.managers.some(x => !nm.has(String(x).toLowerCase()))) throw new Error('story ' + i + ' has unknown managers');
+    s.body = s.body.replace(/\*\*/g, '');
+  });
+  return a;
+}
+
+// 4. Merge into stories.json
+export function merge(old, fresh, week, now) {
+  const keep = old.filter(s => !String(s.key || '').startsWith(`wk${week}-`));
+  const made = fresh.map((s, i) => ({ ...s, key: `wk${week}-${String(s.key || i).replace(/[^a-z0-9-]/gi, '-').toLowerCase().replace(/^wk\d+-/, '')}`, date: new Date(now - (i + 1) * 23 * 60000).toISOString() }));
+  return made.concat(keep).sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, KEEP);
+}
+
+async function main() {
+  if (!process.env.ANTHROPIC_API_KEY && !process.env.API_URL) throw new Error('ANTHROPIC_API_KEY is not set');
+  let brief = await getBrief();
+  if (process.env.MANAGER_NOTES) brief += '\n\n' + process.env.MANAGER_NOTES.trim();
+  const names = [...brief.matchAll(/^\d+\. (\w+),/gm)].map(x => x[1]);
+  const week = (brief.match(/Current week: (\d+)/) || [])[1] || '0';
+  if (names.length < 4) throw new Error('could not read standings from the brief');
+  let stories, err = '';
+  for (let t = 0; t < 3 && !stories; t++) {
+    try { stories = parseStories(await ask(brief, err ? `\nYour previous answer was rejected: ${err}. Fix that and return the JSON array again.` : ''), names); }
+    catch (e) { err = e.message; console.warn('attempt', t + 1, 'failed:', err); }
+  }
+  if (!stories) throw new Error('no valid stories after 3 attempts: ' + err);
+  let old = []; try { old = JSON.parse(fs.readFileSync('stories.json', 'utf8')); if (!Array.isArray(old)) old = old.stories || []; } catch {}
+  fs.writeFileSync('stories.json', JSON.stringify(merge(old, stories, week, Date.now()), null, 1));
+  console.log(`wrote ${stories.length} stories for week ${week}`);
+}
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) main().catch(e => { console.error(e); process.exit(1); });
