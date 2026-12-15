@@ -544,6 +544,9 @@ footer p+p{bottom:42px}
     <div class="tabs" id="histTabs"></div>
     <div id="h-season" hidden></div>
     <div id="h-all">
+      <h3>League Records</h3>
+      <p class="sub" id="factsSub" style="text-align:left;margin-bottom:10px"></p>
+      <div id="allFacts"></div>
       <h3>All-Time Profit and Loss</h3>
       <p class="sub" id="allSub" style="text-align:left;margin-bottom:10px"></p>
       <div id="allChart"></div>
@@ -1121,7 +1124,39 @@ function seasonNets() {
   return { items, seasons, netBy, perSeason };
 }
 
+function allTimeFacts() {
+  const rows = [], keys = Object.keys(SEASON_RESULTS).sort();
+  keys.forEach(k => { const r = SEASON_RESULTS[k]; if (!r || !r.scores) return; Object.entries(r.scores).forEach(([id, list]) => list.forEach(g => { if (g.pts > 0 || g.oppPts > 0) rows.push({ season: k, week: g.week, name: r.name(+id), opp: r.name(g.opp), pts: g.pts, op: g.oppPts }); })); });
+  if (!rows.length) return null;
+  const f2 = x => x.toFixed(2), tag = g => `${g.season}, Week ${g.week}`;
+  const hi = rows.slice().sort((a, b) => b.pts - a.pts)[0], lo = rows.filter(g => g.pts > 0).sort((a, b) => a.pts - b.pts)[0];
+  // streaks follow each manager across seasons
+  const by = {}; rows.forEach(g => (by[g.name] = by[g.name] || []).push(g));
+  const best = { W: [], L: [] }; let lastKey = rows.reduce((m, g) => (g.season + String(100 + g.week) > m ? g.season + String(100 + g.week) : m), '');
+  Object.entries(by).forEach(([name, l]) => {
+    l.sort((a, b) => (a.season + String(100 + a.week)).localeCompare(b.season + String(100 + b.week)));
+    let cur = null;
+    l.forEach(g => { const kind = g.pts > g.op ? 'W' : g.pts < g.op ? 'L' : null;
+      if (!kind) { cur = null; return; }
+      if (cur && cur.kind === kind) { cur.n++; cur.end = g; } else cur = { kind, n: 1, start: g, end: g, name };
+      cur.on = (cur.end.season + String(100 + cur.end.week)) === lastKey;
+      const arr = best[kind], top = arr.length ? arr[0].n : 0;
+      if (cur.n > top) { best[kind] = [cur]; } else if (cur.n === top && !arr.includes(cur)) arr.push(cur); });
+  });
+  const streak = (kind, title, icon) => {
+    const a = best[kind]; if (!a.length || a[0].n < 2) return [icon, title, '–', 'None yet'];
+    const names = Array.from(new Set(a.map(x => x.name)));
+    const when = x => x.start.season === x.end.season ? `${x.start.season}, Weeks ${x.start.week} to ${x.end.week}` : `${tag(x.start)} to ${tag(x.end)}`;
+    return [icon, title, names.join(', '), a.length <= 2 ? `${a[0].n} in a row, ` + a.map(x => `${a.length > 1 ? x.name + ' ' : ''}${when(x)}${x.on ? ' (still going)' : ''}`).join(' and ') : `${a[0].n} in a row, shared`];
+  };
+  return [
+    ['up', 'Most points in a matchup', hi.name, `${f2(hi.pts)} points in ${tag(hi)} against ${hi.opp} (${f2(hi.op)})`],
+    ['down', 'Fewest points in a matchup', lo.name, `${f2(lo.pts)} points in ${tag(lo)} against ${lo.opp} (${f2(lo.op)})`],
+    streak('W', 'Longest win streak ever', 'cup'), streak('L', 'Longest losing streak ever', 'swap')
+  ];
+}
 function renderHistory(refocus) {
+  try { const F = allTimeFacts(); $('allFacts').innerHTML = F ? cardsHTML(F) : ''; $('factsSub').textContent = F ? 'The league record book across every season played, including the current one so far.' : ''; } catch (e) { console.warn('facts skipped', e); }
   const { items, seasons, netBy, perSeason } = seasonNets();
   const names = Object.keys(netBy);
   const total = n => Object.values(netBy[n]).reduce((a, b) => a + b, 0);
@@ -1298,17 +1333,9 @@ function seasonAccolades(r, open, season) {
   const lead = r.order[0], pt = r.byPts[0], p2 = r.byPts[1];
   const tieNote = r.order[1] && r.order[1].w === lead.w && r.order[1].l === lead.l ? ', ahead on points' : '';
   const bw = win(big), sw = win(small);
-  // actual points versus projection
-  let over = null;
-  all.forEach(g => { const pr = teamProj(season, g.week, g.id); if (pr != null) { const d = g.pts - pr; if (!over || d > over.d) over = { g, pr, d }; } });
-  let overCard;
-  if (over) overCard = ['up', 'Biggest overperformance', nm(over.g.id), `${f2(over.g.pts)} points against a ${f2(over.pr)} projection in Week ${over.g.week}, ${f2(over.d)} over`];
-  else {
-    const sum = {}, cnt = {};
-    all.forEach(g => { sum[g.week] = (sum[g.week] || 0) + g.pts; cnt[g.week] = (cnt[g.week] || 0) + 1; });
-    const m = all.filter(g => g.pts > g.oppPts).map(g => Object.assign({ above: g.pts - sum[g.week] / cnt[g.week] }, g)).sort((a, b) => b.above - a.above)[0];
-    overCard = m ? ['scroll', 'Mind boggling win', nm(m.id), `${f2(m.pts)} points over ${nm(m.opp)} in Week ${m.week}, ${f2(m.above)} above that week's average score`] : null;
-  }
+  // the lowest score of the season
+  const lowG = all.filter(g => g.pts > 0).sort((a, b) => a.pts - b.pts)[0];
+  const overCard = lowG ? ['down', 'Lowest score', nm(lowG.id), `${f2(lowG.pts)} points in Week ${lowG.week} against ${nm(lowG.opp)} (${f2(lowG.oppPts)})`] : null;
   const streaks = streakCards(r, open);
   const cards = [
     ['cup', 'Best record', nm(lead.id), `${recStr(lead)}${tieNote}, ${f2(lead.pf)} points`],
