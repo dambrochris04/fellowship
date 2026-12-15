@@ -424,8 +424,10 @@ footer p+p{bottom:42px}
 .mlink{color:inherit;text-decoration:none;cursor:pointer}.mlink:hover{color:var(--ember)}
 .prize .hold{display:block;font-family:'Cinzel',serif;font-weight:700;font-size:19px;line-height:1.25;color:#2a2014;margin:3px 0 2px}
 #mgrBody .mhead .av{width:160px;height:160px;border-width:3px}
+.av.art,.pface.art{object-position:50% 12%}
+#mgrBody .mhead .av.art{width:150px;height:215px;border-radius:14px;object-position:50% 0}
 #mgrBody .mhead{gap:20px}
-@media(max-width:600px){#mgrBody .mhead .av{width:118px;height:118px}}
+@media(max-width:600px){#mgrBody .mhead .av{width:118px;height:118px}#mgrBody .mhead .av.art{width:104px;height:150px}}
 </style>
 </head>
 <body>
@@ -768,7 +770,10 @@ function games(list) {
   (list || []).forEach(m => { if (m.matchup_id != null) (g[m.matchup_id] = g[m.matchup_id] || []).push(m); });
   return Object.values(g).filter(p => p.length === 2).map(([a, b]) => ({ a, b, played: (a.points || 0) + (b.points || 0) > 0 }));
 }
-const avatar = t => MANAGER_PHOTOS[t.name] ? `<img class="av" src="${esc(MANAGER_PHOTOS[t.name])}" alt="${esc(t.name)}">` : t.avatar ? `<img class="av" src="${t.avatar}" alt="" onerror="this.style.visibility='hidden'">` : '<span class="av"></span>';
+/* each manager's costumed figure cut from the banner (chars/<name>.jpg, made by the job). Falls back to the real photo until the file exists. */
+const artSrc = n => MANAGER_PHOTOS[n] ? 'chars/' + MANAGER_PHOTOS[n] : '';
+const artImg = (n, cls, alt) => `<img class="${cls} art" src="${esc(artSrc(n))}" alt="${esc(alt)}" onerror="this.onerror=null;this.classList.remove('art');this.src='${esc(MANAGER_PHOTOS[n])}'">`;
+const avatar = t => MANAGER_PHOTOS[t.name] ? artImg(t.name, 'av', t.name) : t.avatar ? `<img class="av" src="${t.avatar}" alt="" onerror="this.style.visibility='hidden'">` : '<span class="av"></span>';
 
 function renderStandings(season, week) {
   const rows = Object.values(teams).sort((x, y) => y.w - x.w || y.pf - x.pf);
@@ -2108,7 +2113,7 @@ function showBrief() {
   else window.prompt('Copy this brief:', t);
 }
 
-const posterFace = (id, cls) => { const t = teams[id] || {}, src = MANAGER_PHOTOS[t.name] || t.avatar; return src ? `<img class="pface ${cls || ''}" src="${esc(src)}" alt="${esc(t.name || '')}" onerror="this.style.visibility='hidden'">` : `<span class="pface ${cls || ''}">${esc(String(t.name || '?').slice(0, 2).toUpperCase())}</span>`; };
+const posterFace = (id, cls) => { const t = teams[id] || {}, src = MANAGER_PHOTOS[t.name] || t.avatar; return MANAGER_PHOTOS[t.name] ? artImg(t.name, 'pface ' + (cls || ''), t.name || '') : src ? `<img class="pface ${cls || ''}" src="${esc(src)}" alt="${esc(t.name || '')}" onerror="this.style.visibility='hidden'">` : `<span class="pface ${cls || ''}">${esc(String(t.name || '?').slice(0, 2).toUpperCase())}</span>`; };
 const MTN_SVG = '<svg class="pmtn" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120V70l40-34 30 26 50-52 46 48 30-22 60 56 36-30 40 34 68-40V120z" fill="#000"/></svg>';
 function posterShowdown(a, b, o) {
   const A = esc((teams[a] || {}).name || ''), B = esc((teams[b] || {}).name || ''), pa = Math.round(o.pa * 100), pb = 100 - pa;

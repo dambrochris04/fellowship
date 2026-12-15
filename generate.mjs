@@ -329,8 +329,32 @@ async function artStep() {
   toJpg(await makeImage(banner, photos), 'banner.jpg', 1800); console.log('wrote banner.jpg');
   toJpg(await makeImage(back, []), 'backdrop.jpg', 1600); console.log('wrote backdrop.jpg');
 }
+// Cuts each manager's costumed figure out of the finished banner.jpg into chars/<name>.jpg (run once after the art run, and again only if banner.jpg is redrawn).
+// Boxes are [name, width, height, left, top] on the 1536x1024 banner.
+async function charsStep() {
+  if (!fs.existsSync('banner.jpg')) throw new Error('banner.jpg is missing: run draft = art first');
+  const BOXES = [
+    ['tadhg', 307, 688, 1, 336],
+    ['chandler', 277, 514, 272, 510],
+    ['hailey', 194, 368, 416, 413],
+    ['bryce', 215, 504, 544, 520],
+    ['david', 256, 565, 708, 459],
+    ['jason', 169, 476, 836, 418],
+    ['llorente', 184, 507, 933, 517],
+    ['jp', 195, 479, 1086, 517],
+    ['ty', 148, 455, 1235, 546],
+    ['dambro', 174, 436, 1358, 530]
+  ];
+  fs.mkdirSync('chars', { recursive: true });
+  for (const [n, w, h, x, y] of BOXES) {
+    const args = ['banner.jpg', '-crop', `${w}x${h}+${x}+${y}`, '+repage', '-resize', 'x900>', '-quality', '88', `chars/${n}.jpg`];
+    try { execFileSync('convert', args); } catch { execFileSync('magick', args); }
+    console.log('cut', n);
+  }
+}
 async function main() {
   if (process.env.DRAFT_MODE === 'art') return artStep();
+  if (process.env.DRAFT_MODE === 'chars') return charsStep();
   if (process.env.DRAFT_MODE === 'draw') return draftDraw();
   if (process.env.DRAFT_MODE === 'posts') return draftWrite();
   if (!process.env.ANTHROPIC_API_KEY && !process.env.API_URL) throw new Error('ANTHROPIC_API_KEY is not set');
