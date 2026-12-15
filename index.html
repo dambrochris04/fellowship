@@ -2878,7 +2878,7 @@ function renderSchedule(refocus) {
   if (!list.length) return;
   const years = Array.from(new Set(Object.keys(SEASON_RESULTS).concat(String(SEASON)))).sort().reverse();
   if (!years.includes(curSchYear)) curSchYear = String(SEASON);
-  $('schYears').innerHTML = years.map(y => `<button data-y="${esc(y)}" aria-pressed="${y === curSchYear}">${esc(y)}${y === String(SEASON) ? '' : ''}</button>`).join('');
+  $('schYears').innerHTML = years.map(y => `<button data-y="${esc(y)}" aria-pressed="${y === curSchYear}">${y === String(SEASON) ? 'Current Season' : esc(y)}</button>`).join('');
   const past = curSchYear !== String(SEASON) && SEASON_RESULTS[curSchYear];
   if (past) list = Array.from(new Set(past.rows.map(x => x.name))).sort((a, b) => a.localeCompare(b)).map(n => ({ name: n }));
   if (!list.some(t => t.name === curSch)) curSch = list[0].name;
