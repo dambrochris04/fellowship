@@ -9,12 +9,13 @@ const MODEL = process.env.CLAUDE_MODEL || 'claude-sonnet-5-5';
 const API_URL = process.env.API_URL || 'https://api.anthropic.com/v1/messages';
 const KEEP = 40; // newest stories kept in stories.json
 
+let COMICS = []; // this week's picture ideas from the page
 let SNAP = null; // today's Toilet Bowl odds, saved to snapshots.json so the page can show the change
 // 1. Get the brief from the live site (same text as the "Copy story brief" button)
 async function getBrief() {
   if (process.env.BRIEF_FILE) return fs.readFileSync(process.env.BRIEF_FILE, 'utf8');
   const html = fs.readFileSync('index.html');
-  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
+  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|posters)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
   await new Promise(ok => srv.listen(0, ok));
   const browser = await chromium.launch();
   try {
@@ -22,6 +23,7 @@ async function getBrief() {
     await page.goto(`http://localhost:${srv.address().port}/`);
     await page.waitForFunction(() => typeof storyBrief === 'function' && typeof SEASON_RESULTS !== 'undefined' && SEASON_RESULTS[SEASON] && liveWeek > 0, null, { timeout: 120000 });
     await page.waitForTimeout(3000);
+    try { COMICS = await page.evaluate(() => (typeof comicBriefs === 'function' ? comicBriefs() : [])); } catch {}
     try { SNAP = await page.evaluate(() => (typeof snapshotData === 'function' ? snapshotData() : null)); } catch {}
     return await page.evaluate(() => storyBrief());
   } finally { await browser.close(); srv.close(); }
@@ -79,6 +81,53 @@ export function merge(old, fresh, week, now) {
   return made.concat(keep).sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, KEEP);
 }
 
+// ---- Funny weekly picture (OpenAI image model). Optional: needs OPENAI_API_KEY. Uses the manager's photo (everyone agreed) so the cartoon looks like them. ----
+const KINDS = ['lowest', 'blowout', 'lucky', 'unlucky'];
+const STYLE = 'Humorous storybook fantasy illustration inspired by Middle-earth, warm painterly colors, family-friendly slapstick, cartoon characters. No text, no letters, no logos, no captions. Wide landscape composition.';
+async function editImage(prompt, photo) {
+  const url = process.env.OPENAI_EDIT_URL || 'https://api.openai.com/v1/images/edits';
+  const fd = new FormData();
+  fd.append('model', process.env.OPENAI_IMAGE_MODEL || 'gpt-image-1'); fd.append('prompt', prompt); fd.append('size', '1536x1024'); fd.append('quality', 'medium');
+  fd.append('image', new Blob([fs.readFileSync(photo)], { type: /\.png$/i.test(photo) ? 'image/png' : 'image/jpeg' }), path.basename(photo));
+  const r = await fetch(url, { method: 'POST', headers: { Authorization: 'Bearer ' + process.env.OPENAI_API_KEY }, body: fd });
+  const t = await r.text();
+  if (!r.ok) throw new Error(`edit: ${r.status} ${t.slice(0, 300)}`);
+  const b64 = JSON.parse(t).data[0].b64_json; if (!b64) throw new Error('edit: no image in reply');
+  return Buffer.from(b64, 'base64');
+}
+export async function makeImage(prompt, photo) {
+  if (photo && fs.existsSync(photo)) {
+    try { return await editImage('Use the person in the attached photo as the main character. Draw them as a funny, friendly cartoon caricature that clearly keeps their real face, hairstyle and features, playing the lead role in this scene (replacing the hobbit-like character). ' + prompt, photo); }
+    catch (e) { console.warn('photo version failed, drawing a generic cartoon instead:', e.message); }
+  }
+  const url = process.env.OPENAI_URL || 'https://api.openai.com/v1/images/generations';
+  const models = process.env.OPENAI_IMAGE_MODEL ? [process.env.OPENAI_IMAGE_MODEL] : ['gpt-image-1', 'dall-e-3'];
+  let err = '';
+  for (const model of models) {
+    const body = model === 'dall-e-3' ? { model, prompt, size: '1792x1024', response_format: 'b64_json', n: 1 } : { model, prompt, size: '1536x1024', quality: 'medium', n: 1 };
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + process.env.OPENAI_API_KEY }, body: JSON.stringify(body) });
+    const t = await r.text();
+    if (!r.ok) { err = `${model}: ${r.status} ${t.slice(0, 300)}`; console.warn('image request failed:', err); continue; }
+    let b64 = null; try { b64 = JSON.parse(t).data[0].b64_json; } catch {}
+    if (b64) return Buffer.from(b64, 'base64');
+    err = model + ': no image in reply';
+  }
+  throw new Error(err);
+}
+export async function comicStep(comics, week, now = Date.now()) {
+  if (!process.env.OPENAI_API_KEY) { console.log('OPENAI_API_KEY not set: skipping the weekly picture'); return; }
+  if (!comics || !comics.length) { console.log('no picture ideas this week'); return; }
+  const kind = process.env.COMIC_KIND || KINDS[Number(week) % KINDS.length], c = comics.find(x => x.kind === kind) || comics[0], key = `wk${c.week}-${c.kind}`;
+  let list = []; try { list = JSON.parse(fs.readFileSync('posters.json', 'utf8')); if (!Array.isArray(list)) list = []; } catch {}
+  if (list.some(x => x.key === key)) { console.log('picture already made for', key); return; }
+  fs.mkdirSync('posters', { recursive: true });
+  const png = await makeImage(c.scene + ' ' + STYLE, c.photo), file = `posters/${key}.png`;
+  fs.writeFileSync(file, png);
+  list.unshift({ key, kind: c.kind, week: c.week, date: new Date(now).toISOString(), head: c.head, caption: c.caption, facts: c.facts, file, managers: [c.name] });
+  fs.writeFileSync('posters.json', JSON.stringify(list.slice(0, 30), null, 1));
+  console.log('made picture', file);
+}
+
 async function main() {
   if (!process.env.ANTHROPIC_API_KEY && !process.env.API_URL) throw new Error('ANTHROPIC_API_KEY is not set');
   let brief = await getBrief();
@@ -101,5 +150,6 @@ async function main() {
   let old = []; try { old = JSON.parse(fs.readFileSync('stories.json', 'utf8')); if (!Array.isArray(old)) old = old.stories || []; } catch {}
   fs.writeFileSync('stories.json', JSON.stringify(merge(old, stories, week, Date.now()), null, 1));
   console.log(`wrote ${stories.length} stories for week ${week}`);
+  try { await comicStep(COMICS, week); } catch (e) { console.warn('weekly picture skipped:', e.message); }
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) main().catch(e => { console.error(e); process.exit(1); });

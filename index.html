@@ -359,6 +359,8 @@ footer p+p{bottom:42px}
 .poster .plt{flex:1;min-width:0;display:flex;flex-direction:column}.poster .plt b{font-size:4cqw;color:#fff3d2;line-height:1.1}.poster .plt span{font-size:2.6cqw;color:#e0c98f}
 .poster .plv{font-size:5cqw;font-weight:900;color:var(--gold);white-space:nowrap;text-align:right}.poster .plv small{display:block;font-size:2.6cqw;font-weight:700;color:#e0c98f}
 .poster .plv .up{color:#9be39f}.poster .plv .dn{color:#ff9b7a}
+.comic{border:3px solid var(--gold);border-radius:10px;overflow:hidden;background:#120a08;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.comic img{display:block;width:100%;height:auto}
 </style>
 </head>
 <body>
@@ -1722,6 +1724,37 @@ function snapshotData() {
   const pun = {}; o.forEach(x => pun[res.name(x.id)] = Math.round(x.p * 1000) / 1000);
   return { week: liveWeek, ts: Date.now(), pun };
 }
+let COMICS = [];
+async function loadComics() {
+  try { const r = await fetch('posters.json?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const a = await r.json(); COMICS = (Array.isArray(a) ? a : (a.posters || [])).filter(x => x && x.file).sort((x, y) => Date.parse(y.date) - Date.parse(x.date)); } catch (e) { /* none yet */ }
+}
+/* Ideas for this week's funny picture. The weekly job picks one and asks the image model to draw it. Uses the manager's photo as the model for the cartoon face. */
+function comicBriefs() {
+  const res = SEASON_RESULTS[SEASON]; if (!res) return [];
+  let lastW = 0; Object.values(res.scores).forEach(l => l.forEach(g => { if (g.week > lastW) lastW = g.week; }));
+  if (!lastW) return [];
+  const wk = []; Object.entries(res.scores).forEach(([id, l]) => l.forEach(g => { if (g.week === lastW) wk.push({ id: +id, pts: g.pts, opp: g.opp, op: g.oppPts }); }));
+  if (wk.length < 4) return [];
+  const nm = id => res.name(id), f = x => x.toFixed(1), out = [], pick = (k, a) => a[hsh(k + lastW) % a.length];
+  const avg = wk.reduce((a, g) => a + g.pts, 0) / wk.length;
+  const low = wk.slice().sort((a, b) => a.pts - b.pts)[0];
+  const lose = wk.filter(g => g.pts < g.op).sort((a, b) => (b.op - b.pts) - (a.op - a.pts))[0];
+  const luck = wk.filter(g => g.pts > g.op).sort((a, b) => a.pts - b.pts)[0];
+  const unl = wk.filter(g => g.pts < g.op).sort((a, b) => b.pts - a.pts)[0];
+  if (low) out.push({ kind: 'lowest', week: lastW, id: low.id, photo: MANAGER_PHOTOS[nm(low.id)] || '', name: nm(low.id), facts: `${nm(low.id)} scored ${f(low.pts)} in Week ${lastW}, the lowest score of the week (the league average was ${f(avg)}).`,
+    head: `${nm(low.id)} Is Sent to the Corner`, caption: pick('lo', [`${nm(low.id)} scored a league-low ${f(low.pts)} and has been sent to the corner.`, `The dunce cap fits ${nm(low.id)}, who put up just ${f(low.pts)} points in Week ${lastW}.`]),
+    scene: 'A funny cartoon scene: one tiny, embarrassed hobbit-like character wearing an enormous paper dunce cap sits on a stool facing the corner of a cozy tavern, while a stern old wizard wags a finger and a crowd of other hobbits point and laugh.' });
+  if (lose) out.push({ kind: 'blowout', week: lastW, id: lose.id, photo: MANAGER_PHOTOS[nm(lose.id)] || '', name: nm(lose.id), facts: `${nm(lose.id)} lost by ${f(lose.op - lose.pts)} points to ${nm(lose.opp)} in Week ${lastW}, the biggest loss of the week.`,
+    head: `${nm(lose.id)} Gets Flattened`, caption: pick('bl', [`${nm(lose.id)} got steamrolled by ${f(lose.op - lose.pts)} points and is still peeling off the pavement.`, `${nm(lose.opp)} hit ${nm(lose.id)} like a cave troll, winning by ${f(lose.op - lose.pts)}.`]),
+    scene: 'A funny cartoon scene: a hobbit-like character is pressed completely flat like a pancake on a dirt road with swirling stars and little birds circling overhead, while a huge, proud ogre walks away over the hill, dusting off his hands.' });
+  if (luck) out.push({ kind: 'lucky', week: lastW, id: luck.id, photo: MANAGER_PHOTOS[nm(luck.id)] || '', name: nm(luck.id), facts: `${nm(luck.id)} won with only ${f(luck.pts)} points in Week ${lastW}, the lowest winning score of the week.`,
+    head: `${nm(luck.id)} Wins Without Trying`, caption: pick('lu', [`${nm(luck.id)} won with a measly ${f(luck.pts)} and is taking a nap about it.`, `Somehow ${nm(luck.id)} survived Week ${lastW} on just ${f(luck.pts)} points. Do not look too closely.`]),
+    scene: 'A funny cartoon scene: a smug hobbit-like character in a laurel wreath naps in a hammock holding a golden trophy, while a ring of exhausted, battered warriors stare at him in total disbelief.' });
+  if (unl) out.push({ kind: 'unlucky', week: lastW, id: unl.id, photo: MANAGER_PHOTOS[nm(unl.id)] || '', name: nm(unl.id), facts: `${nm(unl.id)} scored ${f(unl.pts)} in Week ${lastW}, the best losing score of the week, and still lost to ${nm(unl.opp)}.`,
+    head: `${nm(unl.id)} Gets Rained On`, caption: pick('un', [`${nm(unl.id)} scored ${f(unl.pts)} and still lost. The fantasy gods are cruel.`, `${f(unl.pts)} points and a loss: ${nm(unl.id)} has a personal storm cloud this week.`]),
+    scene: 'A funny cartoon scene: a brave but soaked hobbit-like character stands holding a broken umbrella and a small golden trophy while a single dark storm cloud rains only on him under an otherwise sunny sky, as everyone else picnics nearby.' });
+  return out;
+}
 let SNAPS = [];
 async function loadSnaps() {
   try { const r = await fetch('snapshots.json?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const a = await r.json(); SNAPS = Array.isArray(a) ? a : (a.snapshots || []); } catch (e) { /* none yet */ }
@@ -2356,6 +2389,13 @@ function buildPosts() {
     q.img = posterWin(c.topS.rid, c.botS.rid, { kick: 'LOPSIDED TRADE ALERT', label: 'ON PAPER, BY SCORING SO FAR', score: '+' + c.diff.toFixed(1), line: 'points per game', foot: `${c.topS.name} and ${c.botS.name} made a deal` });
   } catch (e) { console.warn('trade poster skipped', e); } }
 
+  if ((COMICS || []).length) { try { // this week's funny picture, drawn by the image model in the weekly job
+    const c = COMICS[0], key = 'poster-comic-' + String(c.key).replace(/[^a-z0-9-]/gi, '-'), ids = Object.keys(res.scores).map(Number).filter(id => (c.managers || []).map(x => String(x).toLowerCase()).includes(String(res.name(id)).toLowerCase()));
+    SC[key] = 86;
+    add('Comic Desk', 'league', esc(c.caption || c.head), `<p>${esc(c.caption || '')}</p>`, 97, ids.length ? ids : null, `<p>${esc(c.caption || '')}</p>${c.facts ? `<p>${esc(c.facts)}</p>` : ''}`, key);
+    const q = P[P.length - 1]; q.poster = true; q.lore = 'done'; q.hook = c.head; q.img = `<div class="comic"><img src="${esc(c.file)}" alt="${esc(c.head)}" loading="lazy"></div>`;
+    const t = Date.parse(c.date); if (t) q.ts = Math.min(t, now - 60000);
+  } catch (e) { console.warn('comic skipped', e); } }
   { // only the most important posters get the graphic (max 3, score 50+); the rest stay as ordinary posts with manager faces
     const dk = new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), ps = P.filter(p => p.poster);
     const win = ps.filter(p => (SC[p.key] || 0) >= 50).sort((a, b) => (SC[b.key] - SC[a.key]) || (hsh(dk + a.key) - hsh(dk + b.key))).slice(0, 3);
@@ -3615,7 +3655,7 @@ async function init() {
     renderSchedule();
     initPicks();
     renderLive(); renderTicker(); renderPicks(); renderRace();
-    loadExtraStories().then(() => renderLive()); loadSnaps().then(() => renderLive());
+    loadExtraStories().then(() => renderLive()); loadSnaps().then(() => renderLive()); loadComics().then(() => renderLive());
     loadTrades().then(() => renderLive()).catch(e => console.warn(e));
     Promise.all([loadPlayers(), loadStats()]).then(() => { renderLive(); }).catch(e => console.warn(e));
     loadPicks().then(renderPicks);
