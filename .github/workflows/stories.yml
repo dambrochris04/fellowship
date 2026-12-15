@@ -1,8 +1,8 @@
 name: Write weekly stories
 on:
   schedule:
-    - cron: '40 13 * * 3'   # Wednesday 9:40 am Eastern in summer (EDT), done by about 10. Sleeper finalizes the week at 4 am.
-    - cron: '40 14 * * 3'   # Wednesday 9:40 am Eastern in winter (EST). freeze.mjs skips whichever entry is not 9 am Eastern.
+    - cron: '30 12 * * 3'   # Wednesday 8:30 am Eastern in summer (EDT), done well before the 9:30 posts. Sleeper finalizes the week at 4 am.
+    - cron: '30 13 * * 3'   # Wednesday 8:30 am Eastern in winter (EST). freeze.mjs skips whichever entry is not between 8:00 and 9:15 Eastern.
     - cron: '15 16 * * 0'   # Sunday: two entries so it lands at 12:15 pm Eastern in both summer (EDT) and winter (EST)
     - cron: '15 17 * * 0'   # (freeze.mjs skips whichever one is not 12 pm Eastern)
     - cron: '0 0 13 4 *'    # April 12th, 8:00 pm Eastern (that is 00:00 UTC on the 13th; April is always daylight time): draw the draft order
@@ -57,6 +57,7 @@ jobs:
           MANAGER_NOTES: ${{ secrets.MANAGER_NOTES }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           DRAFT_MODE: ${{ (github.event.schedule == '0 0 13 4 *' && 'draw') || (github.event.schedule == '40 13 13 4 *' && 'posts') || (github.event.inputs.draft != 'none' && github.event.inputs.draft) || '' }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
           ONLY: ${{ github.event.inputs.only }}
           DRAFT_FORCE: ${{ github.event.inputs.redraw }}
           RECAP: ${{ contains(github.event.schedule, '* * 0') && 'no' || 'yes' }}
