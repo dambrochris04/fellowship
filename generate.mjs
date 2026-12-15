@@ -142,9 +142,9 @@ async function readImage(t) {
   if (d.url) { const r = await fetch(d.url); if (r.ok) return Buffer.from(await r.arrayBuffer()); }
   throw new Error('no image in reply');
 }
-async function tryModels(forEdit, prompt, photos) {
+async function tryModels(forEdit, prompt, photos, size) {
   const base = forEdit ? (process.env.OPENAI_EDIT_URL || 'https://api.openai.com/v1/images/edits') : (process.env.OPENAI_URL || 'https://api.openai.com/v1/images/generations');
-  const variants = [{ size: '1536x1024', quality: 'medium' }, { quality: 'medium' }, {}];
+  const variants = [{ size: size || '1536x1024', quality: 'medium' }, { quality: 'medium' }, {}];
   let err = '';
   for (const model of await imageModels(forEdit)) {
     for (const extra of variants) {
@@ -164,14 +164,14 @@ async function tryModels(forEdit, prompt, photos) {
   }
   throw new Error(err || 'no image model worked');
 }
-export async function makeImage(prompt, photo) {
+export async function makeImage(prompt, photo, size) {
   const photos = [].concat(photo || []).filter(x => x && fs.existsSync(x));
   if (photos.length) {
     const lead = photos.length > 2 ? 'Use the people in the attached photos as the named characters, as described in the scene. Draw each as a funny, friendly cartoon caricature that clearly keeps their real face, hairstyle and features. ' : photos.length > 1 ? 'Use the two people in the attached photos as the two main characters. Draw each as a funny, friendly cartoon caricature that clearly keeps their real face, hairstyle and features, playing the two competing heroes in this scene. ' : 'Use the person in the attached photo as the main character. Draw them as a funny, friendly cartoon caricature that clearly keeps their real face, hairstyle and features, playing the lead role in this scene (replacing the hobbit-like character). ';
-    try { return await tryModels(true, lead + prompt, photos); }
+    try { return await tryModels(true, lead + prompt, photos, size); }
     catch (e) { console.warn('photo version failed, drawing a generic cartoon instead:', e.message.slice(0, 200)); }
   }
-  return await tryModels(false, prompt);
+  return await tryModels(false, prompt, undefined, size);
 }
 // ---- Longer write-ups for the graphic posts (Claude): 100-200 words each, 150-300 for the weekly picture ----
 async function claudeText(system, user) {
@@ -341,16 +341,16 @@ async function cropWithBrowser(n, w, h, x, y) {
 async function charsStep() {
   if (!fs.existsSync('banner.jpg')) throw new Error('banner.jpg is missing: run draft = art first');
   const BOXES = [
-    ['tadhg', 307, 688, 1, 336],
-    ['chandler', 277, 514, 272, 510],
-    ['hailey', 194, 368, 416, 413],
-    ['bryce', 215, 504, 544, 520],
-    ['david', 256, 565, 708, 459],
-    ['jason', 169, 476, 836, 418],
-    ['llorente', 184, 507, 933, 517],
-    ['jp', 195, 479, 1086, 517],
-    ['ty', 148, 455, 1235, 546],
-    ['dambro', 174, 436, 1358, 530]
+    ['tadhg', 324, 719, 0, 305],
+    ['chandler', 297, 560, 242, 464],
+    ['hailey', 231, 461, 400, 361],
+    ['bryce', 246, 560, 528, 464],
+    ['david', 277, 622, 697, 402],
+    ['jason', 195, 527, 815, 367],
+    ['llorente', 204, 560, 923, 464],
+    ['jp', 215, 537, 1076, 459],
+    ['ty', 169, 517, 1225, 484],
+    ['dambro', 188, 492, 1348, 474]
   ];
   fs.mkdirSync('chars', { recursive: true });
   for (const [n, w, h, x, y] of BOXES) {
@@ -360,7 +360,33 @@ async function charsStep() {
   }
   if (CROP_PAGE) await CROP_PAGE.browser.close();
 }
+// One full-figure costumed portrait per manager (draft = portraits). Set ONLY=name (for example ONLY=ty) to redo a single manager.
+const COSTUMES = {
+  tadhg: 'a wise old grey wizard: grey robes, a pointed grey hat, a long wooden staff with a glowing tip (generic, not a specific film character)',
+  chandler: 'a stout dwarf warrior with a big battle axe, fur-trimmed leather armor and a braided beard, keeping the sunglasses from the photo',
+  hailey: 'an elven archer in a green hooded cloak with a long bow and a quiver of arrows',
+  bryce: 'a cheerful small traveler (a hobbit-like adventurer) in a green cloak and brown waistcoat, barefoot, keeping the headphones from the photo around the neck',
+  david: 'a rugged ranger in a long brown cloak with a sword at the hip',
+  jason: 'a noble knight in shining silver armor with a blue cloak and a sword',
+  llorente: 'a small traveler (a hobbit-like adventurer) in a green cloak and leather vest, barefoot, holding a walking stick',
+  jp: 'a merry travelling bard in a purple vest and puffy white shirt playing a wooden lute, keeping the backwards cap from the photo',
+  ty: 'a curly-haired small traveler (a hobbit-like adventurer) in a green cloak, barefoot and cheerful',
+  dambro: 'a stout, grinning small adventurer (hobbit-like) in a brown cloak and leather waistcoat, barefoot'
+};
+async function portraitsStep() {
+  if (!process.env.OPENAI_API_KEY) throw new Error('OPENAI_API_KEY is not set');
+  fs.mkdirSync('portraits', { recursive: true });
+  const only = (process.env.ONLY || '').toLowerCase().split(/[\s,]+/).filter(Boolean);
+  for (const [n, costume] of Object.entries(COSTUMES)) {
+    if (only.length && !only.includes(n)) continue;
+    const ph = `${n}.jpg`; if (!fs.existsSync(ph)) { console.warn('no photo for', n); continue; }
+    const prompt = `Painterly fantasy character portrait inspired by Middle-earth, in the style of a funny, friendly caricature. The person in the attached photo is ${costume}. Keep their real face, hairstyle and features clearly recognisable. Full figure from head to feet, standing and facing the viewer, with the head in the upper quarter of the picture and a little empty space above the head. A soft misty golden-hour landscape behind them with a plain, uncluttered background. Warm painterly colors, family friendly. No text, no letters, no logos.`;
+    try { toJpg(await makeImage(prompt, [ph], '1024x1536'), `portraits/${n}.jpg`, 900); console.log('made portraits/' + n + '.jpg'); }
+    catch (e) { console.warn('portrait skipped for', n, e.message.slice(0, 200)); }
+  }
+}
 async function main() {
+  if (process.env.DRAFT_MODE === 'portraits') return portraitsStep();
   if (process.env.DRAFT_MODE === 'art') return artStep();
   if (process.env.DRAFT_MODE === 'chars') return charsStep();
   if (process.env.DRAFT_MODE === 'draw') return draftDraw();
