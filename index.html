@@ -417,7 +417,7 @@ footer p+p{bottom:42px}
   <button role="tab" data-tab="week" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 5-8 4 5M3 21h18"/></svg>This Week</button>
   <button role="tab" data-tab="standings" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M3 20h18M6 20V11M12 20V5M18 20v-7"/></svg>Standings</button>
   <button role="tab" data-tab="race" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0zM5 5H3v2a3 3 0 0 0 3 3M19 5h2v2a3 3 0 0 1-3 3M12 14v4M8 20h8"/></svg>Playoff Race</button>
-  <button role="tab" data-tab="matchups" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M5 4l9 9M19 4l-9 9M4 20l4-4M20 20l-4-4M13 16l3 3M11 16l-3 3"/></svg>Season Matchups</button>
+  <button role="tab" data-tab="matchups" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M5 4l9 9M19 4l-9 9M4 20l4-4M20 20l-4-4M13 16l3 3M11 16l-3 3"/></svg>Matchups</button>
   <button role="tab" data-tab="managers" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 11a2.6 2.6 0 1 0 0-5.2M17 14.2c2.4.4 4 2.4 4 5.8"/></svg>Managers</button>
   <button role="tab" data-tab="winnings" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v10M9 10h5a2 2 0 0 1 0 4H9"/></svg>Winnings</button>
   <button role="tab" data-tab="odds" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="9" r="1.2"/><circle cx="9" cy="15" r="1.2"/><circle cx="15" cy="15" r="1.2"/></svg>Draft</button>
@@ -486,8 +486,9 @@ footer p+p{bottom:42px}
   </section>
 
   <section class="panel" id="p-matchups" role="tabpanel" hidden>
-    <h2>Season Matchups</h2><svg class="orn"><use href="#orn"/></svg>
-    <p class="sub">Every manager's full schedule for the season. Pick a manager to see who they face each week.</p>
+    <h2>Matchups</h2><svg class="orn"><use href="#orn"/></svg>
+    <p class="sub">Every manager's schedule and game scores, season by season. Pick a year, then a manager.</p>
+    <div class="tabs" id="schYears" style="margin-bottom:6px"></div>
     <div class="tabs" id="schTabs"></div>
     <div id="schBody"><p class="sub">Gathering the schedule…</p></div>
   </section>
@@ -1226,10 +1227,29 @@ function renderManagers(refocus) {
   const net = st.seasons.reduce((a, x) => a + (x.net || 0), 0);
   const gameTxt = x => `${x.season}, Week ${x.week} vs ${x.oppName} (${x.oppPts.toFixed(2)})`;
   const vs = {};
-  g.forEach(x => { const o = vs[x.oppName] = vs[x.oppName] || { n: x.oppName, w: 0, l: 0, t: 0 }; if (x.pts > x.oppPts) o.w++; else if (x.pts < x.oppPts) o.l++; else o.t++; });
+  g.forEach(x => { const o = vs[x.oppName] = vs[x.oppName] || { n: x.oppName, w: 0, l: 0, t: 0, pf: 0, pa: 0 }; o.pf += x.pts; o.pa += x.oppPts; if (x.pts > x.oppPts) o.w++; else if (x.pts < x.oppPts) o.l++; else o.t++; });
   const vl = Object.values(vs).map(o => Object.assign(o, { g: o.w + o.l + o.t, pct: (o.w + o.t / 2) / (o.w + o.l + o.t) }));
   const rec_ = o => `${o.w}-${o.l}${o.t ? '-' + o.t : ''} all-time`;
   const bestVs = vl.slice().sort((a, b) => b.pct - a.pct || b.w - a.w || b.g - a.g)[0], worstVs = vl.slice().sort((a, b) => a.pct - b.pct || b.l - a.l || b.g - a.g)[0];
+  // all-play: every week, this manager's score against every other manager's score that week (regular season, all seasons)
+  const ap = { w: 0, l: 0, t: 0, seasons: [], rankSum: 0, weeks: 0 };
+  Object.keys(SEASON_RESULTS).sort().forEach(k => {
+    const r = SEASON_RESULTS[k], me = Object.keys(r.scores || {}).map(Number).find(id => r.name(id) === curMgr); if (me == null) return;
+    const ss = { season: k, w: 0, l: 0, t: 0 };
+    (r.scores[me] || []).filter(x => x.week <= r.regEnd).forEach(x => {
+      let rank = 1, n = 0;
+      Object.entries(r.scores).forEach(([id, l]) => { if (+id === me) return; const o = l.find(q => q.week === x.week); if (!o) return; n++; if (x.pts > o.pts) ss.w++; else if (x.pts < o.pts) { ss.l++; rank++; } else ss.t++; });
+      if (n) { ap.rankSum += rank; ap.weeks++; }
+    });
+    ap.w += ss.w; ap.l += ss.l; ap.t += ss.t; if (ss.w + ss.l + ss.t) ap.seasons.push(ss);
+  });
+  const apG = ap.w + ap.l + ap.t, apPct = apG ? (ap.w + ap.t / 2) / apG : 0, apRec = o => `${o.w}-${o.l}${o.t ? '-' + o.t : ''}`;
+  const vsRows = vl.slice().sort((a, b) => b.pct - a.pct || b.w - a.w || a.n.localeCompare(b.n));
+  const vsHTML = vsRows.length ? `<h3>Record Against Every Manager</h3><p class="sub" style="text-align:left;margin-bottom:8px">Head-to-head results across every season in the league's history.</p><div class="scroll"><table style="min-width:420px"><thead><tr><th class="l">Opponent</th><th>Record</th><th>Win %</th><th>Avg points for</th><th>Avg points against</th></tr></thead><tbody>` +
+    vsRows.map(o => `<tr><td class="l"><b>${esc(o.n)}</b></td><td>${o.w}-${o.l}${o.t ? '-' + o.t : ''}</td><td>${Math.round(o.pct * 100)}%</td><td>${(o.pf / o.g).toFixed(1)}</td><td>${(o.pa / o.g).toFixed(1)}</td></tr>`).join('') + '</tbody></table></div>' : '';
+  const apHTML = apG ? `<h3>All-Play Record</h3><p class="sub" style="text-align:left;margin-bottom:8px">Each week, ${esc(curMgr)}'s score against every other manager's score that week, across all seasons. It shows how a team would have done with a perfect schedule. Regular season weeks only.</p>` +
+    cardsHTML([['sword', 'All-time all-play', apRec(ap), `${Math.round(apPct * 100)}% of ${apG} matchups`], ['cup', 'Average weekly rank', ap.weeks ? (ap.rankSum / ap.weeks).toFixed(1) + ' of 10' : '–', `Over ${ap.weeks} week${ap.weeks === 1 ? '' : 's'}, 1st is best`]]) +
+    (ap.seasons.length > 1 ? `<div class="scroll" style="margin-top:12px"><table style="min-width:320px"><thead><tr><th>Season</th><th>All-play record</th><th>Win %</th></tr></thead><tbody>` + ap.seasons.slice().reverse().map(x => `<tr><td><b>${esc(x.season)}</b></td><td>${apRec(x)}</td><td>${Math.round((x.w + x.t / 2) / (x.w + x.l + x.t) * 100)}%</td></tr>`).join('') + '</tbody></table></div>' : '') : '';
   const cards = [
     ['sword', 'Record', g.length ? `${wins}-${losses}${ties ? '-' + ties : ''}` : '–', 'Regular season games'],
     ['cup', 'Championships', String(titles.length), titles.join(', ')],
@@ -1242,9 +1262,9 @@ function renderManagers(refocus) {
   ];
   $('mgrBody').innerHTML = `<div class="mhead">${t ? avatar(t) : ''}<h3>${esc(curMgr)}</h3></div>` +
     `<div class="rcards">${cards.map(([k, ti, v, n]) => `<div class="rcard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${RICON[k]}"/></svg><h4>${ti}</h4><div class="v">${esc(v)}</div>${n ? `<small>${esc(n)}</small>` : ''}</div>`).join('')}</div>` +
-    (st.seasons.length ? `<h3>Season by Season</h3><div class="scroll"><table style="min-width:560px"><thead><tr><th>Season</th><th>Reg. season rank</th><th>Record</th><th>Points</th><th class="l">Finish</th><th>Net</th></tr></thead><tbody>` +
-      st.seasons.slice().reverse().map(x => `<tr><td><b>${esc(x.season)}</b>${x.open ? '<br><small>so far</small>' : ''}</td><td>${ord(x.rank)}</td><td>${x.rec.w}-${x.rec.l}${x.rec.t ? '-' + x.rec.t : ''}</td><td>${x.rec.pf.toFixed(2)}</td><td class="l">${esc(x.finish)}</td><td>${x.net != null ? sg(x.net) : '–'}</td></tr>`).join('') + '</tbody></table></div>' : '<p class="sub">No games on record yet.</p>') +
-    '<p class="sub" style="margin-top:14px">Scores and records count regular season games only, from Sleeper\'s history.</p>';
+    (st.seasons.length ? `<h3>Season by Season</h3><div class="scroll"><table style="min-width:560px"><thead><tr><th>Season</th><th>Reg. season rank</th><th>Record</th><th>Avg points</th><th>Points</th><th class="l">Finish</th><th>Net</th></tr></thead><tbody>` +
+      st.seasons.slice().reverse().map(x => `<tr><td><b>${esc(x.season)}</b>${x.open ? '<br><small>so far</small>' : ''}</td><td>${ord(x.rank)}</td><td>${x.rec.w}-${x.rec.l}${x.rec.t ? '-' + x.rec.t : ''}</td><td>${(x.rec.w + x.rec.l + x.rec.t) ? (x.rec.pf / (x.rec.w + x.rec.l + x.rec.t)).toFixed(2) : '–'}</td><td>${x.rec.pf.toFixed(2)}</td><td class="l">${esc(x.finish)}</td><td>${x.net != null ? sg(x.net) : '–'}</td></tr>`).join('') + '</tbody></table></div>' : '<p class="sub">No games on record yet.</p>') +
+    vsHTML + apHTML + '<p class="sub" style="margin-top:14px">Scores and records come from Sleeper\'s history.</p>';
 }
 
 function streakCards(res, open) {
@@ -1679,11 +1699,22 @@ async function loadExtraStories() {
 }
 /* Private background notes, used only in the "Story brief" that you hand to Claude. Never shown on the page. */
 const MANAGER_NOTES = {}; // personal notes now live in a private GitHub secret, not in this public page
+function allSeries(a, b) { // head-to-head across every season the league has played, matched by manager name
+  const keys = Object.keys(SEASON_RESULTS); if (keys.length < 2) return '';
+  let aw = 0, bw = 0, t = 0;
+  keys.forEach(k => { const r = SEASON_RESULTS[k]; if (!r || !r.scores) return; const ia = Object.keys(r.scores).map(Number).find(id => r.name(id) === a); if (ia == null) return;
+    (r.scores[ia] || []).forEach(g => { if (r.name(g.opp) !== b) return; if (g.pts > g.oppPts) aw++; else if (g.pts < g.oppPts) bw++; else t++; }); });
+  return aw + bw + t ? `. All seasons combined: ${a} ${aw}, ${b} ${bw}${t ? ', ties ' + t : ''}` : '';
+}
 function storyBrief() {
   const res = SEASON_RESULTS[SEASON]; if (!res) return 'League data has not loaded yet.';
   const SS = seasonStats(res), tbl = finalTable(res), RH = rankHistory() || [], nm = id => res.name(id), L = [];
   const f1 = x => (x || 0).toFixed(1), ids = tbl.map(r => r.id);
-  L.push(`STORY BRIEF for ${res.name ? 'The Return of the Fellowship' : 'the league'} (fantasy football, Lord of the Rings theme, first season ${SEASON}, keeper league, 10 teams). Today: ${new Date().toDateString()}. Current week: ${liveWeek}${liveWeek > regEnd ? ' (playoffs)' : ''}.`);
+  L.push(`STORY BRIEF for ${res.name ? 'The Return of the Fellowship' : 'the league'} (fantasy football, Lord of the Rings theme, ${Object.keys(SEASON_RESULTS).length > 1 ? 'season ' + SEASON + ', the league\'s ' + ord(Object.keys(SEASON_RESULTS).length) + ' season' : 'first season ' + SEASON}, keeper league, 10 teams). Season: ${SEASON}. Today: ${new Date().toDateString()}. Current week: ${liveWeek}${liveWeek > regEnd ? ' (playoffs)' : ''}.`);
+  if (res.champion != null) L.push(`\nTHE SEASON IS OVER. Champion: ${res.championName}. Runner-up: ${res.runnerUpName}. Third: ${res.thirdName}. Toilet Bowl champion, who takes the punishment: ${res.punishedName}.`);
+  { const prior = Object.keys(SEASON_RESULTS).filter(k => k !== String(SEASON)).sort().slice(-3);
+    if (prior.length) { L.push('\nPRIOR SEASONS (use these for history and callbacks; never invent anything beyond them):');
+      prior.forEach(k => { const r = SEASON_RESULTS[k], t = finalTable(r); L.push(`${k}: champion ${r.championName || 'unknown'}, runner-up ${r.runnerUpName || 'unknown'}, third ${r.thirdName || 'unknown'}, Toilet Bowl champion (punished) ${r.punishedName || 'unknown'}. Regular season finish: ` + t.map(x => `${x.rank}. ${r.name(x.id)} ${x.w}-${x.l}${x.t ? '-' + x.t : ''} (${x.pf.toFixed(0)} pts)`).join('; ')); }); } }
   L.push('\nSTANDINGS (rank. name, record, points for, points against, avg, last-3 avg, ceiling, floor, luck = wins minus all-play expected wins):');
   tbl.forEach(r => { const sc = res.scores[r.id] || [], pa = sc.reduce((x, g) => x + g.oppPts, 0), q = SS[r.id] || {}; L.push(`${r.rank}. ${nm(r.id)}, ${r.w}-${r.l}${r.t ? '-' + r.t : ''}, PF ${r.pf.toFixed(1)}, PA ${pa.toFixed(1)}, avg ${f1(q.ppg)}, last3 ${f1(q.l3)}, high ${q.hi ? q.hi.pts.toFixed(1) + ' (wk ' + q.hi.week + ')' : '-'}, low ${q.low ? q.low.pts.toFixed(1) + ' (wk ' + q.low.week + ')' : '-'}, luck ${(q.luck || 0).toFixed(1)}`); });
   L.push('\nRANK BY WEEK (standings position after each week, week 1 first):');
@@ -1693,7 +1724,7 @@ function storyBrief() {
   let pairs = [];
   try { if (liveWeek > regEnd) { const pp = playoffPairs(liveWeek); pairs = pp.pairs.map(m => ({ a: m.a, b: m.b, tag: m.br === 'l' ? 'Toilet Bowl (the LOSER advances toward the punishment; everyone is trying to WIN)' : 'Playoffs' })); if (pp.byes.length) L.push('\nFIRST-ROUND BYES: ' + pp.byes.map(nm).join(', ')); } else pairs = liveGames(liveWeek).map(g => ({ a: g.a.roster_id, b: g.b.roster_id, tag: 'Regular season' })); } catch (e) {}
   L.push('\nTHIS WEEK\'S MATCHUPS, with head-to-head history this season:');
-  pairs.forEach(p => { const h = h2hSum(res, p.a, p.b); L.push(`${nm(p.a)} vs ${nm(p.b)} (${p.tag}). Series: ${h.n ? `${h.aw}-${h.bw}${h.t ? '-' + h.t : ''} in favor of ${h.aw >= h.bw ? nm(p.a) : nm(p.b)}` : 'never met'}`); });
+  pairs.forEach(p => { const h = h2hSum(res, p.a, p.b); L.push(`${nm(p.a)} vs ${nm(p.b)} (${p.tag}). Series: ${h.n ? `${h.aw}-${h.bw}${h.t ? '-' + h.t : ''} in favor of ${h.aw >= h.bw ? nm(p.a) : nm(p.b)}` : 'never met'}${allSeries(nm(p.a), nm(p.b))}`); });
   if (Object.keys(MANAGER_NOTES).length) { L.push('\nPRIVATE BACKGROUND NOTES (use only when it is funny and flows, never as a list, never word for word):');
   Object.entries(MANAGER_NOTES).forEach(([k, v]) => L.push(`${k}: ${v}`)); }
   L.push('\nSTYLE REQUEST: write like a funny, opinionated league columnist. Weave the season stats and the personal details together naturally in a few conversational paragraphs per matchup, no section labels, no bullet lists, vary the phrasing, and do not repeat the same joke or sentence shape across stories. Return JSON in the stories.json format: [{"key":"unique-id","tag":"Playoffs","head":"headline","date":"ISO date/time","managers":["Name","Name"],"body":"paragraph one\\n\\nparagraph two"}]');
@@ -1918,8 +1949,8 @@ function buildPosts() {
         const rtxt = r => r.wk === 'now' ? `${r.k} watch: ${r.sub}` : `${r.k}: ${A_(r.id)}, ${r.v} (Week ${r.wk}, ${r.sub})`;
         const hook = broken.length ? `A league record falls: ${broken[0].k.toLowerCase()} by ${A_(broken[0].id)}` : cusp.length ? `Record watch: ${A_(cusp[0].id)} is on the cusp of the ${cusp[0].k.toLowerCase().replace(' record', '')} record` : 'The record book: where the league stands';
         addPoster('poster-records', 'Record Book', hook, broken.length ? `${A_(broken[0].id)} just set a league record` : cusp.length ? `${A_(cusp[0].id)} is closing in on a league record` : 'The league record book, so far', `<p>${rows.map(rtxt).join(' ')}</p>`,
-          `<p>${broken.length ? `Week ${lastW} added to the record book. ` : ''}${cusp.map(c => esc(c.sub) + ': ' + esc(c.say) + '. ').join('')}Since this is the first season of the league, every one of these marks is a league record to date, and any of them can fall.</p><ul>${RB.map(r => `<li>${esc(rtxt(r))}</li>`).join('')}</ul>`,
-          posterList({ kick: broken.length ? 'RECORD BROKEN' : cusp.length ? 'RECORD WATCH' : 'THE RECORD BOOK', label: broken.length ? `SET IN WEEK ${lastW}` : cusp.length ? 'ON THE CUSP THIS WEEK' : 'LEAGUE RECORDS SO FAR', rows: rows.map(r => ({ id: r.id, left: r.k, sub: r.wk === 'now' ? r.sub : `${A_(r.id)} · Week ${r.wk}`, right: r.v })), foot: 'Every record is up for grabs in our first season' }), rows.map(r => r.id));
+          `<p>${broken.length ? `Week ${lastW} added to the record book. ` : ''}${cusp.map(c => esc(c.sub) + ': ' + esc(c.say) + '. ').join('')}${Object.keys(SEASON_RESULTS).length > 1 ? 'These are this season\'s marks, and any of them can fall.' : 'Since this is the first season of the league, every one of these marks is a league record to date, and any of them can fall.'}</p><ul>${RB.map(r => `<li>${esc(rtxt(r))}</li>`).join('')}</ul>`,
+          posterList({ kick: broken.length ? 'RECORD BROKEN' : cusp.length ? 'RECORD WATCH' : 'THE RECORD BOOK', label: broken.length ? `SET IN WEEK ${lastW}` : cusp.length ? 'ON THE CUSP THIS WEEK' : 'LEAGUE RECORDS SO FAR', rows: rows.map(r => ({ id: r.id, left: r.k, sub: r.wk === 'now' ? r.sub : `${A_(r.id)} · Week ${r.wk}`, right: r.v })), foot: Object.keys(SEASON_RESULTS).length > 1 ? 'Every record is up for grabs' : 'Every record is up for grabs in our first season' }), rows.map(r => r.id));
       }
     }
     // Toilet Bowl watch
@@ -2541,7 +2572,7 @@ function buildPosts() {
   if ((EXTRA_STORIES || []).length) { // a hand-written story replaces the template post it covers
     const lc = x => String(x).toLowerCase(), idsOf = e => Object.keys(res.scores).map(Number).filter(id => (e.managers || []).map(lc).includes(lc(res.name(id)))).sort((x, y) => x - y).join(',');
     const gone = new Set(), pairSet = new Set();
-    EXTRA_STORIES.forEach(e => { if (!e) return; if (e.replaces && !/-$/.test(e.replaces)) gone.add(e.replaces); if (/^(Playoffs|Toilet Bowl)$/i.test(e.tag || '')) pairSet.add(idsOf(e)); });
+    EXTRA_STORIES.forEach(e => { if (!e) return; if (e.replaces && !/-$/.test(e.replaces)) gone.add(e.replaces); if (/^(Playoffs|Toilet Bowl)$/i.test(e.tag || '') && !(/^s(\d{4})-/.test(e.key || '') && RegExp.$1 !== String(SEASON))) pairSet.add(idsOf(e)); });
     for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; if (p.key && /^x-/.test(p.key)) continue; if (gone.has(p.key) || (/^po-/.test(p.key) && p.m && pairSet.has(p.m.slice().sort((x, y) => x - y).join(',')))) P.splice(i, 1); }
   }
   { const seenT = {}; P.forEach(p => { if (!p.key) { const t = String(p.tag).toLowerCase().replace(/[^a-z]+/g, '-'); seenT[t] = (seenT[t] || 0) + 1; p.key = 'g-' + t + '-' + seenT[t]; } if (!p.story) p.story = p.body; }); }
@@ -2817,15 +2848,43 @@ function startLive() {
 }
 
 /* ---------------- Matchups tab: each manager's schedule ---------------- */
-let curSch = '';
+let curSch = '', curSchYear = '';
 const sched = {};
+function renderSchedulePast(k, name) {
+  const r = SEASON_RESULTS[k], id = r && Object.keys(r.scores || {}).map(Number).find(x => r.name(x) === name);
+  if (id == null) { $('schBody').innerHTML = `<p class="sub">${esc(name)} did not play in ${esc(k)}.</p>`; return; }
+  const games = (r.scores[id] || []).slice().sort((a, b) => a.week - b.week);
+  let w_ = 0, l_ = 0, t_ = 0, pf = 0, pa = 0;
+  const hiBy = {}; Object.values(r.scores).forEach(l => l.forEach(g => { if (!hiBy[g.week] || g.pts > hiBy[g.week]) hiBy[g.week] = g.pts; }));
+  const rows = games.map(g => {
+    const rr = g.pts > g.oppPts ? 'W' : g.pts < g.oppPts ? 'L' : 'T';
+    if (rr === 'W') w_++; else if (rr === 'L') l_++; else t_++;
+    pf += g.pts; pa += g.oppPts;
+    const notes = []; if (g.week > r.regEnd) notes.push('Playoffs or Toilet Bowl'); if (g.week <= r.regEnd && g.pts === hiBy[g.week]) notes.push("Week's high score");
+    return `<tr><td><b>${g.week}</b></td><td class="l">${esc(r.name(g.opp))}</td><td><span class="${rr}">${rr}</span></td><td>${g.pts.toFixed(2)} to ${g.oppPts.toFixed(2)}</td><td class="l"><small>${esc(notes.join('. '))}</small></td></tr>`;
+  });
+  const n = games.length, me = Object.values(teams).find(t => t.name === name);
+  const cards = [
+    ['sword', 'Record', n ? `${w_}-${l_}${t_ ? '-' + t_ : ''}` : '–', `${k}, all games`],
+    ['up', 'Points scored', n ? pf.toFixed(2) : '–', n ? `${(pf / n).toFixed(2)} per game` : ''],
+    ['down', 'Points against', n ? pa.toFixed(2) : '–', n ? `${(pa / n).toFixed(2)} per game` : '']
+  ];
+  $('schBody').innerHTML = `<div class="mhead">${me ? avatar(me) : ''}<h3>${esc(name)}</h3></div>` + cardsHTML(cards) +
+    `<h3>${esc(k)} Schedule</h3><div class="scroll"><table style="min-width:520px"><thead><tr><th>Week</th><th class="l">Opponent</th><th>Result</th><th>Score (${esc(name)} first)</th><th class="l">Notes</th></tr></thead><tbody>${rows.join('') || '<tr><td colspan="5">No games recorded.</td></tr>'}</tbody></table></div>`;
+}
 const schedWeek = w => sched[w] || weeks[w] || [];
 function renderSchedule(refocus) {
-  const list = Object.values(teams).sort((a, b) => a.name.localeCompare(b.name));
+  let list = Object.values(teams).sort((a, b) => a.name.localeCompare(b.name));
   if (!list.length) return;
+  const years = Array.from(new Set(Object.keys(SEASON_RESULTS).concat(String(SEASON)))).sort().reverse();
+  if (!years.includes(curSchYear)) curSchYear = String(SEASON);
+  $('schYears').innerHTML = years.map(y => `<button data-y="${esc(y)}" aria-pressed="${y === curSchYear}">${esc(y)}${y === String(SEASON) ? '' : ''}</button>`).join('');
+  const past = curSchYear !== String(SEASON) && SEASON_RESULTS[curSchYear];
+  if (past) list = Array.from(new Set(past.rows.map(x => x.name))).sort((a, b) => a.localeCompare(b)).map(n => ({ name: n }));
   if (!list.some(t => t.name === curSch)) curSch = list[0].name;
   $('schTabs').innerHTML = list.map(t => `<button data-k="${esc(t.name)}" aria-pressed="${t.name === curSch}">${esc(t.name)}</button>`).join('');
   if (refocus) { const f = document.querySelector('#schTabs button[aria-pressed="true"]'); if (f && f.focus) f.focus(); }
+  if (past) { renderSchedulePast(curSchYear, curSch); return; }
   const me = list.find(t => t.name === curSch), id = me.id, res = SEASON_RESULTS[SEASON];
   const rival = res && (res.rivals || []).map(r => r.a === id ? r.b : r.b === id ? r.a : null).find(x => x != null);
   let w_ = 0, l_ = 0, t_ = 0, pf = 0, pa = 0, next = null;
@@ -3014,6 +3073,7 @@ $('p-live').onclick = e => {
   if (t) liveAct(t);
 };
 $('p-live').onkeydown = e => { if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('click')) liveAct(e.target); };
+$('schYears').onclick = e => { const b = e.target.closest('button'); if (b) { curSchYear = b.dataset.y; renderSchedule(false); } };
 $('schTabs').onclick = e => { const b = e.target.closest('button'); if (b) { curSch = b.dataset.k; renderSchedule(true); } };
 
 /* ---------------- Playoff model ---------------- */
@@ -3660,6 +3720,7 @@ async function loadHistory(league) {
   renderHistory();
   renderShame();
   renderManagers();
+  try { renderSchedule(); } catch (e) {}
 }
 
 function showTab(name) {

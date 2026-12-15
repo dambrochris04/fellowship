@@ -7,9 +7,10 @@ import path from 'node:path';
 
 const MODEL = process.env.CLAUDE_MODEL || 'claude-sonnet-5-5';
 const API_URL = process.env.API_URL || 'https://api.anthropic.com/v1/messages';
-const KEEP = 70; // newest stories kept in stories.json
+const KEEP = 2000; // nothing is thrown away: every story from every season stays in stories.json // newest stories kept in stories.json
 
 let WRITE = []; // graphic posts that need a longer write-up
+let OVER = false; // true once the league champion is decided
 let COMICS = []; // this week's picture ideas from the page
 let SNAP = null; // today's Toilet Bowl odds, saved to snapshots.json so the page can show the change
 // 1. Get the brief from the live site (same text as the "Copy story brief" button)
@@ -24,6 +25,7 @@ async function getBrief() {
     await page.goto(`http://localhost:${srv.address().port}/`);
     await page.waitForFunction(() => typeof storyBrief === 'function' && typeof SEASON_RESULTS !== 'undefined' && SEASON_RESULTS[SEASON] && liveWeek > 0, null, { timeout: 120000 });
     await page.waitForTimeout(3000);
+    try { OVER = await page.evaluate(() => { const r = SEASON_RESULTS[SEASON]; return !!(r && r.champion != null); }); } catch {}
     try { WRITE = await page.evaluate(() => (typeof writeupBriefs === 'function' ? writeupBriefs() : [])); } catch {}
     try { COMICS = await page.evaluate(() => (typeof comicBriefs === 'function' ? comicBriefs() : [])); } catch {}
     try { SNAP = await page.evaluate(() => (typeof snapshotData === 'function' ? snapshotData() : null)); } catch {}
@@ -36,7 +38,7 @@ const SYSTEM = `You write the weekly stories for a fantasy football league calle
 
 Rules:
 - Return ONLY a JSON array, no commentary, no code fences.
-- Each item: {"key":"short-unique-slug","tag":"Playoffs|Toilet Bowl|Matchup|Stat Desk","head":"headline","managers":["Name","Name"],"body":"paragraph one\\n\\nparagraph two"}. Also include "gist": ONE sentence (max 35 words) summarizing the story, including any prediction it made, so future stories can refer back to it. Optional "replaces" for Stat Desk items, one of: tale-jump, tale-still, tale-unlucky, tale-sheltered.
+- Each item: {"key":"short-unique-slug","tag":"Playoffs|Toilet Bowl|Matchup|Stat Desk","head":"headline","managers":["Name","Name"],"body":"paragraph one\\n\\nparagraph two"}. Also include "gist": ONE sentence (max 35 words) summarizing the story, including any prediction it made, so future stories can refer back to it. If the brief says THE SEASON IS OVER, ALSO write one extra story with tag "Season Recap" (head like "The 2026 season in review" with the real year, and "managers" set to the champion and runner-up) that looks back at the whole season: the champion's path, the Toilet Bowl, the biggest storylines and any predictions that came true or flopped, using only the brief and the story memory; its "gist" for this one may be up to 150 words, rich in facts, because it is how the league remembers this season next year. Optional "replaces" for Stat Desk items, one of: tale-jump, tale-still, tale-unlucky, tale-sheltered.
 - Write one story for EVERY matchup listed under THIS WEEK'S MATCHUPS (tag "Playoffs" or "Toilet Bowl" in the playoffs, otherwise "Matchup"). If there are first-round byes, one story about the bye teams (tag "Playoffs"). Then 3 or 4 "Stat Desk" stories from the data: the biggest climber in the rank-by-week table; the team that has moved the least; a team whose record is worse than its points suggest (lots of points for AND against); a team whose record is better than its points suggest (very few points against). Use whichever of those the data truly supports.
 - 3 to 5 conversational paragraphs each, roughly 200-330 words. No section labels, no bullet lists, no bold. Tell a story: how each team got here (start of season, streaks, rank movement, close games, scoring trends), the head-to-head history, a pick with a hedge.
 - Use ONLY numbers and facts in the brief. Never invent scores, records, or events. Double-check every number you write.
@@ -48,14 +50,19 @@ Rules:
 
 async function ask(brief, extra = '') {
   const sample = fs.existsSync('style-sample.json') ? fs.readFileSync('style-sample.json', 'utf8') : '[]';
-  // Memory: every earlier story is remembered. Last week's stories come back in full, older ones as a one-line gist, so predictions can be revisited.
+  // Memory: every story from every season is kept. This season: last week in full, older ones as a gist. Earlier seasons: the season recap plus gists.
   let prev = '(none yet)';
   try {
-    const all = JSON.parse(fs.readFileSync('stories.json', 'utf8')), cw = Number((brief.match(/Current week: (\d+)/) || [])[1]) || 0;
-    const wkOf = s => Number((String(s.key || '').match(/^wk(\d+)-/) || [])[1]) || 0;
-    const recent = all.filter(s => wkOf(s) && wkOf(s) >= cw - 1), older = all.filter(s => !recent.includes(s));
-    prev = `LAST WEEK'S STORIES IN FULL:\n` + recent.map(s => `[week ${wkOf(s) || '?'}] ${s.head}\n${s.body}`).join('\n---\n') +
-      `\n\nEARLIER STORIES (headline and gist, including predictions that were made):\n` + older.map(s => `[week ${wkOf(s) || '?'}] ${s.head}: ${s.gist || String(s.body).replace(/\s+/g, ' ').slice(0, 260)}`).join('\n');
+    const all = JSON.parse(fs.readFileSync('stories.json', 'utf8')), cw = Number((brief.match(/Current week: (\d+)/) || [])[1]) || 0, cs = (brief.match(/Season: (\d{4})/) || [])[1] || '';
+    const info = s => { const m = String(s.key || '').match(/^(?:s(\d{4})-)?wk(\d+)-/); return { season: m ? (m[1] || process.env.LEGACY_SEASON || '2026') : '', week: m ? Number(m[2]) : 0 }; };
+    const cur = all.filter(s => info(s).season === cs || !info(s).season), past = all.filter(s => info(s).season && info(s).season !== cs);
+    const recent = cur.filter(s => info(s).week && info(s).week >= cw - 1), older = cur.filter(s => !recent.includes(s));
+    const gist = s => s.gist || String(s.body).replace(/\s+/g, ' ').slice(0, 260);
+    prev = `LAST WEEK'S STORIES IN FULL:\n` + (recent.map(s => `[week ${info(s).week || '?'}] ${s.head}\n${s.body}`).join('\n---\n') || '(none)') +
+      `\n\nEARLIER STORIES THIS SEASON (headline and gist, including predictions that were made):\n` + (older.map(s => `[week ${info(s).week || '?'}] ${s.head}: ${gist(s)}`).join('\n') || '(none)');
+    const seasons = Array.from(new Set(past.map(s => info(s).season))).sort().slice(-2);
+    seasons.forEach(sn => { const ps = past.filter(s => info(s).season === sn); const rec = ps.filter(s => /recap/i.test(s.tag || ''));
+      prev += `\n\nSEASON ${sn} IN REVIEW (from the stories written then):\n` + rec.map(s => `${s.head}: ${s.gist || s.body}`).join('\n') + '\n' + ps.filter(s => !rec.includes(s)).slice(0, 40).map(s => `[${sn} week ${info(s).week}] ${s.head}: ${gist(s)}`).join('\n'); });
   } catch {}
   const user = `${brief}\n\n---\nSTYLE EXAMPLES (match this voice and quality, but do not copy their jokes or sentences):\n${sample}\n\nSTORY MEMORY (everything published before. Do not repeat their jokes, phrasing or headlines. When an earlier story made a prediction or claim, check it against the results in the brief and refer back to it naturally, for example 'last week I said X', but only when it is true to the facts. Never invent something that is not in this memory or the brief):\n${prev}\n${extra}`;
   const call = (extra, max) => fetch(API_URL, { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY || '', 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: MODEL, max_tokens: max, system: SYSTEM, messages: [{ role: 'user', content: user }], ...extra }) });
@@ -85,9 +92,11 @@ export function parseStories(text, names) {
 }
 
 // 4. Merge into stories.json
-export function merge(old, fresh, week, now) {
-  const keep = old.filter(s => !String(s.key || '').startsWith(`wk${week}-`));
-  const made = fresh.map((s, i) => ({ ...s, key: `wk${week}-${String(s.key || i).replace(/[^a-z0-9-]/gi, '-').toLowerCase().replace(/^wk\d+-/, '')}`, date: new Date(now - (i + 1) * 23 * 60000).toISOString() }));
+export function merge(old, fresh, week, now, season = '') {
+  const pre = season ? `s${season}-wk${week}-` : `wk${week}-`;
+  old = old.map(s => /^wk\d+-/.test(String(s.key || '')) ? { ...s, key: `s${process.env.LEGACY_SEASON || '2026'}-` + s.key } : s); // older keys had no season in them
+  const keep = old.filter(s => !String(s.key || '').startsWith(pre));
+  const made = fresh.map((s, i) => ({ ...s, key: `${pre}${String(s.key || i).replace(/[^a-z0-9-]/gi, '-').toLowerCase().replace(/^(s\d+-)?wk\d+-/, '')}`, date: new Date(now - (i + 1) * 23 * 60000).toISOString() }));
   return made.concat(keep).sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, KEEP);
 }
 
@@ -187,7 +196,7 @@ export async function writeupStep(items, notes = '') {
     catch (e) { err = e.message; console.warn('write-up attempt', t + 1, 'failed:', err); }
   }
   if (!done) throw new Error('no valid write-ups: ' + err);
-  list = done.concat(list.filter(w => !done.some(d => d.key === w.key))).slice(0, 40);
+  list = done.concat(list.filter(w => !done.some(d => d.key === w.key))).slice(0, 400);
   fs.writeFileSync('writeups.json', JSON.stringify(list, null, 1));
   console.log(`wrote ${done.length} write-ups`);
 }
@@ -201,22 +210,31 @@ export async function comicStep(comics, week, now = Date.now()) {
   const png = await makeImage(c.scene + ' ' + STYLE, c.photo), file = `posters/${key}.png`;
   fs.writeFileSync(file, png);
   list.unshift({ key, kind: c.kind, week: c.week, date: new Date(now).toISOString(), head: c.head, caption: c.caption, facts: c.facts, scene: c.scene, file, managers: [c.name] });
-  fs.writeFileSync('posters.json', JSON.stringify(list.slice(0, 30), null, 1));
+  fs.writeFileSync('posters.json', JSON.stringify(list.slice(0, 400), null, 1));
   console.log('made picture', file);
 }
 
 async function main() {
   if (!process.env.ANTHROPIC_API_KEY && !process.env.API_URL) throw new Error('ANTHROPIC_API_KEY is not set');
   let brief = await getBrief();
+  // the champion is decided: start the off-season clock (runs stop 7 days later and come back on the next September 6)
+  try {
+    let fz = {}; try { fz = JSON.parse(fs.readFileSync('freeze.json', 'utf8')); } catch {}
+    if (OVER && !fz.since) {
+      const n = new Date(), y = n.getUTCMonth() >= 8 ? n.getUTCFullYear() + 1 : n.getUTCFullYear();
+      fs.writeFileSync('freeze.json', JSON.stringify({ since: n.toISOString(), resume: `${y}-09-06T04:00:00Z` }, null, 1) + '\n');
+      console.log(`Champion decided. Weekly runs stop after 7 days and resume ${y}-09-06.`);
+    }
+  } catch (e) { console.warn('freeze note skipped', e.message); }
   // keep a history of Toilet Bowl odds for the Live tab's "change" arrows (always write the file so the workflow can add it)
   try {
     let sn = []; try { sn = JSON.parse(fs.readFileSync('snapshots.json', 'utf8')); if (!Array.isArray(sn)) sn = []; } catch {}
     if (SNAP && (!sn.length || SNAP.ts - sn[sn.length - 1].ts > 6 * 36e5)) sn.push(SNAP);
-    fs.writeFileSync('snapshots.json', JSON.stringify(sn.slice(-40), null, 1));
+    fs.writeFileSync('snapshots.json', JSON.stringify(sn.slice(-400), null, 1));
   } catch (e) { console.warn('snapshot skipped', e.message); }
   if (process.env.MANAGER_NOTES) brief += '\n\n' + process.env.MANAGER_NOTES.trim();
   const names = [...brief.matchAll(/^\d+\. (\w+),/gm)].map(x => x[1]);
-  const week = (brief.match(/Current week: (\d+)/) || [])[1] || '0';
+  const week = (brief.match(/Current week: (\d+)/) || [])[1] || '0', season = (brief.match(/Season: (\d{4})/) || [])[1] || '';
   if (names.length < 4) throw new Error('could not read standings from the brief');
   let stories, err = '';
   for (let t = 0; t < 3 && !stories; t++) {
@@ -225,7 +243,7 @@ async function main() {
   }
   if (!stories) throw new Error('no valid stories after 3 attempts: ' + err);
   let old = []; try { old = JSON.parse(fs.readFileSync('stories.json', 'utf8')); if (!Array.isArray(old)) old = old.stories || []; } catch {}
-  fs.writeFileSync('stories.json', JSON.stringify(merge(old, stories, week, Date.now()), null, 1));
+  fs.writeFileSync('stories.json', JSON.stringify(merge(old, stories, week, Date.now(), season), null, 1));
   console.log(`wrote ${stories.length} stories for week ${week}`);
   try { await comicStep(COMICS, week); } catch (e) { console.warn('weekly picture skipped:', e.message); }
   try {
