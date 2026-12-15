@@ -1706,6 +1706,13 @@ function allSeries(a, b) { // head-to-head across every season the league has pl
     (r.scores[ia] || []).forEach(g => { if (r.name(g.opp) !== b) return; if (g.pts > g.oppPts) aw++; else if (g.pts < g.oppPts) bw++; else t++; }); });
   return aw + bw + t ? `. All seasons combined: ${a} ${aw}, ${b} ${bw}${t ? ', ties ' + t : ''}` : '';
 }
+const INJ_RANK = { Out: 0, IR: 0, PUP: 0, Sus: 0, Doubtful: 1, Questionable: 2 };
+function injuryList(week) { // starters in this week's lineups who have an injury status, worst first
+  const raw = (typeof PDB_RAW !== 'undefined' && PDB_RAW) || null, out = []; if (!raw) return out;
+  (weeks[week] || []).forEach(m => { if (!teams[m.roster_id]) return; (m.starters || []).forEach(pid => { const p = raw[pid]; if (!p || p.injury_status == null || INJ_RANK[p.injury_status] == null) return;
+    out.push({ rid: m.roster_id, name: ((p.first_name || '') + ' ' + (p.last_name || '')).trim(), pos: p.position || '', team: p.team || '', status: p.injury_status, part: p.injury_body_part || '', note: String(p.injury_notes || '').slice(0, 120) }); }); });
+  return out.sort((a, b) => INJ_RANK[a.status] - INJ_RANK[b.status]);
+}
 function storyBrief() {
   const res = SEASON_RESULTS[SEASON]; if (!res) return 'League data has not loaded yet.';
   const SS = seasonStats(res), tbl = finalTable(res), RH = rankHistory() || [], nm = id => res.name(id), L = [];
@@ -1725,6 +1732,8 @@ function storyBrief() {
   try { if (liveWeek > regEnd) { const pp = playoffPairs(liveWeek); pairs = pp.pairs.map(m => ({ a: m.a, b: m.b, tag: m.br === 'l' ? 'Toilet Bowl (the LOSER advances toward the punishment; everyone is trying to WIN)' : 'Playoffs' })); if (pp.byes.length) L.push('\nFIRST-ROUND BYES: ' + pp.byes.map(nm).join(', ')); } else pairs = liveGames(liveWeek).map(g => ({ a: g.a.roster_id, b: g.b.roster_id, tag: 'Regular season' })); } catch (e) {}
   L.push('\nTHIS WEEK\'S MATCHUPS, with head-to-head history this season:');
   pairs.forEach(p => { const h = h2hSum(res, p.a, p.b); L.push(`${nm(p.a)} vs ${nm(p.b)} (${p.tag}). Series: ${h.n ? `${h.aw}-${h.bw}${h.t ? '-' + h.t : ''} in favor of ${h.aw >= h.bw ? nm(p.a) : nm(p.b)}` : 'never met'}${allSeries(nm(p.a), nm(p.b))}`); });
+  try { const inj = liveWeek <= 18 ? injuryList(liveWeek) : []; if (inj.length) { L.push(`\nINJURY AND LINEUP NEWS (from Sleeper's player data right now: starters in this week's lineups who carry an injury status; statuses can change before kickoff):`);
+    inj.forEach(x => L.push(`${res.name(x.rid)}'s starter ${x.name} (${x.pos}, ${x.team}): ${x.status}${x.part ? ', ' + x.part : ''}${x.note ? '. ' + x.note : ''}`)); } } catch (e) {}
   if (Object.keys(MANAGER_NOTES).length) { L.push('\nPRIVATE BACKGROUND NOTES (use only when it is funny and flows, never as a list, never word for word):');
   Object.entries(MANAGER_NOTES).forEach(([k, v]) => L.push(`${k}: ${v}`)); }
   L.push('\nSTYLE REQUEST: write like a funny, opinionated league columnist. Weave the season stats and the personal details together naturally in a few conversational paragraphs per matchup, no section labels, no bullet lists, vary the phrasing, and do not repeat the same joke or sentence shape across stories. Return JSON in the stories.json format: [{"key":"unique-id","tag":"Playoffs","head":"headline","date":"ISO date/time","managers":["Name","Name"],"body":"paragraph one\\n\\nparagraph two"}]');
@@ -2469,6 +2478,19 @@ function buildPosts() {
     const q = P[P.length - 1]; q.poster = true; q.lore = 'done'; q.hook = c.head; q.img = `<div class="comic"><img src="${esc(c.file)}" alt="${esc(c.head)}" loading="lazy"></div>`;
     const t = Date.parse(c.date); if (t) q.ts = Math.min(t, now - 60000);
   } catch (e) { console.warn('comic skipped', e); } }
+  try { // Injury Desk: starters listed out, doubtful or questionable for this week's games
+    const inj = (phase !== 'over' && !nflDone) ? injuryList(week) : [];
+    if (inj.length) {
+      const by = {}; inj.forEach(x => (by[x.rid] = by[x.rid] || []).push(x));
+      const worst = inj.filter(x => INJ_RANK[x.status] <= 1).length, e2 = x => esc(x);
+      const line = x => `${e2(x.name)} (${e2(x.pos)}, ${e2(x.team)}): <b>${e2(x.status)}</b>${x.part ? ', ' + e2(x.part) : ''}`;
+      const body = `<p>${inj.length} starter${inj.length === 1 ? '' : 's'} in this week's lineups carry an injury status, ${worst} of them out or doubtful. The worst ones: ${inj.slice(0, 3).map(x => `${e2(x.name)} (${nm(x.rid)}, ${e2(x.status)})`).join(', ')}.</p>`;
+      const story = `<p>These are the starters currently set in lineups who carry an injury status from Sleeper's player data. Statuses can change before kickoff, so check your lineup before games start.</p>` +
+        Object.entries(by).map(([rid, l]) => `<p><b>${nm(+rid)}</b></p><ul>${l.map(x => `<li>${line(x)}${x.note ? `. ${e2(x.note)}` : ''}</li>`).join('')}</ul>`).join('');
+      add('Injury Desk', 'league', `Injury report: ${inj.length} starter${inj.length === 1 ? '' : 's'} on the list for Week ${week}`, body, 90, [], story, 'inj-' + week);
+      const q = P[P.length - 1]; q.lore = 'done'; q.ts = now - 600000; q.hook = `Injury report, Week ${week}: who is limping into the games`; q.m = Array.from(new Set(inj.slice(0, 4).map(x => x.rid)));
+    }
+  } catch (e) { console.warn('injury post skipped', e); }
   { // one post per matchup: the showdown graphic becomes the picture of the matchup story instead of a second post about the same game
     const sd = P.find(x => x.key === 'poster-showdown');
     if (sd && sd.m && sd.m.length === 2) {

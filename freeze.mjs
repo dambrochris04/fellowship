@@ -6,7 +6,12 @@ const F = 'freeze.json';
 let d = {}; try { d = JSON.parse(fs.readFileSync(F, 'utf8')); } catch {}
 const now = Date.now(), out = process.env.GITHUB_OUTPUT;
 let frozen = false;
-if (d && d.since && d.resume) {
+// The Sunday job has two schedule entries (16:15 and 17:15 UTC) so it hits 12:15 pm Eastern all year. Only the one that is really 12 pm Eastern runs.
+if (/\* \* 0$/.test((process.env.SCHEDULE || '').trim())) {
+  const h = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hour12: false, timeZone: 'America/New_York' }).format(new Date())) % 24;
+  if (h !== 12) { frozen = true; console.log(`It is ${h}:xx Eastern, not 12 pm, so this Sunday entry is skipped.`); }
+}
+if (!frozen && d && d.since && d.resume) {
   const start = Date.parse(d.since) + 7 * 864e5, resume = Date.parse(d.resume);
   if (now >= resume) { d = {}; fs.writeFileSync(F, '{}\n'); console.log('Off-season is over: weekly runs are back on.'); }
   else if (now >= start) {
