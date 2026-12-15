@@ -84,35 +84,54 @@ export function merge(old, fresh, week, now) {
 // ---- Funny weekly picture (OpenAI image model). Optional: needs OPENAI_API_KEY. Uses the manager's photo (everyone agreed) so the cartoon looks like them. ----
 const KINDS = ['lowest', 'blowout', 'lucky', 'unlucky'];
 const STYLE = 'Humorous storybook fantasy illustration inspired by Middle-earth, warm painterly colors, family-friendly slapstick, cartoon characters. No text, no letters, no logos, no captions. Wide landscape composition.';
-async function editImage(prompt, photo) {
-  const url = process.env.OPENAI_EDIT_URL || 'https://api.openai.com/v1/images/edits';
-  const fd = new FormData();
-  fd.append('model', process.env.OPENAI_IMAGE_MODEL || 'gpt-image-1'); fd.append('prompt', prompt); fd.append('size', '1536x1024'); fd.append('quality', 'medium');
-  fd.append('image', new Blob([fs.readFileSync(photo)], { type: /\.png$/i.test(photo) ? 'image/png' : 'image/jpeg' }), path.basename(photo));
-  const r = await fetch(url, { method: 'POST', headers: { Authorization: 'Bearer ' + process.env.OPENAI_API_KEY }, body: fd });
-  const t = await r.text();
-  if (!r.ok) throw new Error(`edit: ${r.status} ${t.slice(0, 300)}`);
-  const b64 = JSON.parse(t).data[0].b64_json; if (!b64) throw new Error('edit: no image in reply');
-  return Buffer.from(b64, 'base64');
+// OpenAI renames its image models often, so ask the API which ones this account can use, newest first.
+async function imageModels(forEdit) {
+  if (process.env.OPENAI_IMAGE_MODEL) return process.env.OPENAI_IMAGE_MODEL.split(',').map(x => x.trim()).filter(Boolean);
+  let ids = [];
+  try {
+    const r = await fetch(process.env.OPENAI_MODELS_URL || 'https://api.openai.com/v1/models', { headers: { Authorization: 'Bearer ' + process.env.OPENAI_API_KEY } });
+    if (r.ok) ids = (await r.json()).data.map(x => x.id).filter(x => /^gpt-image/.test(x));
+  } catch {}
+  const plain = ids.filter(x => !/\d{4}-\d{2}-\d{2}$/.test(x)), use = plain.length ? plain : ids;
+  const ver = x => parseFloat((x.match(/^gpt-image-([\d.]+)/) || [0, 0])[1]) || 0, want = forEdit ? 'sunburst' : 'flare';
+  const order = use.slice().sort((a, b) => (ver(b) - ver(a)) || ((b.includes(want) ? 1 : 0) - (a.includes(want) ? 1 : 0)) || a.localeCompare(b));
+  const guess = ['gpt-image-2.6-flare', 'gpt-image-2.6-sunburst', 'gpt-image-2.5-flare', 'gpt-image-2.5-sunburst', 'gpt-image-2', 'gpt-image-1.5', 'gpt-image-1'];
+  return Array.from(new Set(order.concat(guess)));
+}
+async function readImage(t) {
+  const d = JSON.parse(t).data[0];
+  if (d.b64_json) return Buffer.from(d.b64_json, 'base64');
+  if (d.url) { const r = await fetch(d.url); if (r.ok) return Buffer.from(await r.arrayBuffer()); }
+  throw new Error('no image in reply');
+}
+async function tryModels(forEdit, prompt, photo) {
+  const base = forEdit ? (process.env.OPENAI_EDIT_URL || 'https://api.openai.com/v1/images/edits') : (process.env.OPENAI_URL || 'https://api.openai.com/v1/images/generations');
+  const variants = [{ size: '1536x1024', quality: 'medium' }, { quality: 'medium' }, {}];
+  let err = '';
+  for (const model of await imageModels(forEdit)) {
+    for (const extra of variants) {
+      const o = Object.assign({ model, prompt }, extra);
+      let r;
+      if (forEdit) {
+        const fd = new FormData(); Object.entries(o).forEach(([k, v]) => fd.append(k, String(v)));
+        fd.append('image', new Blob([fs.readFileSync(photo)], { type: /\.png$/i.test(photo) ? 'image/png' : 'image/jpeg' }), path.basename(photo));
+        r = await fetch(base, { method: 'POST', headers: { Authorization: 'Bearer ' + process.env.OPENAI_API_KEY }, body: fd });
+      } else r = await fetch(base, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + process.env.OPENAI_API_KEY }, body: JSON.stringify(o) });
+      const t = await r.text();
+      if (r.ok) { try { const img = await readImage(t); console.log('used image model', model, forEdit ? '(with photo)' : ''); return img; } catch (e) { err = `${model}: ${e.message}`; break; } }
+      err = `${model}: ${r.status} ${t.replace(/\s+/g, ' ').slice(0, 200)}`; console.warn('image request failed:', err);
+      if (/does not exist|not found|do not have access|must be verified|invalid_model/i.test(t)) break; // wrong model: go to the next one
+      if (r.status === 401 || r.status === 429 || r.status >= 500) throw new Error(err); // key or billing problem: stop
+    }
+  }
+  throw new Error(err || 'no image model worked');
 }
 export async function makeImage(prompt, photo) {
   if (photo && fs.existsSync(photo)) {
-    try { return await editImage('Use the person in the attached photo as the main character. Draw them as a funny, friendly cartoon caricature that clearly keeps their real face, hairstyle and features, playing the lead role in this scene (replacing the hobbit-like character). ' + prompt, photo); }
-    catch (e) { console.warn('photo version failed, drawing a generic cartoon instead:', e.message); }
+    try { return await tryModels(true, 'Use the person in the attached photo as the main character. Draw them as a funny, friendly cartoon caricature that clearly keeps their real face, hairstyle and features, playing the lead role in this scene (replacing the hobbit-like character). ' + prompt, photo); }
+    catch (e) { console.warn('photo version failed, drawing a generic cartoon instead:', e.message.slice(0, 200)); }
   }
-  const url = process.env.OPENAI_URL || 'https://api.openai.com/v1/images/generations';
-  const models = process.env.OPENAI_IMAGE_MODEL ? [process.env.OPENAI_IMAGE_MODEL] : ['gpt-image-1', 'dall-e-3'];
-  let err = '';
-  for (const model of models) {
-    const body = model === 'dall-e-3' ? { model, prompt, size: '1792x1024', response_format: 'b64_json', n: 1 } : { model, prompt, size: '1536x1024', quality: 'medium', n: 1 };
-    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + process.env.OPENAI_API_KEY }, body: JSON.stringify(body) });
-    const t = await r.text();
-    if (!r.ok) { err = `${model}: ${r.status} ${t.slice(0, 300)}`; console.warn('image request failed:', err); continue; }
-    let b64 = null; try { b64 = JSON.parse(t).data[0].b64_json; } catch {}
-    if (b64) return Buffer.from(b64, 'base64');
-    err = model + ': no image in reply';
-  }
-  throw new Error(err);
+  return await tryModels(false, prompt);
 }
 export async function comicStep(comics, week, now = Date.now()) {
   if (!process.env.OPENAI_API_KEY) { console.log('OPENAI_API_KEY not set: skipping the weekly picture'); return; }
