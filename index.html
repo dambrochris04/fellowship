@@ -1395,6 +1395,18 @@ function renderSeasonPane(it, nets) {
 /* ---------------- Live: The Fellowship Gazette ---------------- */
 const NFL_URL = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard';
 const nowMs = () => NOW_OVERRIDE != null ? NOW_OVERRIDE : Date.now();
+/* The weekly feature posts (recap, Comic Desk, Gandalf's Pick, records) are on the Live tab from Wednesday morning until Sunday's 12:15 pm ET run. Add ?preview to the address to see them any day. */
+function liveWin() {
+  try {
+    if (/[?&]preview\b/.test(location.search)) return true;
+    const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(new Date(nowMs())).reduce((o, x) => (o[x.type] = x.value, o), {});
+    const d = p.weekday, h = (+p.hour % 24) + (+p.minute) / 60;
+    if (d === 'Thu' || d === 'Fri' || d === 'Sat') return true;
+    if (d === 'Wed') return h >= 9.5;
+    if (d === 'Sun') return h < 12.25;
+    return false;
+  } catch (e) { return true; }
+}
 const etDay = d => new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short' }).format(d);
 const hms = ms => { const t = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(t / 3600)}h ${String(Math.floor(t % 3600 / 60)).padStart(2, '0')}m ${String(t % 60).padStart(2, '0')}s`; };
 const when = d => d.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
@@ -1713,6 +1725,89 @@ function injuryList(week) { // starters in this week's lineups who have an injur
     out.push({ rid: m.roster_id, name: ((p.first_name || '') + ' ' + (p.last_name || '')).trim(), pos: p.position || '', team: p.team || '', status: p.injury_status, part: p.injury_body_part || '', note: String(p.injury_notes || '').slice(0, 120) }); }); });
   return out.sort((a, b) => INJ_RANK[a.status] - INJ_RANK[b.status]);
 }
+/* Facts about the last completed week, for the Weekly Recap story */
+function recapFacts() {
+  const res = SEASON_RESULTS[SEASON]; if (!res || !res.scores) return [];
+  let lastW = 0; Object.values(res.scores).forEach(l => l.forEach(g => { if (g.week > lastW) lastW = g.week; }));
+  if (!lastW) return [];
+  const nm = id => res.name(id), f = x => x.toFixed(2), L = [], po = lastW > res.regEnd;
+  const wk = []; Object.entries(res.scores).forEach(([id, l]) => l.forEach(g => { if (g.week === lastW) wk.push({ id: +id, pts: g.pts, opp: g.opp, op: g.oppPts }); }));
+  if (!wk.length) return [];
+  L.push(`\nLAST COMPLETED WEEK ${lastW}${po ? ' (playoffs)' : ''}: results for the Weekly Recap story`);
+  let br = {}; try { if (po) { const pp = playoffPairs(lastW); (pp ? pp.pairs : []).forEach(m => { br[[m.a, m.b].sort((x, y) => x - y).join(',')] = m.br === 'l' ? 'Toilet Bowl (the loser advances toward the punishment)' : 'Playoffs'; }); } } catch (e) {}
+  const seen = new Set();
+  wk.slice().sort((a, b) => (b.pts - b.op) - (a.pts - a.op)).forEach(g => { const key = [g.id, g.opp].sort((x, y) => x - y).join(','); if (seen.has(key) || g.pts < g.op) return; seen.add(key);
+    L.push(`${nm(g.id)} ${g.pts === g.op ? 'tied' : 'beat'} ${nm(g.opp)} ${f(g.pts)} to ${f(g.op)} (margin ${f(Math.abs(g.pts - g.op))})${br[key] ? ', ' + br[key] : ''}`); });
+  const avg = wk.reduce((a, g) => a + g.pts, 0) / wk.length, hi = wk.slice().sort((a, b) => b.pts - a.pts)[0], lo = wk.slice().sort((a, b) => a.pts - b.pts)[0];
+  L.push(`Highest score of the week: ${nm(hi.id)} ${f(hi.pts)}. Lowest: ${nm(lo.id)} ${f(lo.pts)}. League average: ${f(avg)}.`);
+  try { const RH = (rankHistory() || []).filter(h => !h.prov);
+    if (!po && RH.length >= 2) { const c = RH[RH.length - 1], p = RH[RH.length - 2], mv = Object.keys(c.rank).map(Number).map(id => ({ id, from: p.rank[id], to: c.rank[id] })).filter(x => x.from !== x.to).sort((a, b) => Math.abs(b.from - b.to) - Math.abs(a.from - a.to));
+      L.push('Standings changes after the week (rank before to after): ' + (mv.length ? mv.map(x => `${nm(x.id)} ${ord(x.from)} to ${ord(x.to)}`).join('; ') : 'none') + '.'); } } catch (e) {}
+  if (!po || true) { // league records set this week (regular season games only)
+    const all = []; Object.entries(res.scores).forEach(([id, l]) => l.forEach(g => { if (g.week <= res.regEnd && g.week <= lastW) all.push({ id: +id, week: g.week, pts: g.pts, opp: g.opp, op: g.oppPts }); }));
+    const prior = all.filter(g => g.week < lastW), now_ = all.filter(g => g.week === lastW), rec = [];
+    if (lastW <= res.regEnd && prior.length >= 10 && now_.length) {
+      const mx = a => Math.max(...a), mn = a => Math.min(...a), mg = g => Math.abs(g.pts - g.op);
+      const nh = now_.slice().sort((a, b) => b.pts - a.pts)[0], nl = now_.slice().sort((a, b) => a.pts - b.pts)[0];
+      if (nh.pts > mx(prior.map(g => g.pts))) rec.push(`new league record for the highest score: ${nm(nh.id)} ${f(nh.pts)}`);
+      if (nl.pts < mn(prior.map(g => g.pts))) rec.push(`new league record for the lowest score: ${nm(nl.id)} ${f(nl.pts)}`);
+      const nb = now_.slice().sort((a, b) => mg(b) - mg(a))[0]; if (mg(nb) > mx(prior.map(mg))) rec.push(`new league record for the biggest margin of victory: ${nm(nb.pts > nb.op ? nb.id : nb.opp)} over ${nm(nb.pts > nb.op ? nb.opp : nb.id)} by ${f(mg(nb))}`);
+      const ncl = now_.filter(g => g.pts !== g.op).sort((a, b) => mg(a) - mg(b))[0]; if (ncl && mg(ncl) < mn(prior.filter(g => g.pts !== g.op).map(mg))) rec.push(`new league record for the closest game: ${f(mg(ncl))} points`);
+    }
+    L.push('Records set this week: ' + (rec.length ? rec.join('; ') : 'none') + '.');
+  }
+  return L;
+}
+/* Drawn graphic for the Weekly Recap: last week's results */
+function recapBrief() {
+  try {
+    const res = SEASON_RESULTS[SEASON]; if (!res || !res.scores) return null;
+    let lastW = 0; Object.values(res.scores).forEach(l => l.forEach(g => { if (g.week > lastW) lastW = g.week; }));
+    const wk = []; Object.entries(res.scores).forEach(([id, l]) => l.forEach(g => { if (g.week === lastW && g.pts >= g.oppPts) wk.push({ id: +id, opp: g.opp, pts: g.pts, op: g.oppPts }); }));
+    const seen = new Set(), games = [];
+    wk.sort((a, b) => (b.pts - b.op) - (a.pts - a.op)).forEach(g => { const k = [g.id, g.opp].sort((x, y) => x - y).join(','); if (!seen.has(k)) { seen.add(k); games.push(g); } });
+    if (!games.length) return null;
+    const photos = [], who = n => { const ph = MANAGER_PHOTOS[n]; if (ph && photos.length < 10) { photos.push(ph); return `${n} (the person in attached photo ${photos.length})`; } return `${n} (a cartoon character, no photo)`; };
+    const vign = games.slice(0, 5).map((g, i) => { const w = res.name(g.id), l = res.name(g.opp), m = g.pts - g.op, tie = m === 0;
+      const wt = who(w), lt = who(l);
+      return `Scene ${i + 1}: ${tie ? `${wt} and ${lt} tie and shake hands, both baffled` : m >= 30 ? `${wt} stands triumphantly over ${lt}, who is flattened like a pancake with swirling stars` : m >= 10 ? `${wt} beats ${lt} in a comic duel, and ${lt} is knocked on the seat of their pants` : `${wt} narrowly edges out ${lt} in a photo finish, both gasping, ${lt} pouting`}.`; });
+    return { week: lastW, names: games.map(g => res.name(g.id)), photos,
+      scene: `A funny, busy cartoon illustration of one whole week of a fantasy football league: a big Middle-earth tavern courtyard with several separate comic vignettes happening at once, each about one matchup. Here are the week's matchups. You do NOT have to show all of them or everyone: pick the funniest 2 to 5 moments and arrange them however makes the best, most entertaining picture, using only the people you need. ${vign.join(' ')} A wise grey wizard in the center holds a long parchment scorecard, shaking his head. Cheering hobbits fill the background.` };
+  } catch (e) { return null; }
+}
+function recapPoster() {
+  try {
+    const res = SEASON_RESULTS[SEASON]; if (!res || !res.scores) return '';
+    let lastW = 0; Object.values(res.scores).forEach(l => l.forEach(g => { if (g.week > lastW) lastW = g.week; }));
+    const wk = []; Object.entries(res.scores).forEach(([id, l]) => l.forEach(g => { if (g.week === lastW && g.pts >= g.oppPts) wk.push({ id: +id, opp: g.opp, pts: g.pts, op: g.oppPts }); }));
+    const seen = new Set(), rows = [];
+    wk.sort((a, b) => (b.pts - b.op) - (a.pts - a.op)).forEach(g => { const k = [g.id, g.opp].sort((x, y) => x - y).join(','); if (seen.has(k)) return; seen.add(k);
+      rows.push({ id: g.id, left: res.name(g.id) + (g.pts === g.op ? ' ties' : ' wins'), sub: 'over ' + res.name(g.opp), right: g.pts.toFixed(1), small: 'to ' + g.op.toFixed(1) }); });
+    if (!rows.length) return '';
+    return posterList({ kick: 'WEEKLY RECAP', label: 'WEEK ' + lastW + ' RESULTS', rows: rows.slice(0, 5), foot: 'Biggest margin first' });
+  } catch (e) { return ''; }
+}
+/* Gandalf's Pick of the Week: the closest matchup of the week by scoring average. Used by the story brief and the picture. */
+function pickBrief() {
+  try {
+    const res = SEASON_RESULTS[SEASON]; if (!res || !res.scores) return null;
+    if (curWeek > res.regEnd + 3 || res.champion != null) return null;
+    const SS = seasonStats(res), week = liveWeek, tbl = finalTable(res), rowOf = id => tbl.find(x => x.id === id), nm = id => res.name(id), f1 = x => (x || 0).toFixed(1);
+    let cand = [];
+    if (week > res.regEnd) { const pp = playoffPairs(week); cand = pp ? pp.pairs.filter(m => m.br !== 'l').map(m => ({ a: m.a, b: m.b, label: m.r === pp.maxR ? 'the championship game' : m.r === pp.maxR - 1 ? 'a semifinal' : 'a first-round playoff game' })) : []; }
+    else cand = liveGames(week).map(g => ({ a: g.a.roster_id, b: g.b.roster_id, label: 'a regular season game' }));
+    cand = cand.filter(c => SS[c.a] && SS[c.b] && SS[c.a].n && SS[c.b].n);
+    if (!cand.length) return null;
+    cand.forEach(c => { c.d = Math.abs(SS[c.a].ppg - SS[c.b].ppg); c.t = SS[c.a].ppg + SS[c.b].ppg; });
+    cand.sort((x, y) => (x.d - y.d) || (y.t - x.t));
+    const c = cand[0], a = c.a, b = c.b, pa = Math.round(phi((SS[a].ppg - SS[b].ppg) / (19 * Math.SQRT2)) * 100), h = h2hSum(res, a, b);
+    const team = id => { const r = rowOf(id), q = SS[id]; return `${nm(id)}: ${r ? recStr(r) + ', ranked ' + ord(r.rank) + ', ' : ''}${f1(q.ppg)} points a game, ${f1(q.l3)} over the last three weeks, best week ${q.hi ? f1(q.hi.pts) : '-'}, worst week ${q.low ? f1(q.low.pts) : '-'}`; };
+    const lines = [`${nm(a)} vs ${nm(b)}, Week ${week}, ${c.label}. This is the closest matchup of the week: only ${f1(c.d)} points a game apart.`, team(a), team(b), `Model win chance: ${nm(a)} ${pa}%, ${nm(b)} ${100 - pa}%.`,
+      `Series this season: ${h.n ? `${h.aw}-${h.bw}${h.t ? '-' + h.t : ''} in favor of ${h.aw >= h.bw ? nm(a) : nm(b)}` : 'they have not met'}${allSeries(nm(a), nm(b))}`];
+    return { a, b, names: [nm(a), nm(b)], week, photos: [MANAGER_PHOTOS[nm(a)] || '', MANAGER_PHOTOS[nm(b)] || ''], lines,
+      scene: 'A funny, epic cartoon scene: a wise old wizard with a long grey beard, a tall pointed grey hat and a gnarled wooden staff, wearing grey robes, stands in a sunny Middle-earth meadow between two comical fantasy heroes who are squaring off, nose to nose, with exaggerated determined faces and silly oversized foam weapons. The wizard looks amused and holds up a glowing crystal ball as if making a prediction. Cheering hobbits watch from a hillside.' };
+  } catch (e) { return null; }
+}
 function storyBrief() {
   const res = SEASON_RESULTS[SEASON]; if (!res) return 'League data has not loaded yet.';
   const SS = seasonStats(res), tbl = finalTable(res), RH = rankHistory() || [], nm = id => res.name(id), L = [];
@@ -1730,6 +1825,8 @@ function storyBrief() {
   ids.forEach(id => L.push(`${nm(id)}: ` + (res.scores[id] || []).slice().sort((a, b) => a.week - b.week).map(g => `W${g.week} ${g.pts > g.oppPts ? 'W' : g.pts < g.oppPts ? 'L' : 'T'} ${g.pts.toFixed(0)}-${g.oppPts.toFixed(0)} ${nm(g.opp)}`).join('; ')));
   let pairs = [];
   try { if (liveWeek > regEnd) { const pp = playoffPairs(liveWeek); pairs = pp.pairs.map(m => ({ a: m.a, b: m.b, tag: m.br === 'l' ? 'Toilet Bowl (the LOSER advances toward the punishment; everyone is trying to WIN)' : 'Playoffs' })); if (pp.byes.length) L.push('\nFIRST-ROUND BYES: ' + pp.byes.map(nm).join(', ')); } else pairs = liveGames(liveWeek).map(g => ({ a: g.a.roster_id, b: g.b.roster_id, tag: 'Regular season' })); } catch (e) {}
+  try { recapFacts().forEach(x => L.push(x)); } catch (e) {}
+  try { const pk = pickBrief(); if (pk) { L.push(`\nGANDALF'S PICK OF THE WEEK MATCHUP (the matchup for the Gandalf's Pick story):`); pk.lines.forEach(x => L.push(x)); } } catch (e) {}
   L.push('\nTHIS WEEK\'S MATCHUPS, with head-to-head history this season:');
   pairs.forEach(p => { const h = h2hSum(res, p.a, p.b); L.push(`${nm(p.a)} vs ${nm(p.b)} (${p.tag}). Series: ${h.n ? `${h.aw}-${h.bw}${h.t ? '-' + h.t : ''} in favor of ${h.aw >= h.bw ? nm(p.a) : nm(p.b)}` : 'never met'}${allSeries(nm(p.a), nm(p.b))}`); });
   try { const inj = liveWeek <= 18 ? injuryList(liveWeek) : []; if (inj.length) { L.push(`\nINJURY AND LINEUP NEWS (from Sleeper's player data right now: starters in this week's lineups who carry an injury status; statuses can change before kickoff):`);
@@ -1803,7 +1900,7 @@ const plainText = h => String(h || '').replace(/<\/(p|li|h\d)>/g, '\n').replace(
 /* Graphic posts that get a longer write-up from the weekly job. The job asks Claude to write them and saves writeups.json. */
 function writeupBriefs() {
   try {
-    return buildPosts().filter(p => /^poster-/.test(p.key) && p.sig).map(p => ({ key: p.key, sig: p.sig, tag: p.tag, head: plainText(p.hook || p.head), facts: plainText(p.orig || p.story || p.body), words: /^poster-comic-/.test(p.key) ? [150, 300] : [100, 200] }));
+    return buildPosts().filter(p => /^poster-/.test(p.key) && p.sig && p.slot).map(p => ({ key: p.key, sig: p.sig, tag: p.tag, head: plainText(p.hook || p.head), facts: plainText(p.orig || p.story || p.body), words: /^poster-comic-/.test(p.key) ? [150, 300] : [100, 200] }));
   } catch (e) { return []; }
 }
 let COMICS = [];
@@ -1835,6 +1932,15 @@ function comicBriefs() {
   if (unl) out.push({ kind: 'unlucky', week: lastW, id: unl.id, photo: MANAGER_PHOTOS[nm(unl.id)] || '', name: nm(unl.id), facts: `${nm(unl.id)} scored ${f(unl.pts)} in Week ${lastW}, the best losing score of the week, and still lost to ${nm(unl.opp)}.`,
     head: `${nm(unl.id)} Gets Rained On`, caption: pick('un', [`${nm(unl.id)} scored ${f(unl.pts)} and still lost. The fantasy gods are cruel.`, `${f(unl.pts)} points and a loss: ${nm(unl.id)} has a personal storm cloud this week.`]),
     scene: 'A funny cartoon scene: a brave but soaked hobbit-like character stands holding a broken umbrella and a small golden trophy while a single dark storm cloud rains only on him under an otherwise sunny sky, as everyone else picnics nearby.' });
+  const hiG = wk.slice().sort((a, b) => b.pts - a.pts)[0];
+  if (hiG) out.push({ kind: 'highest', week: lastW, id: hiG.id, photo: MANAGER_PHOTOS[nm(hiG.id)] || '', name: nm(hiG.id), facts: `${nm(hiG.id)} scored ${f(hiG.pts)} in Week ${lastW}, the highest score of the week (the league average was ${f(avg)}).`,
+    head: `${nm(hiG.id)} Won't Stop Gloating`, caption: pick('hi', [`${nm(hiG.id)} dropped ${f(hiG.pts)} and will be insufferable until at least Thursday.`, `${f(hiG.pts)} points. ${nm(hiG.id)} has been carried around on shoulders and nobody asked for it.`]),
+    scene: 'A funny cartoon scene: a hobbit-like character in an oversized golden crown, grinning with a huge smug smile, is carried on the shoulders of a cheering crowd while holding a giant, absurdly large trophy, with fireworks and confetti exploding over a hillside feast.' });
+  try { const RH = (rankHistory() || []).filter(h => !h.prov);
+    if (lastW <= res.regEnd && RH.length >= 2) { const c = RH[RH.length - 1], pv = RH[RH.length - 2], mv = Object.keys(c.rank).map(Number).map(id => ({ id, d: pv.rank[id] - c.rank[id], from: pv.rank[id], to: c.rank[id] })).sort((a, b) => b.d - a.d)[0];
+      if (mv && mv.d >= 2) out.push({ kind: 'climber', week: lastW, id: mv.id, photo: MANAGER_PHOTOS[nm(mv.id)] || '', name: nm(mv.id), facts: `${nm(mv.id)} climbed from ${ord(mv.from)} to ${ord(mv.to)} in the standings after Week ${lastW}, the biggest jump of the week.`,
+        head: `${nm(mv.id)} Climbs the Mountain`, caption: pick('cl', [`${nm(mv.id)} rocketed from ${ord(mv.from)} to ${ord(mv.to)} and left a trail of beaten managers behind.`, `Up ${mv.d} spots to ${ord(mv.to)}: ${nm(mv.id)} is planting a flag on everyone else's feelings.`]),
+        scene: 'A funny cartoon scene: a determined hobbit-like character in a tiny backpack triumphantly plants a flag on a steep rocky mountain peak, while a line of exhausted rivals dangle off the cliff below him and a wise old wizard watches from a cloud, clapping.' }); } } catch (e) {}
   return out;
 }
 let SNAPS = [];
@@ -1868,6 +1974,9 @@ function buildPosts() {
     return o.join(' ');
   };
 
+  const isG = e => /^gandalf/i.test((e && e.tag) || '');
+  const PICK_E = (EXTRA_STORIES || []).filter(e => isG(e) && !e.retired && e.body).sort((x, y) => Date.parse(y.date) - Date.parse(x.date))[0] || null;
+  const pickSig = PICK_E ? Object.keys(res.scores).map(Number).filter(id => (PICK_E.managers || []).map(x => String(x).toLowerCase()).includes(String(res.name(id)).toLowerCase())).sort((x, y) => x - y).join(',') : '';
   const SC = {}; // importance of each poster: only the most important get the graphic, the rest become ordinary posts
   // Graphic posters: the week's epic showdown, and last week's biggest win. Drawn from live data and the manager photos.
   try {
@@ -1877,6 +1986,7 @@ function buildPosts() {
     if (phase === 'playoffs') { const pp_ = playoffPairs(week); cand = pp_.pairs.filter(m => m.br !== 'l').map(m => ({ a: m.a, b: m.b, label: (m.r === pp_.maxR ? 'THE CHAMPIONSHIP' : m.r === pp_.maxR - 1 ? 'THE SEMIFINALS' : 'PLAYOFFS, ROUND 1') + ` · WEEK ${week}` })); }
     else if (phase === 'regular') cand = cur.map(g => ({ a: g.a.roster_id, b: g.b.roster_id, label: `MATCHUP OF THE WEEK · WEEK ${week}` }));
     cand = cand.filter(c => SS[c.a] && SS[c.b] && SS[c.a].n && SS[c.b].n);
+    cand = cand.filter(c => !pickSig || [c.a, c.b].sort((x, y) => x - y).join(',') !== pickSig); // Gandalf's Pick already covers that game
     if (cand.length) {
       cand.forEach(c => { c.d = Math.abs(SS[c.a].ppg - SS[c.b].ppg); c.t = SS[c.a].ppg + SS[c.b].ppg; });
       cand.sort((x, y) => (x.d - y.d) || (y.t - x.t));
@@ -1978,12 +2088,16 @@ function buildPosts() {
   } catch (e) { console.warn('posters skipped', e); }
 
   (EXTRA_STORIES || []).forEach((e, i) => { try {
-    if (!e || !e.head || !e.body) return;
+    if (!e || !e.head || !e.body || e.retired) return;
+    if (isG(e) && e !== PICK_E) return; // only the newest Gandalf's Pick is shown // a retired Weekly Recap is taken off the Live tab but stays saved for the story memory
+    { const tt = Date.parse(e.date); if ((isG(e) || /^weekly recap$/i.test(e.tag || '')) && (!liveWin() || (tt && now - tt > 6 * 864e5))) return; }
     const want = (e.managers || []).map(x => String(x).toLowerCase()), ids = Object.keys(res.scores).map(Number).filter(id => want.includes(String(res.name(id)).toLowerCase()));
     const fmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b class="k">$1</b>'), paras = String(e.body).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
     const deck = paras[0].length > 230 ? paras[0].slice(0, 227).replace(/\s+\S*$/, '') + '...' : paras[0];
     add(e.tag || 'Story', 'league', esc(e.head), `<p>${fmt(deck)}</p>`, 96, ids.length ? ids : null, paras.map(x => `<p>${fmt(x)}</p>`).join(''), 'x-' + (e.key || i));
     const p = P[P.length - 1]; p.lore = 'done'; p.hook = e.head; const t = Date.parse(e.date); if (t) p.ts = Math.min(t, now - 60000);
+    if (/^weekly recap$/i.test(e.tag || '')) { p.slot = 1; p.poster = true; const ri = (COMICS || []).find(x => x.kind === 'recap'); p.img = ri ? `<div class="comic"><img src="${esc(ri.file)}" alt="${esc(e.head)}" loading="lazy"></div>` : (recapPoster() || null); }
+    if (isG(e)) { p.slot = 3; p.poster = true; const pi = (COMICS || []).find(x => x.kind === 'pick'); if (pi) p.img = `<div class="comic"><img src="${esc(pi.file)}" alt="${esc(e.head)}" loading="lazy"></div>`; }
   } catch (err) { console.warn('story skipped', err); } });
   if (TALES && TALES.ids.length >= 6) {
     const T = TALES.T, J = TALES.jump, S_ = TALES.still, U = TALES.unl, L_ = TALES.luck, avg = TALES.avgPA;
@@ -2471,8 +2585,9 @@ function buildPosts() {
     q.img = posterWin(c.topS.rid, c.botS.rid, { kick: 'LOPSIDED TRADE ALERT', label: 'ON PAPER, BY SCORING SO FAR', score: '+' + c.diff.toFixed(1), line: 'points per game', foot: `${c.topS.name} and ${c.botS.name} made a deal` });
   } catch (e) { console.warn('trade poster skipped', e); } }
 
-  if ((COMICS || []).length) { try { // this week's funny picture, drawn by the image model in the weekly job
-    const c = COMICS[0], key = 'poster-comic-' + String(c.key).replace(/[^a-z0-9-]/gi, '-'), ids = Object.keys(res.scores).map(Number).filter(id => (c.managers || []).map(x => String(x).toLowerCase()).includes(String(res.name(id)).toLowerCase()));
+  const comicOK = x => x.kind !== 'pick' && x.kind !== 'recap' && (!x.date || now - Date.parse(x.date) < 6 * 864e5);
+  if (liveWin() && (COMICS || []).some(comicOK)) { try { // this week's funny picture, drawn by the image model in the weekly job
+    const c = COMICS.find(comicOK), key = 'poster-comic-' + String(c.key).replace(/[^a-z0-9-]/gi, '-'), ids = Object.keys(res.scores).map(Number).filter(id => (c.managers || []).map(x => String(x).toLowerCase()).includes(String(res.name(id)).toLowerCase()));
     SC[key] = 86;
     add('Comic Desk', 'league', esc(c.caption || c.head), `<p>${esc(c.caption || '')}</p>`, 97, ids.length ? ids : null, `<p>${esc(c.caption || '')}</p>${c.facts ? `<p>${esc(c.facts)}</p>` : ''}`, key);
     const q = P[P.length - 1]; q.poster = true; q.lore = 'done'; q.hook = c.head; q.img = `<div class="comic"><img src="${esc(c.file)}" alt="${esc(c.head)}" loading="lazy"></div>`;
@@ -2495,7 +2610,7 @@ function buildPosts() {
     const sd = P.find(x => x.key === 'poster-showdown');
     if (sd && sd.m && sd.m.length === 2) {
       const sig = a => a.slice().sort((x, y) => x - y).join(',');
-      const same = P.filter(q => q !== sd && q.m && q.m.length === 2 && sig(q.m) === sig(sd.m) && q.kind !== 'nfl' && q.kind !== 'cd' && !/^poster-/.test(q.key || '') && q.tag !== 'Trade Desk');
+      const same = P.filter(q => q !== sd && q.m && q.m.length === 2 && sig(q.m) === sig(sd.m) && q.kind !== 'nfl' && q.kind !== 'cd' && !/^poster-/.test(q.key || '') && q.tag !== 'Trade Desk' && !isG(q));
       const q = same.find(x => /^x-/.test(x.key || '')) || same[0];
       if (q) { q.img = sd.img; q.poster = true; q.pri = Math.max(q.pri || 0, sd.pri || 0); SC[q.key || 'q'] = SC['poster-showdown']; if (!q.key) q.key = 'm-showdown'; P.splice(P.indexOf(sd), 1); }
     }
@@ -2507,10 +2622,10 @@ function buildPosts() {
       const w = (WRITEUPS || []).find(x => x && x.key === p.key && x.sig === p.sig && x.text);
       if (w) p.story = String(w.text).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean).map(x => `<p>${fmt(x)}</p>`).join(''); });
   }
-  { // only the most important posters get the graphic (max 3, score 50+); the rest stay as ordinary posts with manager faces
-    const dk = new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), ps = P.filter(p => p.poster);
-    const win = ps.filter(p => (SC[p.key] || 0) >= 50).sort((a, b) => (SC[b.key] - SC[a.key]) || (hsh(dk + a.key) - hsh(dk + b.key))).slice(0, 3);
-    ps.forEach(p => { if (win.includes(p)) { p.pin = true; p.pri = 100 + (SC[p.key] || 0) / 10; } else { p.img = null; p.pin = false; p.poster = false; } });
+  { // Weekly feature posts with a graphic, in this order: 1 Weekly Recap, 2 Comic Desk, 3 Gandalf's Pick, 4 records (only if a record fell or is close). Every other post is plain, with profile pictures.
+    for (let i = P.length - 1; i >= 0; i--) if (P[i].key === 'poster-records' && (!liveWin() || (SC['poster-records'] || 0) < 50)) P.splice(i, 1);
+    P.forEach(p => { if (p.key === 'poster-records') p.slot = 4; else if (/^poster-comic-/.test(p.key || '')) p.slot = 2; });
+    P.forEach(p => { if (p.slot) { p.pin = true; p.pri = 300 - p.slot; } else if (p.poster || p.img && /class="poster/.test(String(p.img))) { p.img = null; p.pin = false; p.poster = false; } });
   }
 
   /* ---- Pictures for variety ---- */
@@ -2833,7 +2948,7 @@ function renderLive() {
   const all = buildPosts().sort((a, b) => rk(b) - rk(a) || (b.ts || 0) - (a.ts || 0) || b.pri - a.pri), now = nowMs();
   // keep the live Primetime card, then only the 10 newest posts (pinned graphics first)
   const dayKey = new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
-  const pinned = all.filter(p => rk(p) === 1).sort((a, b) => b.pri - a.pri), rest = all.filter(p => rk(p) === 0).slice(0, Math.max(0, 10 - pinned.length));
+  const pinned = all.filter(p => rk(p) === 1).sort((a, b) => b.pri - a.pri), rest = all.filter(p => rk(p) === 0).slice(0, Math.max(0, 10 - pinned.length - all.filter(p => rk(p) === 2).length));
   const P = all.filter(p => rk(p) === 2).concat(pinned, rest);
   $('liveDate').textContent = `Week ${liveWeek}, ` + new Date(now).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
   const live = (NFL || []).some(e => e.state === 'in');
