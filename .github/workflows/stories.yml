@@ -12,8 +12,12 @@ on:
       draft:
         description: 'Draft reveal (leave on none for the normal weekly run)'
         type: choice
-        options: [none, draw, posts, art, chars]
+        options: [none, draw, posts, art, chars, portraits]
         default: none
+      only:
+        description: 'Only with draft = portraits: redo just these managers (for example ty or ty, jp). Leave empty for all ten.'
+        type: string
+        default: ''
       redraw:
         description: 'Draw again even if this year was already drawn (only with draft = draw)'
         type: choice
@@ -53,6 +57,7 @@ jobs:
           MANAGER_NOTES: ${{ secrets.MANAGER_NOTES }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           DRAFT_MODE: ${{ (github.event.schedule == '0 0 13 4 *' && 'draw') || (github.event.schedule == '40 13 13 4 *' && 'posts') || (github.event.inputs.draft != 'none' && github.event.inputs.draft) || '' }}
+          ONLY: ${{ github.event.inputs.only }}
           DRAFT_FORCE: ${{ github.event.inputs.redraw }}
           RECAP: ${{ contains(github.event.schedule, '* * 0') && 'no' || 'yes' }}
       - name: Publish
@@ -63,6 +68,7 @@ jobs:
           git add stories.json snapshots.json
           [ -f banner.jpg ] && git add banner.jpg || true
           [ -d chars ] && git add chars || true
+          [ -d portraits ] && git add portraits || true
           [ -f backdrop.jpg ] && git add backdrop.jpg || true
           [ -f draft-order.json ] && git add draft-order.json || true
           [ -f draftposts.json ] && git add draftposts.json || true
