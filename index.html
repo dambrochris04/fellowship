@@ -12,7 +12,8 @@
 /* site artwork: banner.jpg and backdrop.jpg are made once by the job (Run workflow > draft = art). Until they exist the original look stays. */
 body.art{background:linear-gradient(rgba(8,12,6,.5),rgba(8,12,6,.68)),url(backdrop.jpg) center/cover}
 @media(min-width:900px){body.art{background-attachment:scroll,fixed}}
-body.art .hero{background:linear-gradient(rgba(8,12,6,.35),rgba(8,12,6,.05) 45%,rgba(8,12,6,.35)),url(banner.jpg) center bottom/cover;min-height:clamp(420px,52vw,640px);justify-content:flex-start;padding-top:34px}
+body.art .hero{background:linear-gradient(rgba(8,12,6,.35),rgba(8,12,6,.05) 45%,rgba(8,12,6,.3)),url(banner.jpg) center bottom/min(100%,1500px) auto no-repeat,url(backdrop.jpg) center/cover;background-color:#0b1208;min-height:max(420px,min(66vw,1000px));justify-content:flex-start;padding-top:34px}
+@media(max-width:700px){body.art .hero{background:linear-gradient(rgba(8,12,6,.35),rgba(8,12,6,.05) 45%,rgba(8,12,6,.3)),url(banner.jpg) center bottom/cover;min-height:480px}}
 body.art .hero>svg.scene,body.art .hero .company{display:none}
 body.art .hero .tag{text-shadow:0 1px 6px #000,0 0 14px #000}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'EB Garamond',Georgia,serif;font-size:18px;line-height:1.55}
