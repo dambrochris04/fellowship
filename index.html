@@ -9,6 +9,12 @@
 <style>
 :root{--bg:#0e110a;--vellum:#dccda4;--vellum2:#cfbf92;--ink:#2a2014;--gold:#c79a3a;--shire:#3f5a2a;--ember:#8a2b1c;--mute:#6b5a3a}
 *{box-sizing:border-box}
+/* site artwork: banner.jpg and backdrop.jpg are made once by the job (Run workflow > draft = art). Until they exist the original look stays. */
+body.art{background:linear-gradient(rgba(8,12,6,.5),rgba(8,12,6,.68)),url(backdrop.jpg) center/cover}
+@media(min-width:900px){body.art{background-attachment:scroll,fixed}}
+body.art .hero{background:linear-gradient(rgba(8,12,6,.35),rgba(8,12,6,.05) 45%,rgba(8,12,6,.35)),url(banner.jpg) center bottom/cover;min-height:clamp(420px,52vw,640px);justify-content:flex-start;padding-top:34px}
+body.art .hero>svg.scene,body.art .hero .company{display:none}
+body.art .hero .tag{text-shadow:0 1px 6px #000,0 0 14px #000}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'EB Garamond',Georgia,serif;font-size:18px;line-height:1.55}
 .hero{position:relative;min-height:330px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 16px 70px;overflow:hidden;border-bottom:3px solid var(--gold)}
 .hero>svg.scene{position:absolute;inset:0;width:100%;height:100%}
@@ -20,8 +26,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:'EB Garamond',Ge
 .hero .in{position:relative;display:flex;align-items:center;gap:18px}
 .hero .tree{width:64px;height:76px;opacity:.9;flex:none}
 h1{font-family:'Cinzel Decorative','Cinzel',Georgia,serif;font-weight:900;font-size:clamp(26px,5.6vw,52px);line-height:1.15;margin:0;color:var(--gold);text-shadow:0 2px 0 #000,0 0 26px rgba(199,154,58,.5)}
-.tag{position:relative;margin:10px 0 0;font-style:italic;color:#d8cba0;text-shadow:0 1px 4px #000}
-#status{position:relative;display:inline-block;margin-top:14px;padding:3px 16px;border:1px solid var(--gold);border-radius:99px;font-size:15px;color:#efe4bd;background:rgba(14,17,10,.6)}
+.tag{position:relative;margin:10px auto 0;max-width:820px;padding:0 14px;font-size:clamp(19px,3.2vw,26px);line-height:1.35;font-style:italic;color:#d8cba0;text-shadow:0 1px 4px #000}
+#status{position:relative;display:inline-block;margin-top:14px;padding:4px 20px;border:1px solid var(--gold);border-radius:99px;font-size:clamp(17px,2.6vw,22px);color:#efe4bd;background:rgba(14,17,10,.6)}
 nav{position:sticky;top:0;z-index:5;display:flex;justify-content:center;flex-wrap:wrap;gap:8px;padding:10px;background:linear-gradient(#1a1f12,#0e110a);border-bottom:1px solid #3a3320}
 nav button{display:flex;align-items:center;gap:8px;font:700 15px 'Cinzel',serif;padding:8px 16px;color:#d8cba0;background:#232a18;border:1px solid #5a4a22;border-radius:3px;cursor:pointer}
 nav button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -117,11 +123,11 @@ tr.last td{background:rgba(138,43,28,.13)}
 .ba{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 #rules{margin:0;padding-left:22px}
 #rules li{margin:8px 0}
-.odd{display:grid;grid-template-columns:84px minmax(140px,1.2fr) 1fr 48px;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid rgba(42,32,20,.15)}
-.odd b{font-family:'Cinzel',serif}
+.odd{display:grid;grid-template-columns:104px minmax(140px,1.2fr) 1fr 48px;align-items:center;gap:16px;padding:6px 0;border-bottom:1px solid rgba(42,32,20,.15)}
+.odd b{font-family:'Cinzel',serif;white-space:nowrap}
 .odd .on{display:flex;align-items:center;gap:8px;font-weight:600}
 .odd .on small{color:var(--mute);font-weight:400}
-@media(max-width:560px){.odd{grid-template-columns:70px 1fr 44px}.odd .bt{display:none}}
+@media(max-width:560px){.odd{grid-template-columns:86px 1fr 44px;gap:12px}.odd b{white-space:nowrap}.odd .bt{display:none}}
 .shame{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
 .frame{margin:0;padding:10px 10px 12px;background:#2a2014;border:3px solid var(--gold);border-radius:4px;color:var(--vellum);box-shadow:0 6px 16px rgba(0,0,0,.45)}
 .frame img,.ph{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;border:1px solid #5a4a22}
@@ -214,6 +220,29 @@ article.hl:hover .hook{color:var(--ember)}
 .pktbl td.p0{color:var(--mute);opacity:.45}.pktbl td.p2{font-weight:700;color:var(--ember)}
 @media(max-width:600px){.pktbl{font-size:10px}.pktbl th,.pktbl td{padding:4px 0}.pktbl th.team,.pktbl td.team{width:24%;font-size:12px}}
 .pkms{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:6px}
+/* draft reveal */
+.rdscene{position:relative;width:100%;aspect-ratio:2/1;border:2px solid var(--gold);border-radius:8px;background:radial-gradient(ellipse at 30% 20%,#f6ecd0,#e6d3a3 70%);overflow:hidden;margin:10px 0}
+.rdscene svg{position:absolute;inset:0;width:100%;height:100%}
+.rdroad{fill:none;vector-effect:non-scaling-stroke;stroke:#a9824a;stroke-width:24px;stroke-linecap:round;opacity:.85}.rddash{fill:none;vector-effect:non-scaling-stroke;stroke:#f3e4bd;stroke-width:2px;stroke-dasharray:3 12;stroke-linecap:round}
+.rdd{position:absolute;transform:translate(-50%,-50%);font-size:clamp(14px,3.2vw,30px);opacity:.8;pointer-events:none}
+.rdn{position:absolute;transform:translate(-50%,-50%);width:clamp(30px,6.4%,56px);aspect-ratio:1;border-radius:50%;background:var(--vellum);border:2px solid var(--ink);display:flex;align-items:center;justify-content:center;font:700 clamp(12px,2.4vw,20px) 'Cinzel',serif;z-index:2}
+.rdn.on{border-color:var(--ember);background:var(--vellum2)}.rdn.fresh{animation:rdpop .6s ease-out}
+.rdnum{color:var(--ink)}.rdnum.sm{position:absolute;top:-6px;left:-6px;width:clamp(15px,2.8vw,22px);height:clamp(15px,2.8vw,22px);border-radius:50%;background:var(--ink);color:var(--vellum);font-size:clamp(9px,1.7vw,13px);display:flex;align-items:center;justify-content:center}
+.rdav{width:100%;height:100%;display:block}.rdav .av{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.rdlab{position:absolute;top:100%;margin-top:2px;white-space:nowrap;font:700 clamp(10px,1.9vw,15px) 'Cinzel',serif;background:rgba(255,248,226,.9);padding:0 4px;border-radius:3px}
+.rdcrown{position:absolute;top:-70%;font-size:clamp(16px,3.4vw,30px)}
+.rdw{position:absolute;transform:translate(-50%,-90%);font-size:clamp(20px,4.4vw,40px);z-index:3;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35));transition:none}.rdw.walk{animation:rdbob .45s infinite alternate ease-in-out}
+.rdbegin{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;font:700 clamp(14px,3vw,22px) 'Cinzel',serif;padding:12px 22px;border-radius:6px;border:2px solid var(--ink);background:var(--ember);color:#fff;cursor:pointer}
+.rdscene.win{box-shadow:0 0 0 3px var(--gold),0 0 28px 6px rgba(212,170,70,.6)}
+.rdcap{min-height:3.2em;text-align:center;font-size:18px;margin:6px 0}.rdcap small{font-size:15px;color:var(--mute)}
+.rdpool{text-align:center;margin:4px 0 8px;min-height:30px}.rdpool small{color:var(--mute)}.rdchip{display:inline-block;margin:2px 3px;padding:1px 9px;border:1px solid var(--gold);border-radius:12px;font-size:14px;background:var(--vellum2)}
+.rdctl{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0 12px}.rdctl button{font:600 14px 'Cinzel',serif;padding:7px 12px;border:1px solid var(--ink);background:transparent;color:var(--ink);border-radius:4px;cursor:pointer}
+.rdtbl{width:100%;max-width:520px;margin:8px auto;border-collapse:collapse}.rdtbl th,.rdtbl td{padding:5px 8px;border-bottom:1px solid var(--gold);text-align:center}.rdtbl .rdwho{text-align:left;display:flex;align-items:center;gap:8px}.rdtbl .av{width:28px;height:28px;border-radius:50%;object-fit:cover}
+.rdbw{overflow-x:auto}.rdbd{border-collapse:collapse;min-width:640px;width:100%;font-size:13px}.rdbd th,.rdbd td{border:1px solid var(--gold);padding:3px 4px;text-align:center;vertical-align:top}.rdbd td small{display:block;color:var(--mute);font-size:10px}.rdbd td i{display:block;font-size:10px;color:var(--mute)}.rdbd td.rdtr{background:rgba(200,90,30,.14);color:var(--ember);font-weight:700}
+.rdseed{font-size:13px;color:var(--mute)}
+@keyframes rdpop{0%{transform:translate(-50%,-50%) scale(.4)}70%{transform:translate(-50%,-50%) scale(1.25)}100%{transform:translate(-50%,-50%) scale(1)}}
+@keyframes rdbob{from{margin-top:0}to{margin-top:-7px}}
+@media(max-width:600px){.rdscene{aspect-ratio:1.5/1}}
 .pkm{border:1px solid var(--gold);border-radius:6px;background:var(--vellum2);padding:8px 12px}.pkm b{font-family:'Cinzel',serif}.pkm ul{margin:4px 0 0;padding-left:18px;font-size:16px}
 .pkchip{border:1px solid var(--gold);border-radius:14px;background:var(--vellum2);padding:4px 12px;font-size:16px}
 .pkchip i{font-style:normal;font-weight:700}.pkchip .up{color:#2e7d32}.pkchip .dn{color:var(--ember)}
@@ -375,7 +404,8 @@ footer p+p{bottom:42px}
 .b3{margin-top:14px;max-width:250px}
 @media(max-width:700px){.bcol{width:225px;padding-right:22px}.bslot.out::after{width:22px}.bpair::after{width:11px}.bpair::before{left:calc(100% + 11px);width:11px}}
 #prizes .prize{text-align:center}#prizes .prize>div{flex:1}#prizes .prize .amt{display:block;margin-top:2px}
-#prizes .prize .hold{margin:12px 0 2px;padding-top:10px;border-top:1px dashed var(--gold)}
+#prizes .prize{padding:8px 12px}#prizes .prize>div{line-height:1.3}#prizes .prize>div>small{font-size:15px}#prizes .prize .hold+br{display:none}#prizes .prize .amt+br{display:none}#prizes .prize small{line-height:1.3}
+#prizes .prize .hold{margin:7px 0 1px;padding-top:6px;border-top:1px dashed var(--gold);font-size:17px}
 #prizes .prize .hold small{display:block;font-family:'EB Garamond',serif;font-weight:400;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-bottom:2px}
 .pklines{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .pkl table{width:100%;min-width:0;font-size:14px}.pkl td{padding:2px 4px}.pkl td.pks{color:var(--mute);width:42px}
@@ -431,7 +461,7 @@ footer p+p{bottom:42px}
     <h1>The Return of the Fellowship</h1>
     <svg class="tree" style="color:#e8e2c8" aria-hidden="true"><use href="#tree"/></svg>
   </div>
-  <p class="tag">Ten houses. One crown. Results are gathered fresh from Sleeper whenever you visit.</p>
+  <p class="tag">Ten houses go to war for one crown. Here, legends are forged in fire, rivals are broken on the road, and the unworthy are cast into the Toilet Bowl.</p>
   <div id="status">Gathering the scrolls…</div>
   <div class="ticker" id="ticker" role="region" aria-label="This week's league scores" hidden><div class="ticker-track" id="tickTrack"></div></div>
 </header>
@@ -552,10 +582,11 @@ footer p+p{bottom:42px}
 
   <section class="panel" id="p-odds" role="tabpanel" hidden>
     <h2>Draft</h2><svg class="orn"><use href="#orn"/></svg>
-    <div class="tabs" id="dsTabs"><button data-ds="lot" aria-pressed="true">Lottery Odds</button><button data-ds="picks" aria-pressed="false">Draft Picks</button></div>
+    <div class="tabs" id="dsTabs"><button data-ds="lot" aria-pressed="true">Lottery Odds</button><button data-ds="picks" aria-pressed="false">Draft Picks</button><button data-ds="road" aria-pressed="false" hidden>Draft Order</button></div>
     <div id="dsLot"><p class="sub" id="oddsSub">Loading the standings…</p>
     <div id="odds"></div></div>
     <div id="dsPicks" hidden><p class="sub" id="picksSub">Loading the picks…</p><div id="picksBody"></div></div>
+    <div id="dsRoad" hidden></div>
   </section>
 
   <section class="panel" id="p-punish" role="tabpanel" hidden>
@@ -948,7 +979,7 @@ function renderDraftPicks() {
   const moved = [];
   ids.forEach(orig => { for (let r = 1; r <= R; r++) { const o = owner[orig + '-' + r]; if (own[o]) own[o][r].push(orig); if (o !== orig) moved.push({ r, orig, o }); } });
   const rows = ids.map(id => ({ id, total: Object.values(own[id]).reduce((a, x) => a + x.length, 0) })).sort((a, b) => b.total - a.total || (teams[a.id].name).localeCompare(teams[b.id].name));
-  sub.textContent = `${S} draft picks by round. Each manager starts with one pick in every round, and trades move them around. The number is how many picks that manager holds in that round.`;
+  sub.textContent = `${S} draft picks by round. Each manager starts with one pick in every round, and trades move them around. The number is how many picks that manager holds in that round. The lottery sets the order first, then traded picks move to their new owners. The draft is a snake, so the order reverses every round.`;
   const head = '<tr><th class="team">Manager</th>' + Array.from({ length: R }, (_, k) => `<th>${k + 1}</th>`).join('') + '<th>All</th></tr>';
   const trs = rows.map(r => `<tr><td class="team">${esc(teams[r.id].name)}</td>` + Array.from({ length: R }, (_, k) => { const n = own[r.id][k + 1].length; return `<td class="${n === 0 ? 'p0' : n > 1 ? 'p2' : ''}">${n}</td>`; }).join('') + `<td><b>${r.total}</b></td></tr>`).join('');
   const nm_ = id => esc((teams[id] || {}).name || '?');
@@ -959,7 +990,143 @@ function renderDraftPicks() {
   const chips = who.map(id => `<div class="pkm"><b>${nm_(id)}</b><ul>${Object.entries(rcv[id] || {}).map(([f, a]) => `<li>Received from ${nm_(+f)}: ${rl(a)}</li>`).join('')}${Object.entries(sent[id] || {}).filter(([t]) => !(rcv[id] && rcv[id][t])).map(([t, a]) => `<li>Sent to ${nm_(+t)}: ${rl(a)}</li>`).join('')}</ul></div>`).join('');
   body.innerHTML = `<table class="pktbl"><thead>${head}</thead><tbody>${trs}</tbody></table>` + (moved.length ? `<h3>Pick trades</h3><div class="pkms">${chips}</div>` : '<p class="sub">No picks have been traded yet.</p>');
 }
-$('dsTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('#dsTabs button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('dsLot').hidden = b.dataset.ds !== 'lot'; $('dsPicks').hidden = b.dataset.ds !== 'picks'; };
+$('dsTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('#dsTabs button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('dsLot').hidden = b.dataset.ds !== 'lot'; $('dsPicks').hidden = b.dataset.ds !== 'picks'; $('dsRoad').hidden = b.dataset.ds !== 'road'; };
+/* ---------- Draft reveal: "The Fellowship on the Road". The order comes from draft-order.json, written by the April 12th job. ---------- */
+let DRAFT_ORDER = null, DRAFT_POSTS = [], RD = null, RD_DEMO = null;
+async function loadDraftFiles() {
+  try { const r = await fetch('draft-order.json?' + Date.now(), { cache: 'no-store' }); if (r.ok) { const o = await r.json(); if (o && Array.isArray(o.order) && o.order.length === 10) DRAFT_ORDER = o; } } catch (e) { /* no file yet is fine */ }
+  try { const r = await fetch('draftposts.json?' + Date.now(), { cache: 'no-store' }); if (r.ok) { const o = await r.json(); if (Array.isArray(o)) DRAFT_POSTS = o; } } catch (e) {}
+}
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+/* The lottery: draw the 1st pick using the odds, remove the winner, rescale what is left, and draw again until everyone has a spot. */
+function drawLottery(weights, seed) {
+  const rnd = mulberry32(seed >>> 0); const pool = weights.map((w, i) => ({ i, w })), out = [];
+  while (pool.length) { const tot = pool.reduce((a, x) => a + x.w, 0); let r = rnd() * tot, k = 0; for (; k < pool.length - 1; k++) { if (r < pool[k].w) break; r -= pool[k].w; } out.push(pool[k].i); pool.splice(k, 1); }
+  return out;
+}
+function makeDraft(seed) { // standings worst first, odds from DRAFT_ODDS
+  const st = regOrder().map((r, i) => ({ id: r.team.id, name: r.team.name, w: r.w, l: r.l, t: r.t, pf: Math.round(r.pf * 10) / 10, pct: DRAFT_ODDS[i] }));
+  const order = drawLottery(DRAFT_ODDS, seed).map((si, k) => ({ pick: k + 1, id: st[si].id, name: st[si].name, from: si + 1, pct: st[si].pct }));
+  return { year: String(NEXT_SEASON || (+SEASON + 1)), drawn: new Date().toISOString(), seed, method: 'Draw the 1st pick with the lottery odds, remove the winner, rescale the remaining odds, and draw the 2nd pick, and so on.', odds: DRAFT_ODDS, standings: st, order };
+}
+function draftEndMs(y) { // last Sunday before Labor Day, 8:00 pm Eastern (September is daylight time, so that is 00:00 UTC on Labor Day)
+  const d = new Date(Date.UTC(y, 8, 1)); while (d.getUTCDay() !== 1) d.setUTCDate(d.getUTCDate() + 1);
+  return Date.UTC(y, 8, d.getUTCDate(), 0, 0);
+}
+const draftDemo = () => /[?&]draftdemo\b/.test(location.search);
+function draftObj() { return draftDemo() ? (RD_DEMO = RD_DEMO || makeDraft(Math.floor(Math.random() * 2147483000) + 1)) : DRAFT_ORDER; }
+function draftOn() {
+  if (draftDemo()) return Object.keys(teams).length >= 10;
+  if (!DRAFT_ORDER) return false;
+  if (/[?&]preview\b/.test(location.search)) return true;
+  const t = Date.parse(DRAFT_ORDER.drawn), n = nowMs();
+  return !!t && n >= t && n < draftEndMs(+DRAFT_ORDER.year);
+}
+function draftPostsOn() {
+  if (draftDemo() || !draftOn()) return [];
+  const prev = /[?&]preview\b/.test(location.search), n = nowMs();
+  return DRAFT_POSTS.filter(p => p && p.body && String(p.year) === String(DRAFT_ORDER.year) && (prev || n >= Date.parse(p.date)));
+}
+function rdTeam(o) { const t = teams[o.id]; return t && t.name === o.name ? t : (Object.values(teams).find(x => x.name === o.name) || t || { name: o.name }); }
+/* who holds every pick of the snake draft, after the lottery and the traded picks */
+function draftBoard(O) {
+  const R = Math.max(DRAFT_ROUNDS || 16, ...(TPICKS || []).filter(t => String(t.season) === String(O.year)).map(t => +t.round || 0)), owner = {};
+  Object.keys(teams).map(Number).forEach(id => { for (let r = 1; r <= R; r++) owner[id + '-' + r] = id; });
+  (TPICKS || []).filter(t => String(t.season) === String(O.year)).forEach(t => { if (owner[t.roster_id + '-' + t.round] != null) owner[t.roster_id + '-' + t.round] = t.owner_id; });
+  const rows = [];
+  for (let r = 1; r <= R; r++) { const row = []; for (let pos = 1; pos <= 10; pos++) { const slot = r % 2 ? pos : 11 - pos, o = O.order[slot - 1], oid = owner[o.id + '-' + r]; row.push({ r, overall: (r - 1) * 10 + pos, slot, orig: o.id, origName: o.name, owner: oid, ownerName: (teams[oid] || {}).name || o.name }); } rows.push(row); }
+  return rows;
+}
+function draftBrief() {
+  const O = DRAFT_ORDER; if (!O) return 'No draft order yet.';
+  const L = [], B = draftBoard(O), flat = B.flat(), R = B.length, res = SEASON_RESULTS[SEASON];
+  L.push(`THE ${O.year} DRAFT ORDER, just drawn by lottery (the last-place finisher had the best odds). The Sleeper draft is a SNAKE: the manager with slot 1 picks 1st in round 1 but LAST in round 2 (pick #20), and slot 10 picks 10th in round 1 and 1st in round 2 (#11), so the two ends of the order get back-to-back picks at the turn. Slot numbers are the lottery order. Traded picks have already moved to their new owners.`);
+  O.order.forEach(o => { const s = O.standings[o.from - 1] || {}; L.push(`Slot ${o.pick}: ${o.name}. Finished ${o.from === 1 ? 'last' : ord(o.from) + '-worst'} of 10 in the regular season (${s.w}-${s.l}${s.t ? '-' + s.t : ''}, ${s.pf} points). The odds for that finishing spot were ${o.pct}% at the 1st pick.`); });
+  L.push('\nWHAT EACH MANAGER HOLDS (overall pick numbers; "via X" means the pick was traded from X):');
+  O.order.forEach(o => {
+    const mine = flat.filter(p => p.ownerName === o.name), early = mine.filter(p => p.r <= 3), late = mine.filter(p => p.r >= 10), away = flat.filter(p => p.origName === o.name && p.ownerName !== o.name), got = mine.filter(p => p.origName !== o.name);
+    const f = p => `R${p.r} #${p.overall}${p.origName !== o.name ? ' via ' + p.origName : ''}`;
+    L.push(`${o.name} (slot ${o.pick}): ${mine.length} picks in total (a normal manager has ${R}). Rounds 1-3: ${early.length ? early.map(f).join(', ') : 'NONE'}. Rounds 10-${R}: ${late.length} picks (normal is ${R - 9}). ` +
+      `Own picks traded away: ${away.length ? away.map(p => `R${p.r} to ${p.ownerName}`).join(', ') : 'none'}. Picks acquired: ${got.length ? got.map(f).join(', ') : 'none'}.`);
+  });
+  L.push('\nLEAGUE HISTORY PER MANAGER (from the seasons on record):');
+  try {
+    O.order.forEach(o => { const bits = []; Object.keys(SEASON_RESULTS).sort().forEach(k => { const r = SEASON_RESULTS[k]; let rank = ''; try { const t = finalTable(r).find(x => r.name(x.id) === o.name); if (t) rank = ' finished ' + ord(t.rank); } catch (e) {}
+      const tags = [r.championName === o.name ? 'CHAMPION' : '', r.runnerUpName === o.name ? 'runner-up' : '', r.punishedName === o.name ? 'took the Toilet Bowl punishment' : ''].filter(Boolean).join(', ');
+      bits.push(`${k}:${rank}${tags ? ' (' + tags + ')' : ''}`); }); L.push(`${o.name}: ${bits.join('; ') || 'no seasons on record'}`); });
+  } catch (e) {}
+  if (Object.keys(MANAGER_NOTES).length) { L.push('\nPRIVATE BACKGROUND NOTES (use only when it is funny and flows, never as a list, never word for word):'); Object.entries(MANAGER_NOTES).forEach(([k, v]) => L.push(`${k}: ${v}`)); }
+  return L.join('\n');
+}
+const RD_INTRO = 1800, RD_T = 3800, RD_W = 2100, RD_END = 3400;
+const RD_SEG = [[[50, 440], [260, 470], [330, 330], [250, 260]], [[250, 260], [170, 190], [160, 110], [380, 100]], [[380, 100], [600, 90], [640, 230], [560, 320]], [[560, 320], [480, 410], [650, 470], [800, 400]], [[800, 400], [950, 330], [960, 160], [900, 80]]];
+const RD_PTS = (() => { const pts = []; let L = 0; RD_SEG.forEach((s, si) => { for (let i = si ? 1 : 0; i <= 60; i++) { const t = i / 60, u = 1 - t, x = u * u * u * s[0][0] + 3 * u * u * t * s[1][0] + 3 * u * t * t * s[2][0] + t * t * t * s[3][0], y = u * u * u * s[0][1] + 3 * u * u * t * s[1][1] + 3 * u * t * t * s[2][1] + t * t * t * s[3][1]; if (pts.length) L += Math.hypot(x - pts[pts.length - 1].x, y - pts[pts.length - 1].y); pts.push({ x, y, l: L }); } }); return pts; })();
+const RD_LEN = RD_PTS[RD_PTS.length - 1].l;
+function rdAt(l) { l = Math.max(0, Math.min(RD_LEN, l)); let lo = 0, hi = RD_PTS.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (RD_PTS[m].l <= l) lo = m; else hi = m; } const a = RD_PTS[lo], b = RD_PTS[hi], f = b.l > a.l ? (l - a.l) / (b.l - a.l) : 0; return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f }; }
+const RD_STOPL = Array.from({ length: 10 }, (_, i) => RD_LEN * (0.1 + 0.87 * i / 9));
+function rdSeen(O) { try { return localStorage.getItem('rd-' + O.year + '-' + O.seed) === '1'; } catch (e) { return false; } }
+function rdMarkSeen(O) { try { localStorage.setItem('rd-' + O.year + '-' + O.seed, '1'); } catch (e) {} }
+try { [['banner.jpg', 'bn'], ['backdrop.jpg', 'bd']].forEach(([f, k]) => { const im = new Image(); im.onload = () => { window['_' + k] = 1; if (window._bn && window._bd) document.body.classList.add('art'); }; im.src = f; }); } catch (e) {}
+{ const nv = document.querySelector('nav[role=tablist]'); if (nv) nv.addEventListener('click', () => { window._userTab = true; }); }
+function renderDraftRoad() {
+  const box = $('dsRoad'), btn = document.querySelector('#dsTabs [data-ds=road]'); if (!box || !btn) return;
+  const on = draftOn() && Object.keys(teams).length >= 10; btn.hidden = !on;
+  try { const nav = document.querySelector('nav[role=tablist]'), tb = nav && nav.querySelector('[data-tab=odds]'); if (tb) { if (!tb._home) tb._home = tb.nextElementSibling; if (on && nav.firstElementChild !== tb) nav.insertBefore(tb, nav.firstElementChild); else if (!on && nav.firstElementChild === tb) nav.insertBefore(tb, tb._home); } } catch (e) {} // the Draft tab leads the menu while the reveal is up
+  if (!on) { if (RD) { cancelAnimationFrame(RD.raf); RD = null; box.innerHTML = ''; } if (!box.hidden) $('dsTabs').querySelector('[data-ds=lot]').click(); return; }
+  const O = draftObj(); if (RD && RD.key === O.year + '-' + O.seed) return;
+  if (!window._userTab) { try { showTab('odds'); } catch (e) {} } // the Draft tab opens by default while the reveal is up
+  RD = { key: O.year + '-' + O.seed, O, t: 0, play: false, raf: 0, last: 0, rev: -1, done: false };
+  const stops = RD_STOPL.map((l, i) => { const p = rdAt(l); return `<div class="rdn" id="rdn${i}" style="left:${p.x / 10}%;top:${p.y / 5}%"><span class="rdnum">${10 - i}</span></div>`; }).join('');
+  const d = RD_SEG.map((s, i) => (i ? '' : `M${s[0][0]} ${s[0][1]} `) + `C${s[1][0]} ${s[1][1]} ${s[2][0]} ${s[2][1]} ${s[3][0]} ${s[3][1]}`).join(' ');
+  box.innerHTML = `<p class="sub"><b>The Fellowship on the Road.</b> The order of the ${esc(O.year)} draft was drawn on ${esc(new Date(O.drawn).toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' }))}. Watch the Fellowship walk it out, from the 10th pick to the 1st.${draftDemo() ? ' <b>(Demo: a made-up order from the current standings.)</b>' : ''}</p>
+  <div class="rdscene" id="rdScene"><svg viewBox="0 0 1000 500" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" class="rdroad"/><path d="${d}" class="rddash"/></svg>
+  <span class="rdd" style="left:3%;top:90%">🏡</span><span class="rdd" style="left:12%;top:16%">🏔️</span><span class="rdd" style="left:30%;top:42%">🌲</span><span class="rdd" style="left:44%;top:70%">🌲</span><span class="rdd" style="left:74%;top:16%">🏔️</span><span class="rdd" style="left:78%;top:62%">🌲</span><span class="rdd" style="left:91%;top:92%">🌲</span><span class="rdd" style="left:94%;top:8%">🏰</span>
+  ${stops}<div id="rdw" class="rdw">🧙‍♂️</div><button class="rdbegin" id="rdBegin">▶ Begin the journey</button></div>
+  <div class="rdcap" id="rdCap"></div><div class="rdpool" id="rdPool"></div>
+  <div class="rdctl"><button id="rdPlay">⏸ Pause</button><button id="rdReplay">↺ Replay</button><button id="rdSkip">⏭ Skip to the order</button></div>
+  <div id="rdRes"></div>`;
+  $('rdBegin').onclick = () => { $('rdBegin').hidden = true; rdPlay(true); };
+  $('rdPlay').onclick = () => rdPlay(!RD.play);
+  $('rdReplay').onclick = () => { cancelAnimationFrame(RD.raf); RD.t = 0; RD.rev = -1; RD.done = false; $('rdRes').innerHTML = ''; $('rdScene').classList.remove('win'); $('rdBegin').hidden = true; rdDraw(true); rdPlay(true); };
+  $('rdSkip').onclick = () => { cancelAnimationFrame(RD.raf); RD.play = false; RD.t = RD_INTRO + 10 * RD_T + RD_END; rdDraw(true); rdFinish(); };
+  rdDraw(true);
+  if (rdSeen(O) && !draftDemo()) { RD.t = RD_INTRO + 10 * RD_T + RD_END; rdDraw(true); rdFinish(true); $('rdBegin').hidden = true; }
+  const rb = document.querySelector('#dsTabs [data-ds=road]'); if (!rb.dataset.init) { rb.dataset.init = 1; rb.click(); }
+}
+function rdPlay(p) { RD.play = p; $('rdPlay').textContent = p ? '⏸ Pause' : '▶ Play'; cancelAnimationFrame(RD.raf); if (p) { RD.last = performance.now(); RD.raf = requestAnimationFrame(rdFrame); } }
+function rdFrame(ts) { if (!RD || !RD.play) return; RD.t += Math.min(100, ts - RD.last); RD.last = ts; rdDraw(false); if (RD.t >= RD_INTRO + 10 * RD_T + RD_END) { RD.play = false; rdFinish(); return; } RD.raf = requestAnimationFrame(rdFrame); }
+function rdDraw(force) {
+  const O = RD.O, u = RD.t - RD_INTRO, k = u < 0 ? -1 : Math.min(9, Math.floor(u / RD_T)), local = u - k * RD_T, arrived = k >= 0 && local >= RD_W, rev = k < 0 ? 0 : arrived ? k + 1 : k;
+  const from = k <= 0 ? 0 : RD_STOPL[k - 1], to = k < 0 ? 0 : RD_STOPL[k], f = k < 0 ? 0 : Math.min(1, Math.max(0, local / RD_W)), e = f * f * (3 - 2 * f), p = rdAt(from + (to - from) * e);
+  const w = $('rdw'); w.style.left = p.x / 10 + '%'; w.style.top = p.y / 5 + '%'; w.classList.toggle('walk', k >= 0 && !arrived);
+  if (rev === RD.rev && !force) return; RD.rev = rev;
+  for (let i = 0; i < 10; i++) { const n = $('rdn' + i), o = O.order[10 - i - 1]; if (i < rev) { const tm = rdTeam(o); n.className = 'rdn on' + (i === rev - 1 ? ' fresh' : ''); n.innerHTML = `<span class="rdav">${avatar(tm)}</span><span class="rdlab">${esc(o.name)}</span><span class="rdnum sm">${10 - i}</span>` + (o.pick === 1 ? '<span class="rdcrown">👑</span>' : ''); } else { n.className = 'rdn'; n.innerHTML = `<span class="rdnum">${10 - i}</span>`; } }
+  const cap = $('rdCap');
+  if (rev === 0) cap.innerHTML = k < 0 ? 'The Fellowship gathers at the edge of the Shire. Ten places on the road, and ten managers waiting to learn where they stand…' : `<b>Pick #${10 - k}</b>… the Fellowship walks on…`;
+  else if (arrived || rev === 10 || RD.done) { const o = O.order[10 - rev], s = O.standings[o.from - 1] || {}; cap.innerHTML = `<b>Pick #${o.pick}</b> goes to <b>${esc(o.name)}</b><br><small>${esc(s.w + '-' + s.l + (s.t ? '-' + s.t : ''))} in the regular season, the ${o.from === 1 ? 'worst' : ord(o.from) + '-worst'} finish. That spot held a ${o.pct}% shot at the 1st pick.</small>`; }
+  else cap.innerHTML = `<b>Pick #${10 - k}</b>… the Fellowship walks on…`;
+  $('rdPool').innerHTML = '<small>Still on the road:</small> ' + O.order.filter(o => o.pick > 10 - rev ? false : true).map(o => `<span class="rdchip">${esc(o.name)}</span>`).join('');
+  if (rev === 10) $('rdScene').classList.add('win');
+}
+function rdFinish(quiet) {
+  RD.done = true; RD.play = false; $('rdPlay').textContent = '▶ Play'; $('rdBegin').hidden = true; rdDraw(true); rdMarkSeen(RD.O);
+  const O = RD.O, B = draftBoard(O), rows = O.order.map(o => { const s = O.standings[o.from - 1] || {}; return `<tr><td><b>${o.pick}</b></td><td class="rdwho">${avatar(rdTeam(o))}<span>${esc(o.name)}</span></td><td>${esc(s.w + '-' + s.l + (s.t ? '-' + s.t : ''))}</td><td>${o.pct}%</td></tr>`; }).join('');
+  const head = '<tr><th>Round</th>' + Array.from({ length: 10 }, (_, i) => `<th>${i + 1}</th>`).join('') + '</tr>';
+  const brd = B.map(r => `<tr><th>${r[0].r}</th>` + r.map(p => `<td class="${p.owner !== p.orig ? 'rdtr' : ''}" title="Pick #${p.overall}${p.owner !== p.orig ? ', traded from ' + esc(p.origName) : ''}"><small>${p.overall}</small>${esc(p.ownerName)}${p.owner !== p.orig ? '<i>via ' + esc(p.origName) + '</i>' : ''}</td>`).join('') + '</tr>').join('');
+  $('rdRes').innerHTML = `<h3>The ${esc(O.year)} draft order</h3><table class="rdtbl"><thead><tr><th>Pick</th><th>Manager</th><th>Record</th><th>Odds</th></tr></thead><tbody>${rows}</tbody></table>
+  <h3>Every pick, round by round</h3><p class="sub">The draft is a snake, so the order reverses every round. Orange picks were traded; the owner is shown, with the original owner underneath. The number is the overall pick.</p><div class="rdbw"><table class="rdbd"><thead>${head}</thead><tbody>${brd}</tbody></table></div>
+  <p class="sub rdseed">Fair draw: seed ${esc(String(O.seed))}. ${esc(O.method || '')} The draw code is public in this site's repository.</p>`;
+}
+function draftPostList(now) {
+  const dp = draftPostsOn(); if (!dp.length) return [];
+  const fmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b class="k">$1</b>');
+  return dp.slice().sort((a, b) => a.pick - b.pick).map((e, i) => {
+    const paras = String(e.body).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean), deck = paras[0].length > 230 ? paras[0].slice(0, 227).replace(/\s+\S*$/, '') + '...' : paras[0];
+    const id = Object.keys(teams).map(Number).find(x => String(teams[x].name).toLowerCase() === String((e.managers || [])[0] || '').toLowerCase()), t = Date.parse(e.date) || now;
+    return { tag: 'Draft Order', kind: 'league', head: esc(e.head), body: `<p>${fmt(deck)}</p>`, pri: 100 - i, m: id != null ? [id] : null, story: paras.map(x => `<p>${fmt(x)}</p>`).join(''), key: 'draft-' + e.year + '-' + e.pick, lore: 'done', hook: e.head, ts: Math.min(t, now - 60000) - i * 60000, poster: !!e.file, img: e.file ? `<div class="comic"><img src="${esc(e.file)}" alt="${esc(e.head)}" loading="lazy"></div>` : null };
+  });
+}
+
 function renderOdds() {
   if (!ODDS.length || (!dataReady && !sleeperFailed)) return;
   const order = dataReady ? regOrder() : [];
@@ -967,6 +1134,7 @@ function renderOdds() {
   $('oddsSub').textContent = !order.length ? 'The standings are unavailable right now, so only the odds are shown.'
     : locked ? 'Locked. These are the final regular-season standings, last place first.'
     : `Live. Last place holds the best odds, and the order updates as the season goes on. It locks when the regular season ends after Week ${regEnd}. Ties in wins are broken by points scored, and the lower scorer gets the better odds.`;
+  $('oddsSub').textContent = 'Last place holds the best odds, and the order is drawn on April 12th using exactly these percentages, with traded picks then moving to their new owners in a snake draft.';
   $('odds').innerHTML = ODDS.map((o, i) => {
     const r = order[i];
     const who = r ? `${avatar(r.team)}<span>${esc(r.team.name)} <small>${r.w}-${r.l}${r.t ? '-' + r.t : ''}</small></span>` : '';
@@ -1106,9 +1274,11 @@ function renderWinnings(res) {
   $('netSub').textContent = `Winnings so far minus the ${usd(buy)} buy-in. Bars to the right of the line are in profit, bars to the left are still in the red.`;
   netChart('netChart', res.rows.map(r => ({ name: r.name, net: r.net, title: `${r.name}: won ${usd(r.total)}, paid ${usd(buy)} in, net ${sg(r.net)}` })));
 
+  const swept = new Set(); (res.rivals || []).forEach(r => { if (r.complete && r.gs && r.gs.length >= 3 && Math.min(r.wa, r.wb) === 0 && Math.max(r.wa, r.wb) >= r.gs.length) swept.add(r.wa === 0 ? r.a : r.b); });
+  const broom = id => swept.has(id) ? ' <span title="Swept in the rivalry games">🧹</span>' : '';
   const cell = n => n > 0.004 ? usd(n) : '<span style="color:var(--mute)">–</span>';
   $('breakdown').innerHTML = `<table style="min-width:640px"><thead><tr><th class="team">Manager</th><th>Weekly highs</th><th>Rivalry</th><th>Reg. season</th><th>Most points</th><th>Playoffs</th><th>Won</th><th>Net</th></tr></thead><tbody>` +
-    res.rows.slice().sort((a, b) => b.net - a.net).map(r => `<tr><td class="nm">${esc(r.name)}</td><td>${cell(r.e.weekly)}</td><td>${cell(r.e.rivalry)}</td><td>${cell(r.e.regular)}</td><td>${cell(r.e.points)}</td><td>${cell(r.e.playoff)}</td><td><b>${usd(r.total)}</b></td><td><b>${sg(r.net)}</b></td></tr>`).join('') + '</tbody></table>';
+    res.rows.slice().sort((a, b) => b.net - a.net).map(r => `<tr><td class="nm">${esc(r.name)}${broom(r.id)}</td><td>${cell(r.e.weekly)}</td><td>${cell(r.e.rivalry)}</td><td>${cell(r.e.regular)}</td><td>${cell(r.e.points)}</td><td>${cell(r.e.playoff)}</td><td><b>${usd(r.total)}</b></td><td><b>${sg(r.net)}</b></td></tr>`).join('') + '</tbody></table>';
 
   const chips = [];
   for (let w = 1; w <= res.regEnd; w++) {
@@ -1847,6 +2017,20 @@ function recapPoster() {
   } catch (e) { return ''; }
 }
 /* Gandalf's Pick of the Week: the closest matchup of the week by scoring average. Used by the story brief and the picture. */
+/* Rivalry results, for the once-a-year Rivalry Recap story (written in the first playoff week, after Week 14 is final) */
+function rivalryBrief() {
+  try {
+    const res = SEASON_RESULTS[SEASON]; if (!res || !res.rivals || !res.rivals.length) return null;
+    if (!(curWeek >= regEnd + 1 && curWeek <= regEnd + 2) || !res.rivals.every(r => r.complete)) return null;
+    const nm = id => res.name(id), pay = res.cfg.pay, wks = RIVALRY_WEEKS.filter(w => w <= res.regEnd), L = [];
+    res.rivals.forEach(r => {
+      const gl = r.gs.map((g, i) => `Week ${wks[i]}: ${g.winner != null ? nm(g.winner) + ' won' : 'tie'} (${nm(r.a)} ${g.pa.toFixed(1)}, ${nm(r.b)} ${g.pb.toFixed(1)})`).join('; ');
+      const mx = Math.max(r.wa, r.wb), sw = mx >= r.gs.length && Math.min(r.wa, r.wb) === 0;
+      L.push(`${nm(r.a)} vs ${nm(r.b)}: ${gl}. Series ${r.wa}-${r.wb}${r.winner != null ? `, ${nm(r.winner)} wins ${usd(r.prize)}${sw ? ' with a SWEEP; ' + nm(r.wa === 0 ? r.a : r.b) + ' was swept (lost all ' + r.gs.length + ')' : ''}` : ', no winner'}.`);
+    });
+    return L;
+  } catch (e) { return null; }
+}
 /* This week's projected scores with every manager's BEST lineup (highest-projected healthy players in the right spots), used by the Wednesday brief */
 function bestBoard() {
   try {
@@ -1899,6 +2083,7 @@ function storyBrief() {
   let pairs = [];
   try { if (liveWeek > regEnd) { const pp = playoffPairs(liveWeek); pairs = pp.pairs.map(m => ({ a: m.a, b: m.b, tag: m.br === 'l' ? 'Toilet Bowl (the LOSER advances toward the punishment; everyone is trying to WIN)' : 'Playoffs' })); if (pp.byes.length) L.push('\nFIRST-ROUND BYES: ' + pp.byes.map(nm).join(', ')); } else pairs = liveGames(liveWeek).map(g => ({ a: g.a.roster_id, b: g.b.roster_id, tag: 'Regular season' })); } catch (e) {}
   try { recapFacts().forEach(x => L.push(x)); } catch (e) {}
+  try { const rv = rivalryBrief(); if (rv) { L.push('\nRIVALRY RECORDS FINAL (every rivalry is decided; for the Rivalry Recap story, which is written once a year):'); rv.forEach(x => L.push(x)); } } catch (e) {}
   try { const bb = bestBoard(); if (bb) { L.push(`\nPROJECTED SCORES THIS WEEK, assuming every manager starts their BEST lineup (highest-projected healthy players in the right spots). Use these for predictions:`); bb.forEach(x => L.push(x.line)); } } catch (e) {}
   try { const pk = pickBrief(); if (pk) { L.push(`\nGANDALF'S PICK OF THE WEEK MATCHUP (the matchup for the Gandalf's Pick story):`); pk.lines.forEach(x => L.push(x)); } } catch (e) {}
   L.push('\nTHIS WEEK\'S MATCHUPS, with head-to-head history this season:');
@@ -2170,6 +2355,7 @@ function buildPosts() {
     const deck = paras[0].length > 230 ? paras[0].slice(0, 227).replace(/\s+\S*$/, '') + '...' : paras[0];
     add(e.tag || 'Story', 'league', esc(e.head), `<p>${fmt(deck)}</p>`, 96, ids.length ? ids : null, paras.map(x => `<p>${fmt(x)}</p>`).join(''), 'x-' + (e.key || i));
     const p = P[P.length - 1]; p.lore = 'done'; p.hook = e.head; const t = Date.parse(e.date); if (t) p.ts = Math.min(t, now - 60000);
+    if (/^rivalry recap$/i.test(e.tag || '')) p.pri = 40;
     if (/^weekly recap$/i.test(e.tag || '')) { p.slot = 1; p.poster = true; const ri = (COMICS || []).find(x => x.kind === 'recap'); p.img = ri ? `<div class="comic"><img src="${esc(ri.file)}" alt="${esc(e.head)}" loading="lazy"></div>` : (recapPoster() || null); }
     if (isG(e) && ids.length === 2) { const ll = gandalfLive(ids[0], ids[1]); if (ll) { p.body += ll; p.story += ll; } }
     if (isG(e)) { p.slot = 3; p.poster = true; const pi = (COMICS || []).find(x => x.kind === 'pick'); if (pi) p.img = `<div class="comic"><img src="${esc(pi.file)}" alt="${esc(e.head)}" loading="lazy"></div>`; }
@@ -2817,6 +3003,7 @@ function buildPosts() {
     let oldest = Math.min(...P.filter(p => !isRecap(p)).map(p => p.ts).concat([now]));
     P.filter(isRecap).forEach((p, i) => { p.ts = oldest - (i + 1) * 47 * 60000; });
   }
+  try { const DP = draftPostList(now); if (DP.length) return DP; } catch (e) { console.warn(e); }
   if (!P.length) add('League', 'league', 'A quiet day in the realm', '<p>The new week has not started. Check back when the games begin.</p>', 1);
   return P;
 }
@@ -3047,6 +3234,7 @@ function renderLive() {
   if (liveDetail) { if (liveDetail.s) renderStory(); else renderDetail(); }
   $('liveFoot').textContent = (NFL_ERR ? 'NFL game updates are unavailable right now, so only league news is shown. ' : '') + 'This page refreshes on its own every minute, and a new week starts a fresh edition.';
   updateWeekLabel(); if (!$('p-week').hidden) renderWeekTab();
+  try { renderDraftRoad(); } catch (e) { console.warn(e); }
   tick();
 }
 function tick() { document.querySelectorAll('[data-ts]').forEach(el => { const ms = Number(el.dataset.ts) - nowMs(); el.textContent = ms > 0 ? hms(ms) : 'now'; }); }
@@ -3629,7 +3817,6 @@ function renderBracket(pm, res, opts) {
   const tabBtn = !only && document.querySelector('nav button[data-tab=race]'); if (tabBtn && tabBtn.lastChild && !/Bracket/.test(tabBtn.textContent || '')) tabBtn.lastChild.textContent = 'Playoff Bracket';
   const projBn = nowMs() < finalizeAt(regEnd) ? ' Projected until Sleeper finalizes Week ' + regEnd + ' on Wednesday at 1 am PST (4 am ET) after stat corrections.' : '';
   if (!only) $('raceSub').textContent = bm.official.wb ? 'Straight from Sleeper, with projected scores and odds from simulated playoff games. Scores update live.' : `The bracket below is built from the final regular-season standings and will switch to Sleeper's official bracket as soon as it posts.`;
-  if (!only && projBn) $('raceSub').textContent += projBn;
   const best = (o) => Object.entries(o).sort((x, y) => y[1] - x[1])[0];
   const champ = best(bm.title), toilet = best(bm.pay);
   const crownDone = bm.finalW && bm.finalW.w != null, tbDone = bm.finalL && bm.finalL.w != null;
@@ -3714,7 +3901,7 @@ function renderBracket(pm, res, opts) {
   $('racePaths').innerHTML = ''; $('racePaths').className = '';
   document.querySelectorAll('#p-race h3').forEach(h => { if (h.textContent === 'Playoff Pathways') h.hidden = true; });
   $('pathSub').textContent = '';
-  $('raceNote').textContent = `Projections come from ${bm.N.toLocaleString()} simulated playoff runs. For this week's games, each team's expected score is built from its actual lineup: points already scored plus Sleeper's projections for the starters still to play, so the odds move when lineups change. Games in later rounds use each team's season scoring average. Projected scores show the current score ▸ the expected final. Seeds follow the final regular-season standings.`;
+  $('raceNote').textContent = `Odds come from ${bm.N.toLocaleString()} simulated playoff runs using each team's current lineup this week and season scoring averages for later rounds.`;
 }
 function renderPunTop(pm, res) {
   const box = $('punTop'); if (!box) return;
@@ -4061,7 +4248,7 @@ function renderPicks() {
     rowsH.push(`<tr><td>${esc(sn)} Wk ${wk_}</td><td class="l">${esc(e.g.a)} vs ${esc(e.g.b)}</td><td>${out ? (out === 'tie' ? 'Tie' : esc(out)) : 'Pending'}</td><td class="l"><small>${out && out !== 'tie' ? `Right: ${right.map(esc).join(', ') || 'nobody'}<br>Wrong: ${wrong.map(esc).join(', ') || 'nobody'}` : `${Object.keys(v).length} pick${Object.keys(v).length === 1 ? '' : 's'}`}</small></td></tr>`);
   }));
   $('pkHist').innerHTML = rowsH.length ? `<table style="min-width:520px"><thead><tr><th>Week</th><th class="l">Game</th><th>Winner</th><th class="l">Who called it</th></tr></thead><tbody>${rowsH.join('')}</tbody></table>` : '<p class="sub">Nothing here yet. The first prophecy will appear once a pick is made.</p>';
-  $('pkNote').textContent = (PICKS_DB ? (PK_ERR ? 'The shared picks could not be reached right now, so this device is showing what it has saved.' : 'Picks are shared with the whole league.') : 'Picks are saved on this device only. To share them across the league, connect a shared database (see PICKS_DB in the file).') + ' Voting works on the honor system: choose your own name.';
+  $('pkNote').textContent = '';
 }
 $('pkWho').onchange = e => { if (e.target && e.target.id === 'pkSel') { PICK_ME = e.target.value; lsSet('fellowship-me', PICK_ME); renderPicks(); } };
 $('pkGame').onclick = e => { const b = e.target.closest('[data-pick]'); if (b) castPick(b.dataset.pick); };
@@ -4146,12 +4333,12 @@ async function init() {
     renderSchedule();
     initPicks();
     renderLive(); renderTicker(); renderPicks(); renderRace();
-    loadExtraStories().then(() => renderLive()); loadSnaps().then(() => renderLive()); loadComics().then(() => renderLive()); loadWriteups().then(() => renderLive());
+    loadDraftFiles().then(() => { renderLive(); renderDraftRoad(); }); loadExtraStories().then(() => renderLive()); loadSnaps().then(() => renderLive()); loadComics().then(() => renderLive()); loadWriteups().then(() => renderLive());
     loadTrades().then(() => renderLive()).catch(e => console.warn(e));
     Promise.all([loadPlayers(), loadStats()]).then(() => { renderLive(); }).catch(e => console.warn(e));
     loadPicks().then(renderPicks);
     loadNfl().then(() => { renderLive(); renderPicks(); renderRace(); startLive(); return Promise.all([loadPlayers(), loadStats(true), loadProj()]); }).then(() => { renderLive(); renderRace(); }).catch(e => console.warn(e));
-    $('status').textContent = `${league.name || 'The Fellowship'}, ${league.season}, ${curWeek > 18 ? 'season complete' : 'week ' + curWeek}`;
+    $('status').textContent = curWeek > 18 ? 'Season complete' : curWeek > regEnd ? ['Playoff Round 1', 'Playoff Semifinals', 'Playoff Final'][Math.min(2, curWeek - regEnd - 1)] : 'Week ' + curWeek;
     $('stamp').textContent = new Date().toLocaleString();
     renderHistory();
     loadHistory(league);

@@ -4,6 +4,8 @@ import { chromium } from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 
 const MODEL = process.env.CLAUDE_MODEL || 'claude-sonnet-5-5';
 const API_URL = process.env.API_URL || 'https://api.anthropic.com/v1/messages';
@@ -19,7 +21,7 @@ let SNAP = null; // today's Toilet Bowl odds, saved to snapshots.json so the pag
 async function getBrief() {
   if (process.env.BRIEF_FILE) return fs.readFileSync(process.env.BRIEF_FILE, 'utf8');
   const html = fs.readFileSync('index.html');
-  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|posters|writeups)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
+  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|posters|writeups|draft-order|draftposts)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
   await new Promise(ok => srv.listen(0, ok));
   const browser = await chromium.launch();
   try {
@@ -44,6 +46,7 @@ const SYSTEM = `You write the weekly stories for a fantasy football league calle
 Rules:
 - Return ONLY a JSON array, no commentary, no code fences.
 - Each item: {"key":"short-unique-slug","tag":"Playoffs|Toilet Bowl|Matchup|Stat Desk","head":"headline","managers":["Name","Name"],"body":"paragraph one\\n\\nparagraph two"}. Also include "gist": ONE sentence (max 35 words) summarizing the story, including any prediction it made, so future stories can refer back to it. If the brief says THE SEASON IS OVER, ALSO write one extra story with tag "Season Recap" (head like "The 2026 season in review" with the real year, and "managers" set to the champion and runner-up) that looks back at the whole season: the champion's path, the Toilet Bowl, the biggest storylines and any predictions that came true or flopped, using only the brief and the story memory; its "gist" for this one may be up to 150 words, rich in facts, because it is how the league remembers this season next year. Optional "replaces" for Stat Desk items, one of: tale-jump, tale-still, tale-unlucky, tale-sheltered.
+- RIVALRY RECAP: when the user message says RIVALRY RECAP THIS RUN: yes and the brief has a RIVALRY RECORDS FINAL section, ALSO write one story with tag "Rivalry Recap" (about 350 words, headline starting "Rivalry Recap:") going over every rivalry: who won each game and the series, the prize, anyone who was swept (lost all three), the closest and most lopsided games. Funny and a little savage about fantasy results only. Use ONLY the facts in that section. Never joke about health, money struggles or family. "managers" = every manager named.
 - PROJECTIONS: when the brief has a PROJECTED SCORES THIS WEEK section, it assumes every manager starts their best possible lineup, so managers' current lineups may look weaker. Use those numbers when you predict scores and winners, and say it is the best-lineup projection when it matters. Never describe a manager's current lineup as final.
 - GANDALF'S PICK: when the user message says GANDALF PICK THIS RUN: yes and the brief has a GANDALF'S PICK OF THE WEEK MATCHUP section, ALSO write one story with tag "Gandalf's Pick" about exactly that matchup, in the voice of a wise, theatrical, dry-witted old wizard who has watched ten thousand fantasy seasons and is very tired of everyone's lineup decisions (never quote lines from the books or films). About 300 words, 3 to 4 paragraphs. Include a clear pick, a predicted final score, who will win and why, a hedge, a couple of funny bold predictions, the history between the two managers and the stats from that section, and what each side must do to win. Use ONLY the facts in the brief. "managers" = the two managers. Its headline is replaced automatically. If GANDALF PICK THIS RUN says no, do not write one.
 - WEEKLY RECAP: when the user message says RECAP THIS RUN: yes and the brief has a LAST COMPLETED WEEK section, ALSO write one story with tag "Weekly Recap" that recaps that completed week (not the upcoming one): who beat whom and by how much, the high and low scores, how the standings moved, and any league records set, with a LOT of jokes: the narrator is savage here and roasts the losers, the lowest scorers, bad lineup decisions and busted predictions without mercy, and gives the winners backhanded praise. The roasting is about fantasy football performance only, so the sensitive-topics rule still holds. When it is true to the memory, include a callback to an earlier prediction. 300 to 450 words, 3 to 5 paragraphs. Use ONLY the LAST COMPLETED WEEK section for the results. "managers" = the 2 to 4 managers it features most. Its headline is replaced automatically, so any head will do. If RECAP THIS RUN says no, do not write one.
@@ -57,6 +60,10 @@ Rules:
 - Vary sentence shapes and jokes across stories and avoid repeating phrases from the previous stories you are shown. Do not reuse headlines.
 - "managers" must be first names exactly as they appear in the standings.`;
 
+// The rivalry recap is written once a year: skip it if this season already has one
+function rivalryDone(brief) {
+  try { const season = (brief.match(/Season: (\d{4})/) || [])[1] || ''; return JSON.parse(fs.readFileSync('stories.json', 'utf8')).some(s => /^rivalry recap$/i.test(s.tag || '') && String(s.key || '').startsWith(`s${season}-`)); } catch { return false; }
+}
 async function ask(brief, extra = '') {
   const sample = fs.existsSync('style-sample.json') ? fs.readFileSync('style-sample.json', 'utf8') : '[]';
   // Memory: every story from every season is kept. This season: last week in full, older ones as a gist. Earlier seasons: the season recap plus gists.
@@ -73,7 +80,7 @@ async function ask(brief, extra = '') {
     seasons.forEach(sn => { const ps = past.filter(s => info(s).season === sn); const rec = ps.filter(s => /recap/i.test(s.tag || ''));
       prev += `\n\nSEASON ${sn} IN REVIEW (from the stories written then):\n` + rec.map(s => `${s.head}: ${s.gist || s.body}`).join('\n') + '\n' + ps.filter(s => !rec.includes(s)).slice(0, 40).map(s => `[${sn} week ${info(s).week}] ${s.head}: ${gist(s)}`).join('\n'); });
   } catch {}
-  const user = `${brief}\n\nRECAP THIS RUN: ${process.env.RECAP === 'no' ? 'no' : 'yes'}\nGANDALF PICK THIS RUN: ${process.env.RECAP === 'no' ? 'no' : 'yes'}\n\n---\nSTYLE EXAMPLES (match this voice and quality, but do not copy their jokes or sentences):\n${sample}\n\nSTORY MEMORY (everything published before. Do not repeat their jokes, phrasing or headlines. When an earlier story made a prediction or claim, check it against the results in the brief and refer back to it naturally, for example 'last week I said X', but only when it is true to the facts. Never invent something that is not in this memory or the brief):\n${prev}\n${extra}`;
+  const user = `${brief}\n\nRECAP THIS RUN: ${process.env.RECAP === 'no' ? 'no' : 'yes'}\nGANDALF PICK THIS RUN: ${process.env.RECAP === 'no' ? 'no' : 'yes'}\nRIVALRY RECAP THIS RUN: ${(process.env.RECAP !== 'no' && /RIVALRY RECORDS FINAL/.test(brief) && !rivalryDone(brief)) ? 'yes' : 'no'}\n\n---\nSTYLE EXAMPLES (match this voice and quality, but do not copy their jokes or sentences):\n${sample}\n\nSTORY MEMORY (everything published before. Do not repeat their jokes, phrasing or headlines. When an earlier story made a prediction or claim, check it against the results in the brief and refer back to it naturally, for example 'last week I said X', but only when it is true to the facts. Never invent something that is not in this memory or the brief):\n${prev}\n${extra}`;
   const call = (extra, max) => fetch(API_URL, { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY || '', 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: MODEL, max_tokens: max, system: SYSTEM, messages: [{ role: 'user', content: user }], ...extra }) });
   // First try with thinking switched off so the whole budget goes to the stories; if the API refuses that, give it a big budget instead.
   let r = await call({ thinking: { type: 'disabled' } }, 20000);
@@ -105,9 +112,9 @@ export function merge(old, fresh, week, now, season = '') {
   const pre = season ? `s${season}-wk${week}-` : `wk${week}-`;
   old = old.map(s => /^wk\d+-/.test(String(s.key || '')) ? { ...s, key: `s${process.env.LEGACY_SEASON || '2026'}-` + s.key } : s); // older keys had no season in them
   const isG = s => /^gandalf/i.test((s && s.tag) || '');
-  const freshRecap = fresh.some(f => /^weekly recap$/i.test(f.tag || '')), freshPick = fresh.some(isG);
+  const freshRecap = fresh.some(f => /^weekly recap$/i.test(f.tag || '')), freshPick = fresh.some(isG), freshRiv = fresh.some(f => /^rivalry recap$/i.test(f.tag || ''));
   if (freshPick) old = old.map(s => isG(s) && !s.retired ? { ...s, retired: true } : s); // last week's pick comes off the Live tab
-  const keep = old.filter(s => !String(s.key || '').startsWith(pre) || (!freshRecap && /^weekly recap$/i.test(s.tag || '')) || (!freshPick && isG(s))); // a Sunday run keeps Wednesday's recap and pick
+  const keep = old.filter(s => !String(s.key || '').startsWith(pre) || (!freshRecap && /^weekly recap$/i.test(s.tag || '')) || (!freshPick && isG(s)) || (!freshRiv && /^rivalry recap$/i.test(s.tag || ''))); // a Sunday run keeps Wednesday's recap and pick
   const made = fresh.map((s, i) => ({ ...s, key: `${pre}${String(s.key || i).replace(/[^a-z0-9-]/gi, '-').toLowerCase().replace(/^(s\d+-)?wk\d+-/, '')}`, date: s._date || new Date(now - (i + 1) * 23 * 60000).toISOString() })).map(({ _date, ...x }) => x);
   return made.concat(keep).sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, KEEP);
 }
@@ -252,7 +259,80 @@ export async function comicStep(comics, week, now = Date.now()) {
   console.log('made picture', file);
 }
 
+// ---- April draft reveal: DRAFT_MODE=draw (April 12th) writes draft-order.json; DRAFT_MODE=posts (April 13th) writes draftposts.json ----
+async function withPage(fn) {
+  const html = fs.readFileSync('index.html');
+  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|posters|writeups|draft-order|draftposts)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
+  await new Promise(ok => srv.listen(0, ok));
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(`http://localhost:${srv.address().port}/`);
+    await page.waitForFunction(() => typeof drawLottery === 'function' && typeof SEASON_RESULTS !== 'undefined' && SEASON_RESULTS[SEASON] && typeof TPICKS !== 'undefined' && TPICKS !== null, null, { timeout: 120000 });
+    await page.waitForTimeout(2000);
+    return await fn(page);
+  } finally { await browser.close(); srv.close(); }
+}
+async function draftDraw() {
+  let old = null; try { old = JSON.parse(fs.readFileSync('draft-order.json', 'utf8')); } catch {}
+  const seed = crypto.randomInt(1, 2147483000);
+  const o = await withPage(page => page.evaluate(s => makeDraft(s), seed));
+  if (!o || !Array.isArray(o.order) || o.order.length !== 10 || new Set(o.order.map(x => x.id)).size !== 10) throw new Error('the draw did not produce 10 different managers');
+  if (old && String(old.year) === String(o.year) && process.env.DRAFT_FORCE !== 'yes') { console.log(`The ${o.year} order was already drawn on ${old.drawn}. Not drawing again (use the redraw option to override).`); return; }
+  o.drawn = new Date().toISOString();
+  fs.writeFileSync('draft-order.json', JSON.stringify(o, null, 1) + '\n');
+  if (old) fs.writeFileSync('draftposts.json', '[]\n'); // a redraw makes the old posts wrong
+  console.log(`Drew the ${o.year} order with seed ${seed}: ` + o.order.map(x => `${x.pick}. ${x.name}`).join(', '));
+}
+const DSYSTEM = `You write ten short blog posts for the website of a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme). The league just drew its draft order by lottery. You write ONE post per manager about the draft position they got. You are a savage, very funny league columnist.
+Rules:
+- Return ONLY a JSON array of exactly 10 items, no commentary, no code fences: [{"name":"<first name exactly as in the brief>","head":"headline","body":"paragraph one\\n\\nparagraph two","scene":"..."}], one per manager, in order of draft slot (slot 1 first). "scene" is one sentence describing a funny picture for the post: that manager as a cartoon caricature in a Middle-earth style scene that captures the theme of what the post says (for example their slot, a lost pick, a roast). Family friendly, no text in the picture, never quote or copy books or films, no exact film characters.
+- Each body is 120 to 180 words, 2 or 3 paragraphs, no bullet lists, no bold, no section labels.
+- Cover: the slot they drew and what it means in a SNAKE draft (back-to-back picks at the turn), how their regular-season finish and the lottery odds played into it, and the trades: if they lost early-round picks (rounds 1 to 3) or hold extra picks, or a pile of late-round picks, say so, with the actual pick numbers. Also work in something from that manager's league history in the brief (titles, runner-up finishes, Toilet Bowl punishments, how they finished in earlier seasons).
+- Roast fantasy football performance, drafting decisions and the draft slot without mercy, but never joke about health, money struggles or family. Teasing about fandom, quirks and league history is fine.
+- Use ONLY the facts, numbers and names in the brief. Never invent trades, picks, scores or events. Double-check every pick number. Never quote lines from books or films.
+- The private background notes may be used only as a light quip, only where it is funny and flows, never listed or repeated word for word.
+- Vary openings, jokes and sentence shapes across the ten posts. Do not start every post with the manager's name.`;
+async function draftWrite() {
+  let o; try { o = JSON.parse(fs.readFileSync('draft-order.json', 'utf8')); } catch { throw new Error('draft-order.json is missing: run the draw first'); }
+  let brief = await withPage(async page => { await page.evaluate(x => { DRAFT_ORDER = x; }, o); return page.evaluate(() => draftBrief()); });
+  if (process.env.MANAGER_NOTES) brief += '\n\n' + process.env.MANAGER_NOTES.trim();
+  let mem = ''; try { const all = JSON.parse(fs.readFileSync('stories.json', 'utf8')); mem = '\n\nLEAGUE MEMORY (gists of earlier stories, for callbacks):\n' + all.filter(s => /recap|season/i.test(s.tag || '')).slice(-14).map(s => `${s.head}: ${s.gist || String(s.body).slice(0, 260)}`).join('\n'); } catch {}
+  const names = o.order.map(x => x.name); let err = '', posts = null;
+  for (let t = 0; t < 3 && !posts; t++) {
+    try {
+      const txt = await claudeText(DSYSTEM, brief + mem + (err ? `\n\nYour previous answer was rejected: ${err}. Fix that and return the JSON array again.` : ''));
+      const m = txt.match(/\[[\s\S]*\]/); if (!m) throw new Error('no JSON array in the reply');
+      const a = JSON.parse(m[0]); if (!Array.isArray(a) || a.length !== 10) throw new Error('need exactly 10 posts');
+      const out = names.map(n => { const x = a.find(y => y && String(y.name).toLowerCase() === n.toLowerCase()); if (!x || !x.head || typeof x.body !== 'string') throw new Error('missing post for ' + n); const body = x.body.replace(/\*\*/g, '').trim(), w = body.split(/\s+/).length; if (w < 95 || w > 230) throw new Error(`${n}'s post is ${w} words, wanted 120 to 180`); if (typeof x.scene !== 'string' || x.scene.length < 20) throw new Error('missing scene for ' + n); return { name: n, head: String(x.head).trim(), body, scene: x.scene.trim() }; });
+      posts = out;
+    } catch (e) { err = e.message; console.warn('attempt', t + 1, 'failed:', err); }
+  }
+  if (!posts) throw new Error('no valid draft posts after 3 attempts: ' + err);
+  const date = new Date().toISOString();
+  if (process.env.OPENAI_API_KEY) { fs.mkdirSync('posters', { recursive: true }); for (let i = 0; i < posts.length; i++) { const p = posts[i], ph = `${p.name.toLowerCase()}.jpg`; try { const png = await makeImage(p.scene + ' ' + STYLE, fs.existsSync(ph) ? [ph] : []), f = `posters/draft-${o.year}-${i + 1}.png`; fs.writeFileSync(f, png); p.file = f; console.log('made', f); } catch (e) { console.warn('picture skipped for', p.name, e.message.slice(0, 150)); } } }
+  fs.writeFileSync('draftposts.json', JSON.stringify(posts.map((p, i) => ({ key: `draft-${o.year}-${i + 1}`, year: String(o.year), tag: 'Draft Order', pick: i + 1, managers: [p.name], head: p.head, body: p.body, scene: p.scene, file: p.file || '', date })), null, 1) + '\n');
+  console.log('wrote 10 draft posts for ' + o.year);
+}
+
+// ---- One-time site artwork (run by hand: Actions > Run workflow > draft = art). Writes banner.jpg and backdrop.jpg. ----
+function toJpg(png, file, width) {
+  fs.writeFileSync(file + '.tmp', png);
+  try { execFileSync('convert', [file + '.tmp', '-resize', width + 'x>', '-quality', '82', file]); fs.unlinkSync(file + '.tmp'); }
+  catch { fs.renameSync(file + '.tmp', file); console.warn('ImageMagick not available: saved the full-size picture as is'); }
+}
+async function artStep() {
+  if (!process.env.OPENAI_API_KEY) throw new Error('OPENAI_API_KEY is not set');
+  const photos = ['tadhg', 'chandler', 'hailey', 'bryce', 'david', 'jason', 'llorente', 'jp', 'ty', 'dambro'].map(n => `${n}.jpg`).filter(f => fs.existsSync(f));
+  const banner = `A grand, epic, painterly fantasy panorama inspired by Middle-earth at golden dusk. A towering misty waterfall pours into a river valley between misty mountains. A huge glowing golden ring of light hovers above the waterfall. On a rock in the foreground a pale, wiry, bug-eyed cave creature (an original unnamed creature, not a movie character) crouches and reaches hungrily toward the glowing ring. On the river road below, a company of ten adventurers walks together in costume: a hooded grey wizard with a staff (generic, not a specific film character), an archer in green, a stout bearded dwarf with an axe, a swordsman in a travelling cloak, small barefoot travelers, a bard, a knight and others. The ${photos.length} people in the attached photos are those adventurers: draw each as a funny, friendly caricature that clearly keeps their real face, hairstyle and features, placed on a costumed fantasy body. Large enough that faces are recognisable, warm family-friendly humour. Keep the upper third of the picture as calm sky and mountains so a title can sit on top. No text, no letters, no logos. Wide landscape composition.`;
+  const back = 'A dark, moody, atmospheric painterly fantasy backdrop inspired by Middle-earth: an ancient mossy forest with twisting roots and stone ruins, river mist, a distant waterfall, faint golden glints of light. Deep green and gold tones, soft vignette, low contrast so it works behind a website. No people, no faces, no creatures, no text, no letters, no logos. Wide landscape composition.';
+  toJpg(await makeImage(banner, photos), 'banner.jpg', 1800); console.log('wrote banner.jpg');
+  toJpg(await makeImage(back, []), 'backdrop.jpg', 1600); console.log('wrote backdrop.jpg');
+}
 async function main() {
+  if (process.env.DRAFT_MODE === 'art') return artStep();
+  if (process.env.DRAFT_MODE === 'draw') return draftDraw();
+  if (process.env.DRAFT_MODE === 'posts') return draftWrite();
   if (!process.env.ANTHROPIC_API_KEY && !process.env.API_URL) throw new Error('ANTHROPIC_API_KEY is not set');
   let brief = await getBrief();
   // the champion is decided: start the off-season clock (runs stop 7 days later and come back on the next September 6)

@@ -13,7 +13,10 @@ if (want != null) {
   const h = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hour12: false, timeZone: 'America/New_York' }).format(new Date())) % 24;
   if (h !== want) { frozen = true; console.log(`It is ${h}:xx Eastern, not ${want}, so this schedule entry is skipped.`); }
 }
-if (!frozen && d && d.since && d.resume) {
+// The April 12th draw and April 13th draft posts run even during the off-season freeze.
+const draftRun = /^(0 0 13 4|40 13 13 4) \*$/.test(sched);
+if (draftRun) console.log('Draft reveal run: the off-season freeze does not apply.');
+if (!frozen && !draftRun && d && d.since && d.resume) {
   const start = Date.parse(d.since) + 7 * 864e5, resume = Date.parse(d.resume);
   if (now >= resume) { d = {}; fs.writeFileSync(F, '{}\n'); console.log('Off-season is over: weekly runs are back on.'); }
   else if (now >= start) {
