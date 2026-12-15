@@ -1,1 +1,15 @@
-[]
+[
+ {
+  "key": "wk14-unlucky",
+  "kind": "unlucky",
+  "week": 14,
+  "date": "2026-12-15T19:17:18.768Z",
+  "head": "Bryce Gets Rained On",
+  "caption": "155.8 points and a loss: Bryce has a personal storm cloud this week.",
+  "facts": "Bryce scored 155.8 in Week 14, the best losing score of the week, and still lost to Dambro.",
+  "file": "posters/wk14-unlucky.png",
+  "managers": [
+   "Bryce"
+  ]
+ }
+]
