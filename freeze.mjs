@@ -8,10 +8,12 @@ const now = Date.now(), out = process.env.GITHUB_OUTPUT;
 let frozen = false;
 // The Wednesday and Sunday jobs each have two schedule entries (one for summer time, one for winter time) so they land at the same Eastern clock time all year.
 // Only the entry that is really the right hour in New York runs: Wednesday 9 am (done by about 10), Sunday 12 pm.
-const sched = (process.env.SCHEDULE || '').trim(), want = /\* \* 3$/.test(sched) ? 9 : /\* \* 0$/.test(sched) ? 12 : null;
+const sched = (process.env.SCHEDULE || '').trim(), want = /\* \* 3$/.test(sched) ? 'wed' : /\* \* 0$/.test(sched) ? 12 : null;
 if (want != null) {
-  const h = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hour12: false, timeZone: 'America/New_York' }).format(new Date())) % 24;
-  if (h !== want) { frozen = true; console.log(`It is ${h}:xx Eastern, not ${want}, so this schedule entry is skipped.`); }
+  const t = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: 'numeric', hour12: false, timeZone: 'America/New_York' }).formatToParts(new Date());
+  const h = Number(t.find(x => x.type === 'hour').value) % 24, mins = h * 60 + Number(t.find(x => x.type === 'minute').value);
+  const ok = want === 'wed' ? mins >= 8 * 60 && mins <= 9 * 60 + 15 : h === want; // Wednesday: 8:00 to 9:15 Eastern (GitHub can start a scheduled job a little late)
+  if (!ok) { frozen = true; console.log(`It is ${h}:xx Eastern, so this schedule entry is skipped.`); }
 }
 // The April 12th draw and April 13th draft posts run even during the off-season freeze.
 const draftRun = /^(0 0 13 4|40 13 13 4) \*$/.test(sched);

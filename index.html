@@ -1976,8 +1976,10 @@ function waiverWin() {
   try {
     if (/[?&]preview\b/.test(location.search)) return true;
     const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(new Date(nowMs())).reduce((o, x) => (o[x.type] = x.value, o), {});
-    const d = p.weekday, h = (+p.hour % 24) + (+p.minute) / 60;
-    return d === 'Thu' || d === 'Fri' || (d === 'Wed' && h >= 3.5) || (d === 'Sat' && h < 8);
+    // the waiver post goes up Wednesday 9:30 am ET and comes down one hour before the first NFL kickoff after that (Thursday night, or the Thursday Thanksgiving games)
+    const n = nowMs(), wed = lastWedStart(), ks = (NFL || []).map(e => e.date && e.date.getTime()).filter(t => t && t > wed + 36e5 * 12).sort((a, b) => a - b);
+    const end = ks.length ? ks[0] - 36e5 : wed + 864e5 + 19.25 * 36e5 - 36e5 * 0;
+    return n >= wed + 9.5 * 36e5 && n < end;
   } catch (e) { return true; }
 }
 function lastWedStart() { // midnight (ET) at the start of the most recent Wednesday
@@ -2074,7 +2076,7 @@ function pickBrief() {
     const lines = [`${nm(a)} vs ${nm(b)}, Week ${week}, ${c.label}. This is the closest matchup of the week: only ${f1(c.d)} points a game apart.`, team(a), team(b), `Model win chance from scoring averages: ${nm(a)} ${pa}%, ${nm(b)} ${100 - pa}%.`, ...(() => { const bb = bestBoard(), g = bb && bb.find(x => (x.a === a && x.b === b) || (x.a === b && x.b === a)); return g ? [`With each manager's BEST possible lineup (their highest-projected healthy players, even if not set yet): ${g.line}.`] : []; })(),
       `Series this season: ${h.n ? `${h.aw}-${h.bw}${h.t ? '-' + h.t : ''} in favor of ${h.aw >= h.bw ? nm(a) : nm(b)}` : 'they have not met'}${allSeries(nm(a), nm(b))}`];
     return { a, b, names: [nm(a), nm(b)], week, photos: [MANAGER_PHOTOS[nm(a)] || '', MANAGER_PHOTOS[nm(b)] || ''], lines,
-      scene: 'A funny, epic cartoon scene: a wise old wizard with a long grey beard, a tall pointed grey hat and a gnarled wooden staff, wearing grey robes, stands in a sunny Middle-earth meadow between two comical fantasy heroes who are squaring off, nose to nose, with exaggerated determined faces and silly oversized foam weapons. The wizard looks amused and holds up a glowing crystal ball as if making a prediction. Cheering hobbits watch from a hillside.' };
+      scene: 'A funny, epic cartoon scene: a wise old wizard with a long grey beard, a tall pointed grey hat and a gnarled wooden staff, wearing grey robes, stands between two comical fantasy heroes who are squaring off, nose to nose, with exaggerated determined faces and silly oversized foam weapons. The wizard looks amused and holds up a glowing crystal ball as if making a prediction. Cheering hobbits watch nearby. The background setting comes from the setting instruction that follows this scene.' };
   } catch (e) { return null; }
 }
 function storyBrief() {
@@ -2368,6 +2370,7 @@ function buildPosts() {
     add(e.tag || 'Story', 'league', esc(e.head), `<p>${fmt(deck)}</p>`, 96, ids.length ? ids : null, paras.map(x => `<p>${fmt(x)}</p>`).join(''), 'x-' + (e.key || i));
     const p = P[P.length - 1]; p.lore = 'done'; p.hook = e.head; const t = Date.parse(e.date); if (t) p.ts = Math.min(t, now - 60000);
     if (/^rivalry recap$/i.test(e.tag || '')) p.pri = 40;
+    if (/^season recap$/i.test(e.tag || '')) { const si = (COMICS || []).find(x => x.kind === 'season'); if (si) p.img = `<div class="comic"><img src="${esc(si.file)}" alt="${esc(e.head)}" loading="lazy"></div>`; p.pin = true; p.pri = 299; }
     if (/^weekly recap$/i.test(e.tag || '')) { p.slot = 1; p.poster = true; const ri = (COMICS || []).find(x => x.kind === 'recap'); p.img = ri ? `<div class="comic"><img src="${esc(ri.file)}" alt="${esc(e.head)}" loading="lazy"></div>` : (recapPoster() || null); }
     if (isG(e) && ids.length === 2) { const ll = gandalfLive(ids[0], ids[1]); if (ll) { p.body += ll; p.story += ll; } }
     if (isG(e)) { p.slot = 3; p.poster = true; const pi = (COMICS || []).find(x => x.kind === 'pick'); if (pi) p.img = `<div class="comic"><img src="${esc(pi.file)}" alt="${esc(e.head)}" loading="lazy"></div>`; }
@@ -2858,7 +2861,7 @@ function buildPosts() {
     q.img = posterWin(c.topS.rid, c.botS.rid, { kick: 'LOPSIDED TRADE ALERT', label: 'ON PAPER, BY SCORING SO FAR', score: '+' + c.diff.toFixed(1), line: 'points per game', foot: `${c.topS.name} and ${c.botS.name} made a deal` });
   } catch (e) { console.warn('trade poster skipped', e); } }
 
-  const comicOK = x => x.kind !== 'pick' && x.kind !== 'recap' && (!x.date || now - Date.parse(x.date) < 6 * 864e5);
+  const comicOK = x => x.kind !== 'pick' && x.kind !== 'recap' && x.kind !== 'season' && (!x.date || now - Date.parse(x.date) < 6 * 864e5);
   if (liveWin() && (COMICS || []).some(comicOK)) { try { // this week's funny picture, drawn by the image model in the weekly job
     const c = COMICS.find(comicOK), key = 'poster-comic-' + String(c.key).replace(/[^a-z0-9-]/gi, '-'), ids = Object.keys(res.scores).map(Number).filter(id => (c.managers || []).map(x => String(x).toLowerCase()).includes(String(res.name(id)).toLowerCase()));
     SC[key] = 86;
@@ -3255,7 +3258,8 @@ async function refreshLive() {
   try {
     const state = await j('/state/nfl'), lg = await j('/league/' + LEAGUE_ID);
     const off = state.season_type === 'post' || state.season_type === 'off' || String(state.season) !== String(lg.season);
-    if ((off ? 19 : Math.max(1, state.week || 1)) !== curWeek) { location.reload(); return; }
+    let nw = off ? 19 : Math.max(1, state.week || 1); if (nw > ((lg.settings || {}).playoff_week_start || 15) + 2) nw = 19;
+    if (nw !== curWeek) { location.reload(); return; }
     weeks[liveWeek] = await j(`/league/${LEAGUE_ID}/matchups/${liveWeek}`);
     if (liveWeek > regEnd) { WB = await j('/league/' + LEAGUE_ID + '/winners_bracket').catch(() => WB); LB = await j('/league/' + LEAGUE_ID + '/losers_bracket').catch(() => LB); }
     await loadNfl();
@@ -4129,8 +4133,8 @@ function pkGraph(f) {
 function pkResultWin() {
   try {
     if (/[?&]preview\b/.test(location.search)) return true;
-    const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', hour12: false }).formatToParts(new Date(nowMs())).reduce((o, x) => (o[x.type] = x.value, o), {});
-    return p.weekday === 'Tue' && (+p.hour % 24) >= 5;
+    const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(new Date(nowMs())).reduce((o, x) => (o[x.type] = x.value, o), {});
+    return (p.weekday === 'Tue' && (+p.hour % 24) >= 5) || (p.weekday === 'Wed' && (+p.hour % 24) * 60 + (+p.minute) < 570); // result card Tuesday 5 am to Wednesday 9:30 am, then the new pick (the same moment Gandalf's post goes up)
   } catch (e) { return false; }
 }
 function pkResult() {
@@ -4303,6 +4307,13 @@ function showTab(name) {
 }
 document.querySelector('nav').onclick = e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); };
 addEventListener('hashchange', () => showTab(location.hash.slice(1)));
+/* Direct links: add #recap (or #pick) to the site address to open that week's Weekly Recap (or Gandalf's Pick) straight away. */
+const DEEP = (location.hash.match(/^#(recap|pick)$/) || [])[1] || '';
+let DEEP_DONE = false;
+function tryDeep() {
+  if (!DEEP || DEEP_DONE) return; DEEP_DONE = true;
+  try { const re = DEEP === 'recap' ? /^weekly recap$/i : /^gandalf/i, p = buildPosts().find(x => re.test(x.tag || '')); if (p) openStory(p.key); } catch (e) { console.warn(e); }
+}
 showTab(location.hash.slice(1) || 'live');
 
 async function init() {
@@ -4311,8 +4322,10 @@ async function init() {
     teams = buildTeams(users, rosters);
     renderRules(league);
     const off = state.season_type === 'post' || state.season_type === 'off' || String(state.season) !== String(league.season);
+    const lastWk = ((league.settings || {}).playoff_week_start || 15) + 2; // the championship is the last week of this league (week 17), so a week 18 does not exist here
     curWeek = off ? 19 : Math.max(1, state.week || 1);
-    maxWeek = Math.min(18, curWeek);
+    if (curWeek > lastWk) curWeek = 19;
+    maxWeek = Math.min(lastWk, curWeek);
     isFinal = w => w < curWeek;
     const lists = await Promise.all(Array.from({ length: maxWeek }, (_, i) => j(`/league/${LEAGUE_ID}/matchups/${i + 1}`).catch(() => [])));
     lists.forEach((l, i) => weeks[i + 1] = l);
@@ -4345,7 +4358,7 @@ async function init() {
     renderSchedule();
     initPicks();
     renderLive(); renderTicker(); renderPicks(); renderRace();
-    loadDraftFiles().then(() => { renderLive(); renderDraftRoad(); }); loadExtraStories().then(() => renderLive()); loadSnaps().then(() => renderLive()); loadComics().then(() => renderLive()); loadWriteups().then(() => renderLive());
+    loadDraftFiles().then(() => { renderLive(); renderDraftRoad(); }); loadExtraStories().then(() => { renderLive(); tryDeep(); }); loadSnaps().then(() => renderLive()); loadComics().then(() => renderLive()); loadWriteups().then(() => renderLive());
     loadTrades().then(() => renderLive()).catch(e => console.warn(e));
     Promise.all([loadPlayers(), loadStats()]).then(() => { renderLive(); }).catch(e => console.warn(e));
     loadPicks().then(renderPicks);

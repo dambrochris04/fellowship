@@ -13,6 +13,7 @@ const KEEP = 2000; // nothing is thrown away: every story from every season stay
 
 let WRITE = []; // graphic posts that need a longer write-up
 let RECAPPIC = null;
+let RECAP_STORY = null; // this run's Weekly Recap, sent to Discord when a webhook is set
 let PICK = null; // Gandalf's pick matchup from the page
 let OVER = false; // true once the league champion is decided
 let COMICS = []; // this week's picture ideas from the page
@@ -80,7 +81,7 @@ async function ask(brief, extra = '') {
     seasons.forEach(sn => { const ps = past.filter(s => info(s).season === sn); const rec = ps.filter(s => /recap/i.test(s.tag || ''));
       prev += `\n\nSEASON ${sn} IN REVIEW (from the stories written then):\n` + rec.map(s => `${s.head}: ${s.gist || s.body}`).join('\n') + '\n' + ps.filter(s => !rec.includes(s)).slice(0, 40).map(s => `[${sn} week ${info(s).week}] ${s.head}: ${gist(s)}`).join('\n'); });
   } catch {}
-  const user = `${brief}\n\nRECAP THIS RUN: ${process.env.RECAP === 'no' ? 'no' : 'yes'}\nGANDALF PICK THIS RUN: ${process.env.RECAP === 'no' ? 'no' : 'yes'}\nRIVALRY RECAP THIS RUN: ${(process.env.RECAP !== 'no' && /RIVALRY RECORDS FINAL/.test(brief) && !rivalryDone(brief)) ? 'yes' : 'no'}\n\n---\nSTYLE EXAMPLES (match this voice and quality, but do not copy their jokes or sentences):\n${sample}\n\nSTORY MEMORY (everything published before. Do not repeat their jokes, phrasing or headlines. When an earlier story made a prediction or claim, check it against the results in the brief and refer back to it naturally, for example 'last week I said X', but only when it is true to the facts. Never invent something that is not in this memory or the brief):\n${prev}\n${extra}`;
+  const user = `${brief}\n\nRECAP THIS RUN: ${process.env.RECAP === 'no' ? 'no' : 'yes'}\nGANDALF PICK THIS RUN: ${process.env.RECAP === 'no' ? 'no' : 'yes'}\nRIVALRY RECAP THIS RUN: ${(process.env.RECAP !== 'no' && /RIVALRY RECORDS FINAL/.test(brief) && !rivalryDone(brief)) ? 'yes' : 'no'}\nFORMAT VARIETY: tell the Weekly Recap this week as ${DEVICES[(Number((brief.match(/Current week: (\d+)/) || [])[1]) || 0) % DEVICES.length]}. It is only a framing device: every fact, score and name must stay true and the roasting rules still apply. Open Gandalf's Pick differently from the earlier picks in the story memory.\n\n---\nSTYLE EXAMPLES (match this voice and quality, but do not copy their jokes or sentences):\n${sample}\n\nSTORY MEMORY (everything published before. Do not repeat their jokes, phrasing or headlines. When an earlier story made a prediction or claim, check it against the results in the brief and refer back to it naturally, for example 'last week I said X', but only when it is true to the facts. Never invent something that is not in this memory or the brief):\n${prev}\n${extra}`;
   const call = (extra, max) => fetch(API_URL, { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY || '', 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: MODEL, max_tokens: max, system: SYSTEM, messages: [{ role: 'user', content: user }], ...extra }) });
   // First try with thinking switched off so the whole budget goes to the stories; if the API refuses that, give it a big budget instead.
   let r = await call({ thinking: { type: 'disabled' } }, 20000);
@@ -121,6 +122,15 @@ export function merge(old, fresh, week, now, season = '') {
 
 // ---- Funny weekly picture (OpenAI image model). Optional: needs OPENAI_API_KEY. Uses the manager's photo (everyone agreed) so the cartoon looks like them. ----
 const KINDS = ['lowest', 'highest', 'blowout', 'climber', 'lucky', 'unlucky'];
+
+// Variety: every weekly picture gets a different art style, setting and camera angle (they change each week, and differ between the pictures of one week).
+const STYLES = ['a rich oil painting with dramatic chiaroscuro lighting', 'bold comic-book inks with halftone dots and punchy colors', 'a soft hand-painted watercolor storybook', 'a glossy 3D animated-movie look with very expressive faces', 'a medieval illuminated manuscript with gold leaf and flat jewel colors', 'a woven heraldic tapestry with visible stitched texture', 'a retro 1980s fantasy paperback cover in airbrushed colors', 'a stop-motion clay-animation look with handmade textures', 'a woodcut print with a limited palette of bold colors', 'a cinematic movie-poster look with dramatic lighting', 'a loose pencil-and-ink sketch with colored washes', 'a stained-glass window with thick dark outlines and glowing colors'];
+const SETTINGS = ['a misty river crossing at dawn', 'torch-lit stone mine halls', 'a snowy mountain pass in a blizzard', 'an ancient ruined watchtower at sunset', 'a lively tavern with a roaring fireplace', 'a dark twisting forest with glowing mushrooms', 'sunny rolling green hills with farms and a windmill', 'stormy sea cliffs with a lighthouse', 'a volcanic wasteland with rivers of lava', 'a grand stone city with banners and a busy market', 'a moonlit lake with floating lanterns'];
+const SHOTS = ['a wide establishing shot', 'a low-angle heroic shot', 'a close-up on the faces with the scenery behind them', 'an over-the-shoulder view', 'a bird\'s-eye view looking down', 'a dynamic diagonal action shot', 'a symmetrical, centered portrait composition'];
+const BASE_LOOK = 'Humorous, family-friendly cartoon caricatures of the people. No text, no letters, no logos, no captions. Wide landscape composition.';
+export function styleFor(n, k) { n = Number(n) || 0; return `Art style: ${STYLES[(n * 5 + k * 4) % STYLES.length]}. Setting: ${SETTINGS[(n * 3 + k * 4) % SETTINGS.length]}${k === 2 ? ' (or any other Middle-earth backdrop, or a football-themed setting, that suits this matchup better)' : ''}. Camera: ${SHOTS[(n * 2 + k * 3) % SHOTS.length]}. ${BASE_LOOK}`; }
+// Variety in the writing: the Weekly Recap and the Comic Desk story each use a different framing device every week.
+const DEVICES = ['a breaking-news broadcast from rival heralds', 'a nature documentary narrating the managers in their natural habitat', 'a courtroom trial with absurd verdicts', 'a ship captain\'s log from a doomed voyage', 'a sports-radio call-in rant', 'a school report card with grades and teacher comments', 'a town crier\'s proclamation', 'a travel-guide review of each house', 'an awards ceremony with silly trophies', 'a weather report forecasting disasters'];
 const STYLE = 'Humorous storybook fantasy illustration inspired by Middle-earth, warm painterly colors, family-friendly slapstick, cartoon characters. No text, no letters, no logos, no captions. Wide landscape composition.';
 // OpenAI renames its image models often, so ask the API which ones this account can use, newest first.
 async function imageModels(forEdit) {
@@ -144,7 +154,7 @@ async function readImage(t) {
 }
 async function tryModels(forEdit, prompt, photos, size) {
   const base = forEdit ? (process.env.OPENAI_EDIT_URL || 'https://api.openai.com/v1/images/edits') : (process.env.OPENAI_URL || 'https://api.openai.com/v1/images/generations');
-  const variants = [{ size: size || '1536x1024', quality: 'medium' }, { quality: 'medium' }, {}];
+  const Q = process.env.IMAGE_QUALITY || 'medium', variants = [{ size: size || '1536x1024', quality: Q }, { quality: Q }, {}];
   let err = '';
   for (const model of await imageModels(forEdit)) {
     for (const extra of variants) {
@@ -227,11 +237,30 @@ export async function recapStep(r, now = Date.now()) {
   let list = []; try { list = JSON.parse(fs.readFileSync('posters.json', 'utf8')); if (!Array.isArray(list)) list = []; } catch {}
   if (list.some(x => x.key === key)) { console.log('recap picture already made for', key); return; }
   fs.mkdirSync('posters', { recursive: true });
-  const png = await makeImage(r.scene + ' ' + STYLE, r.photos), file = `posters/${key}.png`;
+  const png = await makeImage(r.scene + ' ' + styleFor(r.week, 0), r.photos), file = `posters/${key}.png`;
   fs.writeFileSync(file, png);
   list.unshift({ key, kind: 'recap', week: r.week, date: new Date(now).toISOString(), head: `Weekly Recap: Week ${r.week}`, caption: '', facts: '', scene: r.scene, file, managers: r.names });
   fs.writeFileSync('posters.json', JSON.stringify(list.slice(0, 400), null, 1));
   console.log('made recap picture', file);
+}
+// Season Recap picture: one scene with the whole league (all ten photos): the champion crowned, the Toilet Bowl loser with the caddy bag, everyone else celebrating or suffering.
+export async function seasonStep(brief, season, now = Date.now()) {
+  if (!process.env.OPENAI_API_KEY || !/THE SEASON IS OVER/.test(brief || '')) return;
+  const key = `s${season}-season`;
+  let list = []; try { list = JSON.parse(fs.readFileSync('posters.json', 'utf8')); if (!Array.isArray(list)) list = []; } catch {}
+  if (list.some(x => x.key === key)) { console.log('season picture already made for', key); return; }
+  const g = re => ((brief.match(re) || [])[1] || '').trim();
+  const champ = g(/Champion: ([^.]+)\./), second = g(/Runner-up: ([^.]+)\./), punished = g(/who takes the punishment: ([^.\n]+)/);
+  const names = ['Tadhg', 'Chandler', 'Hailey', 'Bryce', 'David', 'Jason', 'Llorente', 'JP', 'TY', 'Dambro'], photos = names.filter(n => fs.existsSync(`${n.toLowerCase()}.jpg`)).map(n => `${n.toLowerCase()}.jpg`);
+  const who = n => { const i = photos.indexOf(`${n.toLowerCase()}.jpg`); return i >= 0 ? `${n} (the person in attached photo ${i + 1})` : n; };
+  const rest = names.filter(n => ![champ, second, punished].some(x => x.toLowerCase() === n.toLowerCase())).map(who).join(', ');
+  const scene = `A grand end-of-season celebration in a Middle-earth style great hall and courtyard, one big crowded scene with all ${photos.length} league members as funny friendly cartoon caricatures. ${champ ? `${who(champ)} is crowned the champion on a high stone throne, raising a glowing golden ring-shaped trophy while cheering.` : ''} ${second ? `${who(second)} stands beside the throne, a good sport but clearly gutted.` : ''} ${punished ? `${who(punished)} trudges across the front of the scene dragging a huge golf bag and clubs, exhausted but laughing, the loser who must caddy 18 holes.` : ''} ${rest ? `Everyone else (${rest}) is feasting, cheering, groaning or laughing around the hall.` : ''} Keep each person's real face recognisable. Do not copy any film characters.`;
+  fs.mkdirSync('posters', { recursive: true });
+  const png = await makeImage(scene + ' ' + styleFor(40, 3), photos), file = `posters/${key}.png`;
+  fs.writeFileSync(file, png);
+  list.unshift({ key, kind: 'season', season, date: new Date(now).toISOString(), head: `The ${season} season in review`, caption: '', facts: '', scene, file, managers: names });
+  fs.writeFileSync('posters.json', JSON.stringify(list.slice(0, 400), null, 1));
+  console.log('made season picture', file);
 }
 export async function pickStep(pick, now = Date.now()) {
   if (process.env.RECAP === 'no' || !pick || !process.env.OPENAI_API_KEY) return;
@@ -239,7 +268,7 @@ export async function pickStep(pick, now = Date.now()) {
   let list = []; try { list = JSON.parse(fs.readFileSync('posters.json', 'utf8')); if (!Array.isArray(list)) list = []; } catch {}
   if (list.some(x => x.key === key)) { console.log('pick picture already made for', key); return; }
   fs.mkdirSync('posters', { recursive: true });
-  const png = await makeImage(pick.scene + ' ' + STYLE, pick.photos), file = `posters/${key}.png`;
+  const png = await makeImage(pick.scene + ' ' + styleFor(pick.week, 2), pick.photos), file = `posters/${key}.png`;
   fs.writeFileSync(file, png);
   list.unshift({ key, kind: 'pick', week: pick.week, date: new Date(now).toISOString(), head: `Gandalf's Pick of the Week: ${pick.names.join(' vs ')}`, caption: '', facts: '', scene: pick.scene, file, managers: pick.names });
   fs.writeFileSync('posters.json', JSON.stringify(list.slice(0, 400), null, 1));
@@ -252,7 +281,7 @@ export async function comicStep(comics, week, now = Date.now()) {
   let list = []; try { list = JSON.parse(fs.readFileSync('posters.json', 'utf8')); if (!Array.isArray(list)) list = []; } catch {}
   if (list.some(x => x.key === key)) { console.log('picture already made for', key); return; }
   fs.mkdirSync('posters', { recursive: true });
-  const png = await makeImage(c.scene + ' ' + STYLE, c.photo), file = `posters/${key}.png`;
+  const png = await makeImage(c.scene + ' ' + styleFor(c.week, 1), c.photo), file = `posters/${key}.png`;
   fs.writeFileSync(file, png);
   list.unshift({ key, kind: c.kind, week: c.week, date: new Date(now).toISOString(), head: c.head, caption: c.caption, facts: c.facts, scene: c.scene, file, managers: [c.name] });
   fs.writeFileSync('posters.json', JSON.stringify(list.slice(0, 400), null, 1));
@@ -310,7 +339,7 @@ async function draftWrite() {
   }
   if (!posts) throw new Error('no valid draft posts after 3 attempts: ' + err);
   const date = new Date().toISOString();
-  if (process.env.OPENAI_API_KEY) { fs.mkdirSync('posters', { recursive: true }); for (let i = 0; i < posts.length; i++) { const p = posts[i], ph = `${p.name.toLowerCase()}.jpg`; try { const png = await makeImage(p.scene + ' ' + STYLE, fs.existsSync(ph) ? [ph] : []), f = `posters/draft-${o.year}-${i + 1}.png`; fs.writeFileSync(f, png); p.file = f; console.log('made', f); } catch (e) { console.warn('picture skipped for', p.name, e.message.slice(0, 150)); } } }
+  if (process.env.OPENAI_API_KEY) { fs.mkdirSync('posters', { recursive: true }); for (let i = 0; i < posts.length; i++) { const p = posts[i], ph = `${p.name.toLowerCase()}.jpg`; try { const png = await makeImage(p.scene + ' ' + styleFor(i + 1, 5), fs.existsSync(ph) ? [ph] : []), f = `posters/draft-${o.year}-${i + 1}.png`; fs.writeFileSync(f, png); p.file = f; console.log('made', f); } catch (e) { console.warn('picture skipped for', p.name, e.message.slice(0, 150)); } } }
   fs.writeFileSync('draftposts.json', JSON.stringify(posts.map((p, i) => ({ key: `draft-${o.year}-${i + 1}`, year: String(o.year), tag: 'Draft Order', pick: i + 1, managers: [p.name], head: p.head, body: p.body, scene: p.scene, file: p.file || '', date })), null, 1) + '\n');
   console.log('wrote 10 draft posts for ' + o.year);
 }
@@ -360,6 +389,24 @@ async function charsStep() {
   }
   if (CROP_PAGE) await CROP_PAGE.browser.close();
 }
+// Posts the Weekly Recap (text plus the picture) to a Discord channel so it can be copied into the group chat. Needs the DISCORD_WEBHOOK secret.
+export async function discordStep(story) {
+  const hook = process.env.DISCORD_WEBHOOK; if (!hook || !story || process.env.RECAP === 'no') return;
+  const repo = process.env.GITHUB_REPOSITORY || '', site = process.env.SITE_URL || (repo ? `https://${repo.split('/')[0]}.github.io/${repo.split('/')[1]}/` : '');
+  const text = `**${story.head}**\n\n${String(story.body).replace(/\*\*/g, '').trim()}${site ? `\n\nRead it on the site: ${site}#recap` : ''}`;
+  const chunks = []; let cur = '';
+  text.split(/\n\s*\n/).forEach(p => { while (p.length > 1900) { if (cur) { chunks.push(cur); cur = ''; } chunks.push(p.slice(0, 1900)); p = p.slice(1900); } if (cur && (cur + '\n\n' + p).length > 1900) { chunks.push(cur); cur = p; } else cur = cur ? cur + '\n\n' + p : p; });
+  if (cur) chunks.push(cur);
+  let img = null; try { const l = JSON.parse(fs.readFileSync('posters.json', 'utf8')), r = Array.isArray(l) && l.find(x => x.kind === 'recap'); if (r && fs.existsSync(r.file)) img = { name: path.basename(r.file), buf: fs.readFileSync(r.file) }; } catch {}
+  for (let i = 0; i < chunks.length; i++) {
+    let res;
+    if (i === 0 && img) { const fd = new FormData(); fd.append('payload_json', JSON.stringify({ content: chunks[i] })); fd.append('files[0]', new Blob([img.buf], { type: 'image/png' }), img.name); res = await fetch(hook + '?wait=true', { method: 'POST', body: fd }); }
+    else res = await fetch(hook + '?wait=true', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ content: chunks[i] }) });
+    if (!res.ok) throw new Error('Discord said ' + res.status + ' ' + (await res.text()).slice(0, 150));
+  }
+  console.log(`sent the recap to Discord in ${chunks.length} message(s)`);
+}
+
 // One full-figure costumed portrait per manager (draft = portraits). Set ONLY=name (for example ONLY=ty) to redo a single manager.
 const COSTUMES = {
   tadhg: 'a wise old grey wizard: grey robes, a pointed grey hat, a long wooden staff with a glowing tip (generic, not a specific film character)',
@@ -423,7 +470,7 @@ async function main() {
     if (gi >= 0) {
       const g = stories.splice(gi, 1)[0], names = (PICK && PICK.names) || g.managers || []; g.tag = "Gandalf's Pick"; g.head = `Gandalf's Pick of the Week: ${names.join(' vs ')}`;
       const n = Date.now(), et = new Date(new Date(n).toLocaleString('en-US', { timeZone: 'America/New_York' })), off = et.getTime() - new Date(n).getTime();
-      const ten = new Date(et.getFullYear(), et.getMonth(), et.getDate(), 10, 0, 0).getTime() - off;
+      const ten = new Date(et.getFullYear(), et.getMonth(), et.getDate(), 9, 30, 0).getTime() - off;
       g._date = (n > ten - 3 * 36e5 && n < ten + 6 * 36e5) ? new Date(ten - 60000).toISOString() : new Date(n - 120000).toISOString();
       stories.unshift(g);
     }
@@ -433,9 +480,9 @@ async function main() {
     if (ri >= 0) {
       const r = stories.splice(ri, 1)[0]; if (rw) r.head = `Weekly Recap: Week ${rw}`; r.tag = 'Weekly Recap';
       const n = Date.now(), et = new Date(new Date(n).toLocaleString('en-US', { timeZone: 'America/New_York' })), off = et.getTime() - new Date(n).getTime();
-      const ten = new Date(et.getFullYear(), et.getMonth(), et.getDate(), 10, 0, 0).getTime() - off;
+      const ten = new Date(et.getFullYear(), et.getMonth(), et.getDate(), 9, 30, 0).getTime() - off;
       r._date = (n > ten - 3 * 36e5 && n < ten + 6 * 36e5) ? new Date(ten).toISOString() : new Date(n - 60000).toISOString();
-      stories.unshift(r);
+      stories.unshift(r); RECAP_STORY = r;
     }
   }
   let old = []; try { old = JSON.parse(fs.readFileSync('stories.json', 'utf8')); if (!Array.isArray(old)) old = old.stories || []; } catch {}
@@ -443,12 +490,14 @@ async function main() {
   console.log(`wrote ${stories.length} stories for week ${week}`);
   try { await comicStep(COMICS, week); } catch (e) { console.warn('weekly picture skipped:', e.message); }
   try { await recapStep(RECAPPIC); } catch (e) { console.warn('recap picture skipped:', e.message); }
+  try { await discordStep(RECAP_STORY); } catch (e) { console.warn('Discord post skipped:', e.message); }
   try { await pickStep(PICK); } catch (e) { console.warn('pick picture skipped:', e.message); }
+  try { if (stories.some(x => /season recap/i.test(x.tag || ''))) await seasonStep(brief, season); } catch (e) { console.warn('season picture skipped:', e.message); }
   try {
     const items = WRITE.slice();
     let pics = []; try { pics = JSON.parse(fs.readFileSync('posters.json', 'utf8')); } catch {}
-    const c = Array.isArray(pics) && pics.find(x => x.kind !== 'pick' && x.kind !== 'recap');
-    if (c) { const key = 'poster-comic-' + String(c.key).replace(/[^a-z0-9-]/gi, '-'); items.push({ key, sig: key, tag: 'Comic Desk', head: c.head, facts: `${c.caption} ${c.facts || ''} The picture shows: ${c.scene || ''}`, words: [150, 300] }); }
+    const c = Array.isArray(pics) && pics.find(x => x.kind !== 'pick' && x.kind !== 'recap' && x.kind !== 'season');
+    if (c) { const key = 'poster-comic-' + String(c.key).replace(/[^a-z0-9-]/gi, '-'); items.push({ key, sig: key, tag: 'Comic Desk', head: c.head, facts: `${c.caption} ${c.facts || ''} The picture shows: ${c.scene || ''} Tell it as ${DEVICES[(Number(c.week) + 4) % DEVICES.length]}, keeping every fact true.`, words: [150, 300] }); }
     await writeupStep(items, (process.env.MANAGER_NOTES || '').trim());
   } catch (e) { console.warn('write-ups skipped:', e.message); }
 }
