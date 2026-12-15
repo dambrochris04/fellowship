@@ -27,5 +27,6 @@ jobs:
           git config user.email "bot@users.noreply.github.com"
           git add stories.json snapshots.json
           [ -f posters.json ] && git add posters.json || true
+          [ -f writeups.json ] && git add writeups.json || true
           [ -d posters ] && git add posters || true
           git diff --cached --quiet || (git commit -m "New weekly stories" && git push)
