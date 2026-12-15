@@ -9,11 +9,12 @@ const MODEL = process.env.CLAUDE_MODEL || 'claude-sonnet-5-5';
 const API_URL = process.env.API_URL || 'https://api.anthropic.com/v1/messages';
 const KEEP = 40; // newest stories kept in stories.json
 
+let SNAP = null; // today's Toilet Bowl odds, saved to snapshots.json so the page can show the change
 // 1. Get the brief from the live site (same text as the "Copy story brief" button)
 async function getBrief() {
   if (process.env.BRIEF_FILE) return fs.readFileSync(process.env.BRIEF_FILE, 'utf8');
   const html = fs.readFileSync('index.html');
-  const srv = http.createServer((q, r) => { r.setHeader('Content-Type', q.url.startsWith('/stories.json') ? 'application/json' : 'text/html'); r.end(q.url.startsWith('/stories.json') ? '[]' : html); });
+  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
   await new Promise(ok => srv.listen(0, ok));
   const browser = await chromium.launch();
   try {
@@ -21,6 +22,7 @@ async function getBrief() {
     await page.goto(`http://localhost:${srv.address().port}/`);
     await page.waitForFunction(() => typeof storyBrief === 'function' && typeof SEASON_RESULTS !== 'undefined' && SEASON_RESULTS[SEASON] && liveWeek > 0, null, { timeout: 120000 });
     await page.waitForTimeout(3000);
+    try { SNAP = await page.evaluate(() => (typeof snapshotData === 'function' ? snapshotData() : null)); } catch {}
     return await page.evaluate(() => storyBrief());
   } finally { await browser.close(); srv.close(); }
 }
@@ -80,6 +82,12 @@ export function merge(old, fresh, week, now) {
 async function main() {
   if (!process.env.ANTHROPIC_API_KEY && !process.env.API_URL) throw new Error('ANTHROPIC_API_KEY is not set');
   let brief = await getBrief();
+  // keep a history of Toilet Bowl odds for the Live tab's "change" arrows (always write the file so the workflow can add it)
+  try {
+    let sn = []; try { sn = JSON.parse(fs.readFileSync('snapshots.json', 'utf8')); if (!Array.isArray(sn)) sn = []; } catch {}
+    if (SNAP && (!sn.length || SNAP.ts - sn[sn.length - 1].ts > 6 * 36e5)) sn.push(SNAP);
+    fs.writeFileSync('snapshots.json', JSON.stringify(sn.slice(-40), null, 1));
+  } catch (e) { console.warn('snapshot skipped', e.message); }
   if (process.env.MANAGER_NOTES) brief += '\n\n' + process.env.MANAGER_NOTES.trim();
   const names = [...brief.matchAll(/^\d+\. (\w+),/gm)].map(x => x[1]);
   const week = (brief.match(/Current week: (\d+)/) || [])[1] || '0';

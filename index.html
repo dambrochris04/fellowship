@@ -87,7 +87,7 @@ th,td{padding:8px 10px;text-align:center;border-bottom:1px solid rgba(42,32,20,.
 th{font-family:'Cinzel',serif;font-size:14px;color:var(--mute)}
 td.team,th.team{text-align:left}
 td.team{display:flex;align-items:center;gap:10px;font-weight:600}
-.av{width:30px;height:30px;border-radius:50%;border:2px solid var(--gold);background:var(--vellum2);object-fit:cover;flex:none}
+.av{width:46px;height:46px;border-radius:50%;border:2px solid var(--gold);background:var(--vellum2);object-fit:cover;flex:none}
 .rank{width:34px;font-family:'Cinzel',serif;font-weight:700;color:#9a6f14}
 tr.first td{background:rgba(199,154,58,.25)}
 tr.last td{background:rgba(138,43,28,.13)}
@@ -159,7 +159,7 @@ tr.last td{background:rgba(138,43,28,.13)}
 td.l,th.l{text-align:left}
 td.nm{text-align:left;font-weight:600}
 .mhead{display:flex;align-items:center;justify-content:center;gap:14px;margin:6px 0 16px}
-.mhead .av{width:56px;height:56px}
+.mhead .av{width:104px;height:104px}
 .mhead h3{margin:0;font-size:28px}
 .mast{text-align:center;margin-bottom:20px;padding-bottom:12px;border-bottom:3px double var(--ink)}
 .mast-title{font-family:'Cinzel Decorative','Cinzel',serif;font-weight:900;font-size:clamp(26px,5vw,44px);line-height:1.1}
@@ -180,13 +180,14 @@ article.hl:hover .hook{color:var(--ember)}
 .himg{margin:0 0 8px}
 .scene svg{display:block;width:100%;height:120px;border-radius:8px;border:2px solid var(--gold)}
 .pics{display:flex;align-items:flex-end;justify-content:center;gap:14px;flex-wrap:wrap;padding:6px 0}
-.pics>div{display:flex;flex-direction:column;align-items:center;gap:3px;max-width:96px;text-align:center}
-.pics .av{width:84px;height:84px}
+.pics>div{display:flex;flex-direction:column;align-items:center;gap:3px;max-width:170px;text-align:center}
+.pics .av{width:120px;height:120px}
 .pics .av.hs{background:var(--vellum2);object-fit:cover;object-position:top}
-.pics small{font-size:13px;line-height:1.1;color:var(--mute)}
+.pics small{font-size:14px;line-height:1.1;color:var(--mute)}
+.pics .av.hs{width:84px;height:84px}
 .pics .vsx{font-family:'Cinzel',serif;font-size:22px;color:var(--ember);align-self:center;padding:0 4px}
-.duel .av{width:96px;height:96px}
-@media(max-width:600px){.pics .av{width:68px;height:68px}.duel .av{width:76px;height:76px}.scene svg{height:96px}}
+.duel .av{width:150px;height:150px}
+@media(max-width:600px){.pics .av{width:84px;height:84px}.duel .av{width:104px;height:104px}.scene svg{height:96px}}
 .wkproj{margin:6px 0;padding:8px 12px;border:1px dashed var(--ember);border-radius:6px;background:rgba(138,43,28,.08);font-size:16px}
 .wktag{font-family:'Cinzel',serif;font-size:13px;letter-spacing:.06em;color:var(--ember);text-align:center;margin-bottom:4px;text-transform:uppercase}.wktag.tb{color:var(--mute)}
 .pdt{font-size:14px;color:var(--mute);margin:2px 0 4px;letter-spacing:.02em}
@@ -315,8 +316,49 @@ details.pcard li .req{display:block;color:var(--mute);font-style:italic;font-siz
 footer{position:relative;text-align:center;color:#d8cba0;font-size:15px;margin-top:10px}
 footer svg{display:block;width:100%;height:auto;max-height:150px}
 footer p{position:absolute;left:0;right:0;bottom:8px;margin:0;text-shadow:0 1px 3px #000}
+footer p+p{bottom:42px}
 @media(max-width:520px){.panel{padding:18px 12px 22px}.season{grid-template-columns:1fr}.hero .tree{display:none}nav button{padding:8px 11px}}
 @media(prefers-reduced-motion:no-preference){h1{animation:rise 1.6s ease-out 1}@keyframes rise{from{opacity:0;letter-spacing:.14em}to{opacity:1;letter-spacing:0}}.glow{animation:pulse 4s ease-in-out infinite alternate}@keyframes pulse{from{opacity:.55}to{opacity:1}}}
+
+/* graphic posters on the Live tab */
+.himg .poster{display:block}
+.poster{container-type:inline-size;position:relative;overflow:hidden;border-radius:10px;border:3px solid var(--gold);color:#f6e7c1;background:radial-gradient(120% 90% at 50% 0%,#5a1f12 0%,#2b130d 45%,#120a08 100%);box-shadow:inset 0 0 0 2px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.3);padding:3.4cqw 3cqw 3cqw;text-align:center;font-family:'Cinzel','EB Garamond',Georgia,serif}
+.poster .pmtn{position:absolute;left:0;right:0;bottom:0;width:100%;height:34%;opacity:.55;pointer-events:none}
+.poster .embers{position:absolute;inset:0;background:radial-gradient(circle at 12% 70%,rgba(255,170,60,.55) 0 .35cqw,transparent .5cqw),radial-gradient(circle at 30% 40%,rgba(255,170,60,.45) 0 .3cqw,transparent .45cqw),radial-gradient(circle at 70% 55%,rgba(255,170,60,.5) 0 .35cqw,transparent .5cqw),radial-gradient(circle at 88% 30%,rgba(255,170,60,.45) 0 .3cqw,transparent .45cqw),radial-gradient(circle at 50% 85%,rgba(255,170,60,.4) 0 .3cqw,transparent .45cqw);pointer-events:none}
+.poster>*{position:relative}
+.poster .pmtn,.poster .embers{position:absolute}
+.poster .pkick{font-size:4.6cqw;letter-spacing:.18em;color:var(--gold);text-shadow:0 .3cqw 1cqw #000;font-weight:700}
+.poster .psub{font-size:2.8cqw;letter-spacing:.12em;color:#e9d29a;margin-top:.6cqw;opacity:.9}
+.poster .prow{display:flex;align-items:center;justify-content:center;gap:2.5cqw;margin:2.6cqw 0 2cqw}
+.poster .pside{flex:1;display:flex;flex-direction:column;align-items:center;gap:1cqw;min-width:0}
+.poster .pface{width:25cqw;height:25cqw;border-radius:50%;object-fit:cover;border:.7cqw solid var(--gold);box-shadow:0 0 0 .5cqw #1b0d09,0 0 3.5cqw rgba(255,160,50,.65);background:#3a2418;display:flex;align-items:center;justify-content:center;font-size:8cqw;color:var(--gold)}
+.poster .pname{font-size:5cqw;font-weight:700;color:#fff3d2;line-height:1.05;text-shadow:0 .3cqw .8cqw #000}
+.poster .pstat{font-size:2.9cqw;color:#e0c98f;font-family:'EB Garamond',Georgia,serif;letter-spacing:.03em}
+.poster .pvs{font-size:9cqw;font-weight:900;color:#ff7a3c;text-shadow:0 0 2cqw rgba(255,90,30,.9),0 .4cqw 0 #000;letter-spacing:.04em;flex:none}
+.poster .pbar{display:flex;height:4.6cqw;border-radius:2.3cqw;overflow:hidden;border:.35cqw solid rgba(199,154,58,.8);margin:0 3cqw;background:#000}
+.poster .pbar i{display:flex;align-items:center;justify-content:center;font-style:normal;font-size:2.8cqw;font-weight:700;color:#1a0d08;min-width:12%}
+.poster .pbar i:first-child{background:linear-gradient(#f3c866,#c79a3a)}
+.poster .pbar i:last-child{background:linear-gradient(#ff9b62,#d7491f)}
+.poster .pfoot{font-size:2.6cqw;color:#d9c18a;margin-top:1.2cqw;letter-spacing:.08em;font-family:'EB Garamond',Georgia,serif}
+.poster.win .prow{gap:4cqw}
+.poster.win .pbig{width:31cqw;height:31cqw}
+.poster .pcrown{position:absolute;width:12cqw;left:50%;transform:translateX(-50%);top:-.5cqw;z-index:2}
+.poster .pwinbox{position:relative;display:flex;flex-direction:column;align-items:center;gap:1cqw;padding-top:5.5cqw}
+.poster .pscore{font-size:7cqw;white-space:nowrap;font-weight:900;color:#fff3d2;line-height:1;text-shadow:0 .4cqw 1cqw #000}
+.poster .pfade{filter:grayscale(1) brightness(.75);opacity:.85}
+.poster .pfade .pface{width:16cqw;height:16cqw}
+.poster .pmid2{display:flex;flex-direction:column;align-items:center;gap:1.2cqw;flex:1;min-width:0}
+.poster.up{border-color:#6fbf73}.poster.up .pkick{color:#9be39f}.poster.down{border-color:#d9532f}.poster.down .pkick{color:#ff9b7a}
+.poster .pbignum{font-size:13cqw;font-weight:900;line-height:1;color:#fff3d2;text-shadow:0 .5cqw 1.4cqw #000}
+.poster.up .pbignum{color:#b8f2bb}.poster.down .pbignum{color:#ffb39a}
+.poster.solo .prow{flex-direction:column;gap:1.4cqw;margin:1.4cqw 0 1cqw}
+.poster.solo .pbig{width:30cqw;height:30cqw}
+.poster .pxs{width:10cqw;height:10cqw;border-width:.4cqw;font-size:4cqw;flex:none}
+.poster .plist{display:flex;flex-direction:column;gap:1.4cqw;margin:2.4cqw 2cqw 1.2cqw;text-align:left}
+.poster .pli{display:flex;align-items:center;gap:2.4cqw;background:rgba(0,0,0,.38);border:.3cqw solid rgba(199,154,58,.55);border-radius:2cqw;padding:1.2cqw 2.2cqw}
+.poster .plt{flex:1;min-width:0;display:flex;flex-direction:column}.poster .plt b{font-size:4cqw;color:#fff3d2;line-height:1.1}.poster .plt span{font-size:2.6cqw;color:#e0c98f}
+.poster .plv{font-size:5cqw;font-weight:900;color:var(--gold);white-space:nowrap;text-align:right}.poster .plv small{display:block;font-size:2.6cqw;font-weight:700;color:#e0c98f}
+.poster .plv .up{color:#9be39f}.poster .plv .dn{color:#ff9b7a}
 </style>
 </head>
 <body>
@@ -1630,6 +1672,60 @@ function showBrief() {
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done).catch(() => window.prompt('Copy this brief:', t));
   else window.prompt('Copy this brief:', t);
 }
+
+const posterFace = (id, cls) => { const t = teams[id] || {}, src = MANAGER_PHOTOS[t.name] || t.avatar; return src ? `<img class="pface ${cls || ''}" src="${esc(src)}" alt="${esc(t.name || '')}" onerror="this.style.visibility='hidden'">` : `<span class="pface ${cls || ''}">${esc(String(t.name || '?').slice(0, 2).toUpperCase())}</span>`; };
+const MTN_SVG = '<svg class="pmtn" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120V70l40-34 30 26 50-52 46 48 30-22 60 56 36-30 40 34 68-40V120z" fill="#000"/></svg>';
+function posterShowdown(a, b, o) {
+  const A = esc((teams[a] || {}).name || ''), B = esc((teams[b] || {}).name || ''), pa = Math.round(o.pa * 100), pb = 100 - pa;
+  return `<div class="poster sd"><div class="embers"></div>${MTN_SVG}<div class="pkick">THE EPIC SHOWDOWN</div><div class="psub">${esc(o.label)}</div>
+    <div class="prow"><div class="pside">${posterFace(a)}<div class="pname">${A}</div><div class="pstat">${esc(o.sa)}</div></div><div class="pvs">VS</div><div class="pside">${posterFace(b)}<div class="pname">${B}</div><div class="pstat">${esc(o.sb)}</div></div></div>
+    <div class="pbar" title="Win probability"><i style="width:${pa}%">${pa}%</i><i style="width:${pb}%">${pb}%</i></div><div class="pfoot">${esc(o.foot || '')}</div></div>`;
+}
+function posterWin(w, l, o) {
+  const W = esc((teams[w] || {}).name || ''), L = esc((teams[l] || {}).name || '');
+  return `<div class="poster win"><div class="embers"></div>${MTN_SVG}<div class="pkick">${esc(o.kick)}</div><div class="psub">${esc(o.label)}</div>
+    <div class="prow"><div class="pwinbox"><svg class="pcrown" viewBox="0 0 64 40" aria-hidden="true"><path d="M4 36L8 8l14 14L32 4l10 18L56 8l4 28z" fill="#e6b93f" stroke="#7a5412" stroke-width="2"/></svg>${posterFace(w, 'pbig')}<div class="pname">${W}</div></div>
+    <div class="pmid2"><div class="pscore">${esc(o.score)}</div><div class="pstat">${esc(o.line)}</div></div>
+    <div class="pside pfade">${posterFace(l)}<div class="pstat">${L}</div></div></div><div class="pfoot">${esc(o.foot || '')}</div></div>`;
+}
+function posterSolo(id, o) {
+  const N = esc((teams[id] || {}).name || '');
+  return `<div class="poster solo ${o.cls || ''}"><div class="embers"></div>${MTN_SVG}<div class="pkick">${esc(o.kick)}</div><div class="psub">${esc(o.label)}</div>
+    <div class="prow"><div class="pwinbox">${o.crown ? '<svg class="pcrown" viewBox="0 0 64 40" aria-hidden="true"><path d="M4 36L8 8l14 14L32 4l10 18L56 8l4 28z" fill="#e6b93f" stroke="#7a5412" stroke-width="2"/></svg>' : ''}${posterFace(id, 'pbig')}<div class="pname">${N}</div></div>
+    <div class="pbignum">${esc(o.big)}</div><div class="pstat">${esc(o.line)}</div></div><div class="pfoot">${esc(o.foot || '')}</div></div>`;
+}
+function posterList(o) {
+  return `<div class="poster ${o.cls || ''}"><div class="embers"></div>${MTN_SVG}<div class="pkick">${esc(o.kick)}</div><div class="psub">${esc(o.label)}</div>
+    <div class="plist">${o.rows.map(r => `<div class="pli">${posterFace(r.id, 'pxs')}<div class="plt"><b>${esc(r.left)}</b><span>${esc(r.sub || '')}</span></div><div class="plv">${esc(r.right)}${r.small ? `<small class="${r.cls || ''}">${esc(r.small)}</small>` : ''}</div></div>`).join('')}</div><div class="pfoot">${esc(o.foot || '')}</div></div>`;
+}
+/* Toilet Bowl: chance each team ends up taking the punishment (loses both Toilet Bowl games) */
+function punOdds() {
+  try {
+    const res = SEASON_RESULTS[SEASON]; if (!res) return null;
+    const SS = seasonStats(res), pm = playoffModel(); if (!pm) return null;
+    if (liveWeek <= regEnd) { const l = pm.list.filter(t => t.pun != null); return l.length ? l.map(t => ({ id: t.id, p: t.pun })) : null; }
+    const pp = playoffPairs(liveWeek); if (!pp) return null;
+    const tb = pp.pairs.filter(m => m.br === 'l'); if (!tb.length) return null;
+    const ppg = id => (SS[id] && SS[id].n) ? SS[id].ppg : 0, pw = (a, b) => phi((ppg(a) - ppg(b)) / (19 * Math.SQRT2));
+    const lose1 = {}; tb.forEach(m => { lose1[m.a] = 1 - pw(m.a, m.b); lose1[m.b] = 1 - pw(m.b, m.a); });
+    const out = [];
+    tb.forEach(m => [m.a, m.b].forEach(id => {
+      if (m.r > 1 || tb.length !== 2) { out.push({ id, p: lose1[id] }); return; }
+      const other = tb.find(x => x !== m); let sum = 0; [other.a, other.b].forEach(j => { sum += lose1[j] * (1 - pw(id, j)); });
+      out.push({ id, p: lose1[id] * sum });
+    }));
+    return out;
+  } catch (e) { return null; }
+}
+function snapshotData() {
+  const res = SEASON_RESULTS[SEASON], o = punOdds(); if (!res || !o) return null;
+  const pun = {}; o.forEach(x => pun[res.name(x.id)] = Math.round(x.p * 1000) / 1000);
+  return { week: liveWeek, ts: Date.now(), pun };
+}
+let SNAPS = [];
+async function loadSnaps() {
+  try { const r = await fetch('snapshots.json?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const a = await r.json(); SNAPS = Array.isArray(a) ? a : (a.snapshots || []); } catch (e) { /* none yet */ }
+}
 function buildPosts() {
   const res = SEASON_RESULTS[SEASON], P = [];
   if (!res) return P;
@@ -1656,6 +1752,115 @@ function buildPosts() {
     if (TALES.luck.id === id && TALES.luck.pfRank - TALES.luck.rank >= 2) o.push(`${N} is also the team the schedule has been kindest to: only ${ord(TALES.luck.pfRank)} in points scored but ${ord(TALES.luck.rank)} in the standings.`);
     return o.join(' ');
   };
+
+  const SC = {}; // importance of each poster: only the most important get the graphic, the rest become ordinary posts
+  // Graphic posters: the week's epic showdown, and last week's biggest win. Drawn from live data and the manager photos.
+  try {
+    const A_ = id => nm(id), recOf = id => { const r_ = rowOf(id); return r_ ? recStr(r_) : ''; };
+    // showdown
+    let cand = [];
+    if (phase === 'playoffs') { const pp_ = playoffPairs(week); cand = pp_.pairs.filter(m => m.br !== 'l').map(m => ({ a: m.a, b: m.b, label: (m.r === pp_.maxR ? 'THE CHAMPIONSHIP' : m.r === pp_.maxR - 1 ? 'THE SEMIFINALS' : 'PLAYOFFS, ROUND 1') + ` · WEEK ${week}` })); }
+    else if (phase === 'regular') cand = cur.map(g => ({ a: g.a.roster_id, b: g.b.roster_id, label: `MATCHUP OF THE WEEK · WEEK ${week}` }));
+    cand = cand.filter(c => SS[c.a] && SS[c.b] && SS[c.a].n && SS[c.b].n);
+    if (cand.length) {
+      cand.forEach(c => { c.d = Math.abs(SS[c.a].ppg - SS[c.b].ppg); c.t = SS[c.a].ppg + SS[c.b].ppg; });
+      cand.sort((x, y) => (x.d - y.d) || (y.t - x.t));
+      const c = cand[0], a = c.a, b = c.b, pa = phi((SS[a].ppg - SS[b].ppg) / (19 * Math.SQRT2)), h = h2hSum(res, a, b);
+      const A = A_(a), B = A_(b), fav = pa >= .5 ? a : b;
+      const stat = id => `${recOf(id)} · ${f1(SS[id].ppg)} per game`;
+      const body = `<p>${A} meets ${B}, the closest and most evenly matched game on the board. It is ${Math.round(Math.max(pa, 1 - pa) * 100)}% for ${nm(fav)}, which is a coin flip with a thumb on the scale.</p>`;
+      const story = `<p>${A} (${stat(a)}) and ${B} (${stat(b)}) are separated by just ${f1(Math.abs(SS[a].ppg - SS[b].ppg))} points a game, which makes this the closest matchup on the board.</p>` +
+        `<p>${h.n ? `The series stands at ${h.aw}-${h.bw}${h.t ? '-' + h.t : ''} in favor of ${h.aw >= h.bw ? A : B}.` : 'They have not met before, so there is no history to lean on.'} Over the last three weeks ${A} has averaged ${f1(SS[a].l3)} and ${B} has averaged ${f1(SS[b].l3)}. My numbers give ${nm(fav)} a ${Math.round(Math.max(pa, 1 - pa) * 100)}% shot, and I would not bet the rent on it.</p>`;
+      { const big = (rowOf(a) && rowOf(a).rank <= 4 ? 1 : 0) + (rowOf(b) && rowOf(b).rank <= 4 ? 1 : 0); SC['poster-showdown'] = phase === 'playoffs' ? (/CHAMPIONSHIP/.test(c.label) ? 95 : /SEMI/.test(c.label) ? 88 : 80) : 45 + big * 15; }
+      add('Showdown', 'league', `${A} vs ${B}: the epic showdown`, body, 99, [a, b], story, 'poster-showdown');
+      const p_ = P[P.length - 1]; p_.img = posterShowdown(a, b, { pa, label: c.label, sa: stat(a), sb: stat(b), foot: h.n ? `Series ${h.aw}-${h.bw}${h.t ? '-' + h.t : ''}` : 'First meeting' }); p_.poster = true; p_.lore = 'done'; p_.hook = `Epic showdown: ${A} vs ${B}`;
+    }
+    // biggest win of the latest finished week
+    let lastW = 0; Object.values(res.scores).forEach(l => l.forEach(g => { if (g.week > lastW) lastW = g.week; }));
+    if (lastW) {
+      const gs = []; Object.entries(res.scores).forEach(([id, l]) => l.forEach(g => { if (g.week === lastW && g.pts > g.oppPts) gs.push({ w: +id, l: g.opp, pw: g.pts, pl: g.oppPts, m: g.pts - g.oppPts }); }));
+      if (gs.length) {
+        gs.sort((x, y) => y.m - x.m); const g = gs[0], top = gs.slice().sort((x, y) => y.pw - x.pw)[0];
+        const W = A_(g.w), L = A_(g.l);
+        const body = `<p>${W} beat ${L} ${pts2(g.pw)} to ${pts2(g.pl)} in Week ${lastW}, a ${f1(g.m)}-point margin and the biggest win of the week.</p>`;
+        const story = `<p>Nobody won more convincingly in Week ${lastW} than ${W}. The score was ${pts2(g.pw)} to ${pts2(g.pl)} over ${L}, a margin of ${f1(g.m)} points.</p>` +
+          `<p>${top.w === g.w ? `${W} also posted the highest score of the week.` : `The highest score of the week belonged to ${A_(top.w)}, who put up ${pts2(top.pw)}.`} For ${W}, the result leaves the record at ${recOf(g.w)}, ${ord(rowOf(g.w).rank)} in the standings.</p>`;
+        SC['poster-bigwin'] = g.m >= 45 ? 75 : g.m >= 30 ? 55 : 30;
+        add('Big Win', 'league', `${W} had the biggest win of Week ${lastW}`, body, 98, [g.w, g.l], story, 'poster-bigwin');
+        const p_ = P[P.length - 1]; p_.img = posterWin(g.w, g.l, { kick: 'BIGGEST WIN OF THE WEEK', label: `WEEK ${lastW}`, score: `${f1(g.pw)} – ${f1(g.pl)}`, line: `a ${f1(g.m)}-point margin`, foot: `${W} beat ${L}` }); p_.poster = true; p_.lore = 'done'; p_.hook = `${W} wins big: ${f1(g.m)} points in Week ${lastW}`;
+      }
+    }
+    // more posters (rotated on the Live tab, see renderLive)
+    const addPoster = (key, tag, hook, head, body, story, img, m) => { add(tag, 'league', head, body, 95, m, story, key); const q = P[P.length - 1]; q.img = img; q.poster = true; q.lore = 'done'; q.hook = hook; return q; };
+    if (lastW) {
+      const wk = []; Object.entries(res.scores).forEach(([id, l]) => l.forEach(g => { if (g.week === lastW) wk.push({ id: +id, pts: g.pts, opp: g.opp, op: g.oppPts }); }));
+      const all = []; Object.entries(res.scores).forEach(([id, l]) => l.forEach(g => { if (g.week <= res.regEnd) all.push({ id: +id, pts: g.pts, opp: g.opp, op: g.oppPts, week: g.week }); }));
+      // top score of the week
+      if (wk.length >= 4) {
+        const top = wk.slice().sort((x, y) => y.pts - x.pts)[0], avg = wk.reduce((a, g) => a + g.pts, 0) / wk.length, N = A_(top.id);
+        const prevHi = Math.max(0, ...all.filter(g => g.week < lastW).map(g => g.pts)), isHi = lastW <= res.regEnd && lastW > 1 && top.pts > prevHi;
+        const above = top.pts - avg, body = `<p>${N} posted ${f1(top.pts)} in Week ${lastW}, the top score of the week and ${f1(above)} points above the league average${isHi ? ', a new season high' : ''}.</p>`;
+        const story = `<p>Nobody scored more than ${N} in Week ${lastW}. The ${f1(top.pts)} points were ${f1(above)} above the league average for the week (${f1(avg)}).${isHi ? ` It is also the highest score anyone has posted all season.` : ''}</p><p>${N} faced ${A_(top.opp)}, who scored ${f1(top.op)}${top.pts > top.op ? ', so the big number also came with a win.' : ', which means the biggest score of the week still ended in a loss.'}</p>`;
+        SC['poster-topscore'] = isHi ? 85 : above >= 40 ? 55 : 35;
+        addPoster('poster-topscore', 'Top Score', `${N} has the top score of Week ${lastW}: ${f1(top.pts)}`, `${N} led all scorers in Week ${lastW}`, body, story,
+          posterSolo(top.id, { kick: 'TOP SCORE OF THE WEEK', label: `WEEK ${lastW}`, big: f1(top.pts), line: `${f1(above)} above the league average`, foot: isHi ? 'A new season high' : `vs ${A_(top.opp)} (${f1(top.op)})`, crown: true }), [top.id, top.opp]);
+      }
+      // rank movers (regular season only)
+      const RH = (rankHistory() || []).filter(h => !h.prov);
+      if (RH.length >= 2 && lastW <= res.regEnd) {
+        const cur = RH[RH.length - 1], prv = RH[RH.length - 2], ids = Object.keys(cur.rank).map(Number);
+        const mv = ids.map(id => ({ id, d: prv.rank[id] - cur.rank[id], from: prv.rank[id], to: cur.rank[id] }));
+        const up = mv.slice().sort((x, y) => y.d - x.d)[0], dn = mv.slice().sort((x, y) => x.d - y.d)[0];
+        if (up && up.d >= 2) { const N = A_(up.id); SC['poster-rankup'] = up.d >= 4 ? 60 : 35;
+          addPoster('poster-rankup', 'Stat Desk', `${N} climbs the standings: ${ord(up.from)} to ${ord(up.to)}`, `${N} had the biggest rise in the standings after Week ${lastW}`,
+            `<p>${N} moved up ${up.d} spots after Week ${lastW}, from ${ord(up.from)} to ${ord(up.to)}.</p>`, `<p>${N} had the biggest climb in the standings after Week ${lastW}, rising ${up.d} spots from ${ord(up.from)} to ${ord(up.to)}. The record now reads ${recOf(up.id)}.</p>`,
+            posterSolo(up.id, { cls: 'up', kick: 'BIGGEST RISE IN THE RANKINGS', label: `AFTER WEEK ${lastW}`, big: `▲ ${up.d}`, line: `from ${ord(up.from)} to ${ord(up.to)}`, foot: recOf(up.id) }), [up.id]); }
+        if (dn && dn.d <= -2) { const N = A_(dn.id); SC['poster-rankdown'] = dn.d <= -4 ? 60 : 35;
+          addPoster('poster-rankdown', 'Stat Desk', `${N} tumbles in the standings: ${ord(dn.from)} to ${ord(dn.to)}`, `${N} had the biggest drop in the standings after Week ${lastW}`,
+            `<p>${N} slid ${-dn.d} spots after Week ${lastW}, from ${ord(dn.from)} to ${ord(dn.to)}.</p>`, `<p>${N} had the biggest fall in the standings after Week ${lastW}, dropping ${-dn.d} spots from ${ord(dn.from)} to ${ord(dn.to)}. The record now reads ${recOf(dn.id)}.</p>`,
+            posterSolo(dn.id, { cls: 'down', kick: 'BIGGEST DROP IN THE RANKINGS', label: `AFTER WEEK ${lastW}`, big: `▼ ${-dn.d}`, line: `from ${ord(dn.from)} to ${ord(dn.to)}`, foot: recOf(dn.id) }), [dn.id]); }
+      }
+      // record book
+      if (all.length >= 10) {
+        const byId = {}; all.forEach(g => (byId[g.id] = byId[g.id] || []).push(g)); const RB = [];
+        const hi = all.slice().sort((x, y) => y.pts - x.pts)[0], lo = all.slice().sort((x, y) => x.pts - y.pts)[0];
+        RB.push({ k: 'Highest score', id: hi.id, v: f1(hi.pts), wk: hi.week, sub: `vs ${A_(hi.opp)}` }); RB.push({ k: 'Lowest score', id: lo.id, v: f1(lo.pts), wk: lo.week, sub: `vs ${A_(lo.opp)}` });
+        const wins = all.filter(g => g.pts > g.op).map(g => Object.assign({ m: g.pts - g.op }, g)), bl = wins.slice().sort((x, y) => y.m - x.m)[0], cl = wins.slice().sort((x, y) => x.m - y.m)[0];
+        if (bl) RB.push({ k: 'Biggest blowout', id: bl.id, v: pts2(bl.m), wk: bl.week, sub: `over ${A_(bl.opp)}` }); if (cl) RB.push({ k: 'Closest win', id: cl.id, v: pts2(cl.m), wk: cl.week, sub: `over ${A_(cl.opp)}` });
+        let bw = null, bL = null;
+        Object.entries(byId).forEach(([id, l]) => { l.sort((x, y) => x.week - y.week); let w = 0, L = 0; l.forEach(g => { if (g.pts > g.op) { w++; L = 0; } else if (g.pts < g.op) { L++; w = 0; } else { w = 0; L = 0; } if (!bw || w > bw.n) bw = w ? { id: +id, n: w, wk: g.week } : bw; if (!bL || L > bL.n) bL = L ? { id: +id, n: L, wk: g.week } : bL; }); });
+        if (bw && bw.n >= 3) RB.push({ k: 'Longest win streak', id: bw.id, v: bw.n + ' wins', wk: bw.wk, sub: 'in a row' }); if (bL && bL.n >= 3) RB.push({ k: 'Longest losing streak', id: bL.id, v: bL.n + ' losses', wk: bL.wk, sub: 'in a row' });
+        const broken = lastW > 2 && lastW <= res.regEnd ? RB.filter(r => r.wk === lastW) : [], cusp = [];
+        if (lastW >= 3 && lastW < res.regEnd) {
+          // active streaks and live scores that threaten a record this week
+          Object.entries(byId).forEach(([id, l]) => { let w = 0, L = 0; l.forEach(g => { if (g.week > lastW) return; if (g.pts > g.op) { w++; L = 0; } else if (g.pts < g.op) { L++; w = 0; } else { w = 0; L = 0; } });
+            if (bw && w >= 3 && w >= bw.n - 1 && w >= 3) cusp.push({ k: 'Win streak record', id: +id, v: `${w} of ${bw.n}`, sub: `${A_(+id)} has won ${w} in a row`, say: w >= bw.n ? `a win this week would break the league record of ${bw.n}` : `a win this week ties the league record of ${bw.n}` });
+            if (bL && L >= 3 && L >= bL.n - 1) cusp.push({ k: 'Losing streak record', id: +id, v: `${L} of ${bL.n}`, sub: `${A_(+id)} has lost ${L} in a row`, say: L >= bL.n ? `another loss would break the league record of ${bL.n}` : `another loss would tie the league record of ${bL.n}` }); });
+          cur.forEach(g => [g.a, g.b].forEach(x => { const pts = x.points || 0; if (g.played && pts > hi.pts) cusp.push({ k: 'Highest score', id: x.roster_id, v: f1(pts), sub: `${A_(x.roster_id)} is past ${f1(hi.pts)} right now`, say: `${f1(pts)} so far this week is already above the league record of ${f1(hi.pts)}` }); }));
+        }
+        const rows = broken.concat(cusp.map(c => ({ k: c.k, id: c.id, v: c.v, wk: 'now', sub: c.sub })), RB.filter(r => !broken.includes(r))).slice(0, 4);
+        SC['poster-records'] = broken.length ? 100 : cusp.length ? 90 : 25;
+        const rtxt = r => r.wk === 'now' ? `${r.k} watch: ${r.sub}` : `${r.k}: ${A_(r.id)}, ${r.v} (Week ${r.wk}, ${r.sub})`;
+        const hook = broken.length ? `A league record falls: ${broken[0].k.toLowerCase()} by ${A_(broken[0].id)}` : cusp.length ? `Record watch: ${A_(cusp[0].id)} is on the cusp of the ${cusp[0].k.toLowerCase().replace(' record', '')} record` : 'The record book: where the league stands';
+        addPoster('poster-records', 'Record Book', hook, broken.length ? `${A_(broken[0].id)} just set a league record` : cusp.length ? `${A_(cusp[0].id)} is closing in on a league record` : 'The league record book, so far', `<p>${rows.map(rtxt).join(' ')}</p>`,
+          `<p>${broken.length ? `Week ${lastW} added to the record book. ` : ''}${cusp.map(c => esc(c.sub) + ': ' + esc(c.say) + '. ').join('')}Since this is the first season of the league, every one of these marks is a league record to date, and any of them can fall.</p><ul>${RB.map(r => `<li>${esc(rtxt(r))}</li>`).join('')}</ul>`,
+          posterList({ kick: broken.length ? 'RECORD BROKEN' : cusp.length ? 'RECORD WATCH' : 'THE RECORD BOOK', label: broken.length ? `SET IN WEEK ${lastW}` : cusp.length ? 'ON THE CUSP THIS WEEK' : 'LEAGUE RECORDS SO FAR', rows: rows.map(r => ({ id: r.id, left: r.k, sub: r.wk === 'now' ? r.sub : `${A_(r.id)} · Week ${r.wk}`, right: r.v })), foot: 'Every record is up for grabs in our first season' }), rows.map(r => r.id));
+      }
+    }
+    // Toilet Bowl watch
+    const po = punOdds();
+    if (po && po.length) {
+      const sorted = po.slice().sort((x, y) => y.p - x.p).filter(x => x.p > 0.005).slice(0, 3);
+      const nowT = nowMs(), prevS = SNAPS.slice().reverse().find(x => x && x.pun && nowT - x.ts > 6 * 36e5), rows = sorted.map(x => {
+        const nmx = res.name(x.id), pr = prevS && prevS.pun[nmx] != null ? prevS.pun[nmx] : null, d = pr == null ? null : Math.round((x.p - pr) * 100);
+        return { id: x.id, left: A_(x.id), sub: recOf(x.id) + (SS[x.id] && SS[x.id].n ? ` · ${f1(SS[x.id].ppg)} per game` : ''), right: Math.round(x.p * 100) + '%', small: d == null ? '' : d === 0 ? 'no change' : (d > 0 ? '▲ ' : '▼ ') + Math.abs(d) + ' pts', cls: d > 0 ? 'up' : d < 0 ? 'dn' : '' };
+      });
+      SC['poster-toilet'] = phase === 'playoffs' ? 78 : liveWeek >= res.regEnd - 2 ? 58 : 30;
+      if (rows.length) addPoster('poster-toilet', 'Toilet Bowl', `Toilet Bowl watch: ${rows[0].left} is the one to beat`, `Toilet Bowl watch: who is headed for ${PUNISHMENT_TEXT.toLowerCase()}`,
+        `<p>${rows.map(r => `${r.left} ${r.right}`).join(', ')}.</p>`, `<p>These are the chances of taking the punishment (${esc(PUNISHMENT_TEXT)}), based on each team's scoring this season. ${prevS ? 'The arrows compare with the last snapshot.' : 'Change tracking begins after the next weekly update.'}</p><ul>${rows.map(r => `<li>${r.left}: ${r.right} (${esc(r.sub)})</li>`).join('')}</ul>`,
+        posterList({ kick: 'TOILET BOWL WATCH', label: prevS ? 'CHANCE OF THE PUNISHMENT, AND THE CHANGE' : 'CHANCE OF THE PUNISHMENT', rows, foot: PUNISHMENT_TEXT + (prevS ? '' : ' · change tracking starts next update') }), rows.map(r => r.id));
+    }
+  } catch (e) { console.warn('posters skipped', e); }
 
   (EXTRA_STORIES || []).forEach((e, i) => { try {
     if (!e || !e.head || !e.body) return;
@@ -2100,6 +2305,7 @@ function buildPosts() {
 
   /* ---- Trade desk ---- */
   const recentTr = (TRADES || []).filter(t => now - (t.created || 0) < 8 * 864e5 && (t.roster_ids || []).length >= 2 && (t.roster_ids || []).every(r => teams[r])).slice(0, 3);
+  const tradeC = [];
   recentTr.forEach((tx, ti) => {
     const nmP = pid => (TNAMES[pid] || { n: 'Player ' + pid, p: '', t: '' }), tag = pid => { const q = nmP(pid); return `${esc(q.n)}${q.p || q.t ? ` (${esc([q.p, q.t].filter(Boolean).join(', '))})` : ''}`; };
     const sides = tx.roster_ids.map(rid => ({ rid, name: nm(rid), got: [], gave: [], pIn: [], pOut: [] }));
@@ -2113,6 +2319,7 @@ function buildPosts() {
     const names = sides.length === 2 ? `${sides[0].name} and ${sides[1].name}` : sides.map(x => x.name).join(', ');
     const moves = sides.map(sd => `${sd.name} sends ${list(sd.gave, sd.pOut)} and gets ${list(sd.got, sd.pIn)}.`).join(' ');
     const order = sides.slice().sort((x, y) => y.net - x.net), topS = order[0], botS = order[order.length - 1], diff = topS.net - botS.net;
+    if (sides.length === 2 && diff >= 2) tradeC.push({ tx, topS, botS, diff, moves, names });
     const verdict = diff < 2 ? `On paper this is a fair deal: the scoring each side gets back is within ${diff.toFixed(1)} points a game of what it gave up.` : `On paper ${topS.name} wins this one. The players ${topS.name} receives have averaged ${topS.inV.toFixed(1)} points a game against ${topS.outV.toFixed(1)} for the players sent away (${topS.net >= 0 ? '+' : ''}${topS.net.toFixed(1)}), while ${botS.name} nets ${botS.net >= 0 ? '+' : ''}${botS.net.toFixed(1)} a game.`;
     const adj = {}; sides.forEach(sd => { adj[sd.rid] = Math.max(-9, Math.min(9, sd.net * 0.6)); });
     let odds = '';
@@ -2140,11 +2347,28 @@ function buildPosts() {
     P[P.length - 1].hook = bestK ? `Keeper Alert: ${bestK.sd.name} Lands ${bestK.x.nameOnly} at a Bargain Price` : diff >= 2 ? `Did ${topS.name} Just Fleece ${botS.name}? Inside the Deal at the Prancing Pony` : `Fair Trade or Fool's Gold? ${names} Shake Hands at the Prancing Pony`;
   });
 
+  if (tradeC.length) { try {
+    const c = tradeC.slice().sort((x, y) => y.diff - x.diff)[0];
+    add('Trade Desk', 'league', `${c.topS.name} wins the trade with ${c.botS.name} on paper`, `<p>${c.moves}</p><p>On paper ${c.topS.name} gains ${c.diff.toFixed(1)} points a game of scoring over ${c.botS.name}.</p>`, 94, null,
+      `<p>${c.moves}</p><p>Counting this season's scoring only, the players ${c.topS.name} receives out-produce the players sent away by ${c.diff.toFixed(1)} points a game more than the same swap does for ${c.botS.name}. That is the biggest lean of any recent deal.</p>`, 'poster-trade');
+    SC['poster-trade'] = c.diff >= 5 ? 65 : 40;
+    const q = P[P.length - 1]; q.poster = true; q.lore = 'done'; q.ts = c.tx.created || undefined; q.hook = `Lopsided trade alert: ${c.topS.name} fleeces ${c.botS.name}?`;
+    q.img = posterWin(c.topS.rid, c.botS.rid, { kick: 'LOPSIDED TRADE ALERT', label: 'ON PAPER, BY SCORING SO FAR', score: '+' + c.diff.toFixed(1), line: 'points per game', foot: `${c.topS.name} and ${c.botS.name} made a deal` });
+  } catch (e) { console.warn('trade poster skipped', e); } }
+
+  { // only the most important posters get the graphic (max 3, score 50+); the rest stay as ordinary posts with manager faces
+    const dk = new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), ps = P.filter(p => p.poster);
+    const win = ps.filter(p => (SC[p.key] || 0) >= 50).sort((a, b) => (SC[b.key] - SC[a.key]) || (hsh(dk + a.key) - hsh(dk + b.key))).slice(0, 3);
+    ps.forEach(p => { if (win.includes(p)) { p.pin = true; p.pri = 100 + (SC[p.key] || 0) / 10; } else { p.img = null; p.pin = false; p.poster = false; } });
+  }
+
   /* ---- Pictures for variety ---- */
   const duelPic = (a, b) => `<div class="pics duel"><div>${avatar(teams[a] || {})}<small>${esc((teams[a] || {}).name || '')}</small></div><span class="vsx">vs</span><div>${avatar(teams[b] || {})}<small>${esc((teams[b] || {}).name || '')}</small></div></div>`;
+  const facesPic = ids => `<div class="pics">${ids.map(id => `<div>${avatar(teams[id] || {})}<small>${esc((teams[id] || {}).name || '')}</small></div>`).join('')}</div>`;
   const imgFor = p => {
     const k = p.key || '', t = p.tag, h = String(p.head);
     if (p.img) return p.img;
+    if (p.m && p.m.length >= 1 && p.m.length <= 4 && p.m.every(id => teams[id])) return p.m.length === 2 && !/^po-byes/.test(k) ? duelPic(p.m[0], p.m[1]) : facesPic(p.m);
     if (/^po-w-/.test(k) && p.m && p.m.length === 2) return duelPic(p.m[0], p.m[1]);
     if (/^po-l-/.test(k)) return LOTR_SCENES.eye;
     if (k === 'po-byes') return LOTR_SCENES.mountains;
@@ -2230,7 +2454,7 @@ function buildPosts() {
     P.forEach(p => {
       if (p.tag === 'Primetime') { p.ts = now; return; }
       let ts = p.ts;
-      if (!ts && /^po-/.test(p.key)) { ts = base + (360 + hsh(p.key + 'm') % Math.max(30, etMin - 365)) * 60000; if (ts > now - 5 * 60000) ts -= 864e5; }
+      if (!ts && /^(po|poster)-/.test(p.key)) { ts = base + (360 + hsh(p.key + 'm') % Math.max(30, etMin - 365)) * 60000; if (ts > now - 5 * 60000) ts -= 864e5; }
       if (!ts) { ts = base - (hsh(p.key + 'd') % 3) * 864e5 + (360 + hsh(p.key + 'm') % 960) * 60000; if (ts > now - 5 * 60000) ts -= 864e5; }
       while (used.has(Math.floor(ts / 60000))) ts -= 7 * 60000;
       used.add(Math.floor(ts / 60000)); p.ts = ts;
@@ -2454,13 +2678,18 @@ function tradePics(sides) {
   return cells.length ? `<div class="pics">${cells.slice(0, 6).join('')}</div>` : '';
 }
 function renderLive() {
-  const P = buildPosts().sort((a, b) => (b.ts || 0) - (a.ts || 0) || b.pri - a.pri), now = nowMs();
+  const rk = p => p.tag === 'Primetime' ? 2 : p.pin ? 1 : 0;
+  const all = buildPosts().sort((a, b) => rk(b) - rk(a) || (b.ts || 0) - (a.ts || 0) || b.pri - a.pri), now = nowMs();
+  // keep the live Primetime card, then only the 10 newest posts (pinned graphics first)
+  const dayKey = new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+  const pinned = all.filter(p => rk(p) === 1).sort((a, b) => b.pri - a.pri), rest = all.filter(p => rk(p) === 0).slice(0, Math.max(0, 10 - pinned.length));
+  const P = all.filter(p => rk(p) === 2).concat(pinned, rest);
   $('liveDate').textContent = `Week ${liveWeek}, ` + new Date(now).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
   const live = (NFL || []).some(e => e.state === 'in');
   $('liveBadge').innerHTML = live ? '<span class="livebadge on"><i></i>Live now</span>' : `<span class="livebadge off"><i></i>Updated ${new Date(now).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>`;
   const cls = p => p.kind === 'nfl' ? ' nfl' : p.kind === 'cd' ? ' cd' : '';
   $('liveLead').innerHTML = '';
-  $('livePosts').innerHTML = P.map((p, i) => p.kind === 'nfl' || p.kind === 'cd' ? `<article class="post nflpost${p.tag === 'Primetime' ? ' prime' : ''}"><span class="ptag nfl">${esc(p.tag)}</span><h3 class="nfhead">${p.head}</h3>${p.ts && p.tag !== 'Primetime' ? `<div class="pdt">${esc(fmtPostTime(p.ts))}</div>` : ''}${p.body}</article>` : `<article class="post hl${i === 0 ? ' top' : ''} click" data-s="${esc(p.key)}" tabindex="0" role="button">${p.img ? `<div class="himg">${p.img}</div>` : ''}<span class="ptag${cls(p)}">${esc(p.tag)}</span><h3 class="hook">${p.hook || p.head}</h3>${p.hook && p.hook !== p.head ? `<p class="deck">${p.head}</p>` : ''}${p.ts ? `<div class="pdt">${esc(fmtPostTime(p.ts))}</div>` : ''}<p class="more">Read the story ›</p></article>`).join('');
+  $('livePosts').innerHTML = P.map((p, i) => p.kind === 'nfl' || p.kind === 'cd' ? `<article class="post nflpost${p.tag === 'Primetime' ? ' prime' : ''}"><span class="ptag nfl">${esc(p.tag)}</span><h3 class="nfhead">${p.head}</h3>${p.ts && p.tag !== 'Primetime' ? `<div class="pdt">${esc(fmtPostTime(p.ts))}</div>` : ''}${p.body}</article>` : `<article class="post hl${i === 0 ? ' top' : ''} click" data-s="${esc(p.key)}" tabindex="0" role="button"><span class="ptag${cls(p)}">${esc(p.tag)}</span><h3 class="hook">${p.hook || p.head}</h3>${p.hook && p.hook !== p.head ? `<p class="deck">${p.head}</p>` : ''}${p.img ? `<div class="himg">${p.img}</div>` : ''}${p.ts ? `<div class="pdt">${esc(fmtPostTime(p.ts))}</div>` : ''}<p class="more">Read the story ›</p></article>`).join('');
   $('liveFeed').hidden = !!liveDetail; $('liveDetail').hidden = !liveDetail;
   if (liveDetail) { if (liveDetail.s) renderStory(); else renderDetail(); }
   $('liveFoot').textContent = (NFL_ERR ? 'NFL game updates are unavailable right now, so only league news is shown. ' : '') + 'This page refreshes on its own every minute, and a new week starts a fresh edition.';
@@ -2669,7 +2898,7 @@ function renderStory() {
   const box = $('liveDetail'), back = '<button class="back" id="liveBack">← Back to the Gazette</button>';
   const p = buildPosts().find(x => x.key === liveDetail.s);
   if (!p) { box.innerHTML = back + '<p class="sub">This story has moved off the front page. A new edition starts each week.</p>'; return; }
-  box.innerHTML = back + `${p.img ? `<div class="himg">${p.img}</div>` : ''}<span class="ptag">${esc(p.tag)}</span><h3 class="arth">${p.hook || p.head}</h3>${p.hook && p.hook !== p.head ? `<p class="deck">${p.head}</p>` : ''}<p class="byline">By The Fellowship Statistician · Week ${liveWeek}${p.ts ? ' · ' + esc(fmtPostTime(p.ts)) : ''}</p><div class="art">${p.story}</div>`;
+  box.innerHTML = back + `<span class="ptag">${esc(p.tag)}</span><h3 class="arth">${p.hook || p.head}</h3>${p.hook && p.hook !== p.head ? `<p class="deck">${p.head}</p>` : ''}${p.img ? `<div class="himg">${p.img}</div>` : ''}<p class="byline">By The Fellowship Statistician · Week ${liveWeek}${p.ts ? ' · ' + esc(fmtPostTime(p.ts)) : ''}</p><div class="art">${p.story}</div>`;
 }
 function openStory(key) {
   liveDetail = { s: key };
@@ -3386,7 +3615,7 @@ async function init() {
     renderSchedule();
     initPicks();
     renderLive(); renderTicker(); renderPicks(); renderRace();
-    loadExtraStories().then(() => renderLive());
+    loadExtraStories().then(() => renderLive()); loadSnaps().then(() => renderLive());
     loadTrades().then(() => renderLive()).catch(e => console.warn(e));
     Promise.all([loadPlayers(), loadStats()]).then(() => { renderLive(); }).catch(e => console.warn(e));
     loadPicks().then(renderPicks);
