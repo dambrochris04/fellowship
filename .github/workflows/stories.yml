@@ -20,9 +20,12 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           MANAGER_NOTES: ${{ secrets.MANAGER_NOTES }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       - name: Publish
         run: |
           git config user.name "fellowship-bot"
           git config user.email "bot@users.noreply.github.com"
           git add stories.json snapshots.json
+          [ -f posters.json ] && git add posters.json || true
+          [ -d posters ] && git add posters || true
           git diff --cached --quiet || (git commit -m "New weekly stories" && git push)
