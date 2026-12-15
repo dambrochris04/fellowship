@@ -1146,7 +1146,7 @@ function renderOdds() {
   $('oddsSub').textContent = !order.length ? 'The standings are unavailable right now, so only the odds are shown.'
     : locked ? 'Locked. These are the final regular-season standings, last place first.'
     : `Live. Last place holds the best odds, and the order updates as the season goes on. It locks when the regular season ends after Week ${regEnd}. Ties in wins are broken by points scored, and the lower scorer gets the better odds.`;
-  $('oddsSub').textContent = 'Last place holds the best odds, and the order is drawn on April 12th using exactly these percentages, with traded picks then moving to their new owners in a snake draft.';
+  $('oddsSub').textContent = 'Last place holds the best odds. The draft order will be revealed on April 12th at 8:00 pm ET, drawn using exactly these percentages, and traded picks then move to their new owners in a snake draft.';
   $('odds').innerHTML = ODDS.map((o, i) => {
     const r = order[i];
     const who = r ? `${avatar(r.team)}<span>${esc(r.team.name)} <small>${r.w}-${r.l}${r.t ? '-' + r.t : ''}</small></span>` : '';
