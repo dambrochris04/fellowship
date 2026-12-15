@@ -12,7 +12,7 @@ on:
       draft:
         description: 'Draft reveal (leave on none for the normal weekly run)'
         type: choice
-        options: [none, draw, posts, art]
+        options: [none, draw, posts, art, chars]
         default: none
       redraw:
         description: 'Draw again even if this year was already drawn (only with draft = draw)'
@@ -62,6 +62,7 @@ jobs:
           git config user.email "bot@users.noreply.github.com"
           git add stories.json snapshots.json
           [ -f banner.jpg ] && git add banner.jpg || true
+          [ -d chars ] && git add chars || true
           [ -f backdrop.jpg ] && git add backdrop.jpg || true
           [ -f draft-order.json ] && git add draft-order.json || true
           [ -f draftposts.json ] && git add draftposts.json || true
