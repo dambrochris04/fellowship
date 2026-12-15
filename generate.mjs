@@ -7,15 +7,16 @@ import path from 'node:path';
 
 const MODEL = process.env.CLAUDE_MODEL || 'claude-sonnet-5-5';
 const API_URL = process.env.API_URL || 'https://api.anthropic.com/v1/messages';
-const KEEP = 40; // newest stories kept in stories.json
+const KEEP = 70; // newest stories kept in stories.json
 
+let WRITE = []; // graphic posts that need a longer write-up
 let COMICS = []; // this week's picture ideas from the page
 let SNAP = null; // today's Toilet Bowl odds, saved to snapshots.json so the page can show the change
 // 1. Get the brief from the live site (same text as the "Copy story brief" button)
 async function getBrief() {
   if (process.env.BRIEF_FILE) return fs.readFileSync(process.env.BRIEF_FILE, 'utf8');
   const html = fs.readFileSync('index.html');
-  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|posters)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
+  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|posters|writeups)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
   await new Promise(ok => srv.listen(0, ok));
   const browser = await chromium.launch();
   try {
@@ -23,6 +24,7 @@ async function getBrief() {
     await page.goto(`http://localhost:${srv.address().port}/`);
     await page.waitForFunction(() => typeof storyBrief === 'function' && typeof SEASON_RESULTS !== 'undefined' && SEASON_RESULTS[SEASON] && liveWeek > 0, null, { timeout: 120000 });
     await page.waitForTimeout(3000);
+    try { WRITE = await page.evaluate(() => (typeof writeupBriefs === 'function' ? writeupBriefs() : [])); } catch {}
     try { COMICS = await page.evaluate(() => (typeof comicBriefs === 'function' ? comicBriefs() : [])); } catch {}
     try { SNAP = await page.evaluate(() => (typeof snapshotData === 'function' ? snapshotData() : null)); } catch {}
     return await page.evaluate(() => storyBrief());
@@ -34,7 +36,7 @@ const SYSTEM = `You write the weekly stories for a fantasy football league calle
 
 Rules:
 - Return ONLY a JSON array, no commentary, no code fences.
-- Each item: {"key":"short-unique-slug","tag":"Playoffs|Toilet Bowl|Matchup|Stat Desk","head":"headline","managers":["Name","Name"],"body":"paragraph one\\n\\nparagraph two"}. Optional "replaces" for Stat Desk items, one of: tale-jump, tale-still, tale-unlucky, tale-sheltered.
+- Each item: {"key":"short-unique-slug","tag":"Playoffs|Toilet Bowl|Matchup|Stat Desk","head":"headline","managers":["Name","Name"],"body":"paragraph one\\n\\nparagraph two"}. Also include "gist": ONE sentence (max 35 words) summarizing the story, including any prediction it made, so future stories can refer back to it. Optional "replaces" for Stat Desk items, one of: tale-jump, tale-still, tale-unlucky, tale-sheltered.
 - Write one story for EVERY matchup listed under THIS WEEK'S MATCHUPS (tag "Playoffs" or "Toilet Bowl" in the playoffs, otherwise "Matchup"). If there are first-round byes, one story about the bye teams (tag "Playoffs"). Then 3 or 4 "Stat Desk" stories from the data: the biggest climber in the rank-by-week table; the team that has moved the least; a team whose record is worse than its points suggest (lots of points for AND against); a team whose record is better than its points suggest (very few points against). Use whichever of those the data truly supports.
 - 3 to 5 conversational paragraphs each, roughly 200-330 words. No section labels, no bullet lists, no bold. Tell a story: how each team got here (start of season, streaks, rank movement, close games, scoring trends), the head-to-head history, a pick with a hedge.
 - Use ONLY numbers and facts in the brief. Never invent scores, records, or events. Double-check every number you write.
@@ -46,8 +48,16 @@ Rules:
 
 async function ask(brief, extra = '') {
   const sample = fs.existsSync('style-sample.json') ? fs.readFileSync('style-sample.json', 'utf8') : '[]';
-  let prev = '[]'; try { prev = JSON.stringify(JSON.parse(fs.readFileSync('stories.json', 'utf8')).slice(0, 12).map(s => ({ head: s.head, body: s.body }))); } catch {}
-  const user = `${brief}\n\n---\nSTYLE EXAMPLES (match this voice and quality, but do not copy their jokes or sentences):\n${sample}\n\nRECENT STORIES ALREADY PUBLISHED (do not repeat their jokes, phrasing, or headlines):\n${prev}\n${extra}`;
+  // Memory: every earlier story is remembered. Last week's stories come back in full, older ones as a one-line gist, so predictions can be revisited.
+  let prev = '(none yet)';
+  try {
+    const all = JSON.parse(fs.readFileSync('stories.json', 'utf8')), cw = Number((brief.match(/Current week: (\d+)/) || [])[1]) || 0;
+    const wkOf = s => Number((String(s.key || '').match(/^wk(\d+)-/) || [])[1]) || 0;
+    const recent = all.filter(s => wkOf(s) && wkOf(s) >= cw - 1), older = all.filter(s => !recent.includes(s));
+    prev = `LAST WEEK'S STORIES IN FULL:\n` + recent.map(s => `[week ${wkOf(s) || '?'}] ${s.head}\n${s.body}`).join('\n---\n') +
+      `\n\nEARLIER STORIES (headline and gist, including predictions that were made):\n` + older.map(s => `[week ${wkOf(s) || '?'}] ${s.head}: ${s.gist || String(s.body).replace(/\s+/g, ' ').slice(0, 260)}`).join('\n');
+  } catch {}
+  const user = `${brief}\n\n---\nSTYLE EXAMPLES (match this voice and quality, but do not copy their jokes or sentences):\n${sample}\n\nSTORY MEMORY (everything published before. Do not repeat their jokes, phrasing or headlines. When an earlier story made a prediction or claim, check it against the results in the brief and refer back to it naturally, for example 'last week I said X', but only when it is true to the facts. Never invent something that is not in this memory or the brief):\n${prev}\n${extra}`;
   const call = (extra, max) => fetch(API_URL, { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY || '', 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: MODEL, max_tokens: max, system: SYSTEM, messages: [{ role: 'user', content: user }], ...extra }) });
   // First try with thinking switched off so the whole budget goes to the stories; if the API refuses that, give it a big budget instead.
   let r = await call({ thinking: { type: 'disabled' } }, 20000);
@@ -133,6 +143,54 @@ export async function makeImage(prompt, photo) {
   }
   return await tryModels(false, prompt);
 }
+// ---- Longer write-ups for the graphic posts (Claude): 100-200 words each, 150-300 for the weekly picture ----
+async function claudeText(system, user) {
+  const call = (extra, max) => fetch(API_URL, { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY || '', 'anthropic-version': '2023-06-01' }, body: JSON.stringify(Object.assign({ model: MODEL, max_tokens: max, system, messages: [{ role: 'user', content: user }] }, extra)) });
+  let r = await call({ thinking: { type: 'disabled' } }, 12000);
+  if (r.status === 400) r = await call({}, 40000);
+  if (!r.ok) throw new Error('API error ' + r.status + ' ' + (await r.text()).slice(0, 300));
+  const j = await r.json();
+  return (j.content || []).filter(c => c.type === 'text').map(c => c.text || '').join('');
+}
+const WSYSTEM = `You write short, fun pieces for the website of a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme). You are a funny, warm league columnist with a conversational voice.
+For each item you are given, write one piece that goes with its graphic and theme, inside the word range given for that item.
+Rules:
+- Use ONLY the facts, names and numbers provided. Never invent scores, records, events, or quotes. Double-check every number you write.
+- Stay on the theme of the item. For a weekly picture ("poster-comic"), tell a playful tall tale in Middle-earth flavor about the moment the picture shows; the cartoon character is the manager drawn as a cartoon, so write about the manager, and never mention AI or image generation.
+- Light, friendly ribbing only. Family friendly. No section labels, no bullet lists, no bold. 2 to 4 short paragraphs.
+- Vary openings, jokes and sentence shapes across items and avoid the phrases in RECENT WRITE-UPS. Do not start every piece with the manager's name.
+- Private background notes about the managers may be used only when it is genuinely funny and flows. Never list them or repeat them word for word.
+- Return ONLY a JSON array, no commentary: [{"key":"<the item key exactly>","text":"paragraph one\n\nparagraph two"}].`;
+export function parseWriteups(text, items) {
+  const m = text.match(/\[[\s\S]*\]/); if (!m) throw new Error('no JSON array in reply');
+  const a = JSON.parse(m[0]); if (!Array.isArray(a)) throw new Error('not an array');
+  const out = [];
+  items.forEach(it => {
+    const w = a.find(x => x && x.key === it.key); if (!w || typeof w.text !== 'string') throw new Error('missing piece for ' + it.key);
+    const t = w.text.replace(/\*\*/g, '').trim(), n = t.split(/\s+/).length;
+    if (n < it.words[0] * 0.85 || n > it.words[1] * 1.2) throw new Error(`${it.key} is ${n} words, wanted ${it.words[0]} to ${it.words[1]}`);
+    out.push({ key: it.key, sig: it.sig, text: t, date: new Date().toISOString() });
+  });
+  return out;
+}
+export async function writeupStep(items, notes = '') {
+  if (!process.env.ANTHROPIC_API_KEY && !process.env.API_URL) return;
+  let list = []; try { list = JSON.parse(fs.readFileSync('writeups.json', 'utf8')); if (!Array.isArray(list)) list = []; } catch {}
+  const todo = items.filter(i => !list.some(w => w.key === i.key && w.sig === i.sig));
+  if (!todo.length) { console.log('write-ups are up to date'); return; }
+  const recent = list.slice(0, 6).map(w => w.text.slice(0, 300)).join('\n---\n');
+  let memo = ''; try { memo = JSON.parse(fs.readFileSync('stories.json', 'utf8')).slice(0, 14).map(x => `${x.head}: ${x.gist || String(x.body).replace(/\s+/g, ' ').slice(0, 200)}`).join('\n'); } catch {}
+  const user = `RECENT STORIES (for context; you may refer back to them if it is true to the facts):\n${memo || '(none)'}\n\nITEMS:\n${JSON.stringify(todo, null, 1)}\n\nRECENT WRITE-UPS (do not repeat their jokes or phrasing):\n${recent || '(none)'}${notes ? '\n\nPRIVATE BACKGROUND NOTES:\n' + notes : ''}`;
+  let done, err = '';
+  for (let t = 0; t < 3 && !done; t++) {
+    try { done = parseWriteups(await claudeText(WSYSTEM, user + (err ? `\n\nYour previous answer was rejected: ${err}. Fix that and return the JSON array again.` : '')), todo); }
+    catch (e) { err = e.message; console.warn('write-up attempt', t + 1, 'failed:', err); }
+  }
+  if (!done) throw new Error('no valid write-ups: ' + err);
+  list = done.concat(list.filter(w => !done.some(d => d.key === w.key))).slice(0, 40);
+  fs.writeFileSync('writeups.json', JSON.stringify(list, null, 1));
+  console.log(`wrote ${done.length} write-ups`);
+}
 export async function comicStep(comics, week, now = Date.now()) {
   if (!process.env.OPENAI_API_KEY) { console.log('OPENAI_API_KEY not set: skipping the weekly picture'); return; }
   if (!comics || !comics.length) { console.log('no picture ideas this week'); return; }
@@ -142,7 +200,7 @@ export async function comicStep(comics, week, now = Date.now()) {
   fs.mkdirSync('posters', { recursive: true });
   const png = await makeImage(c.scene + ' ' + STYLE, c.photo), file = `posters/${key}.png`;
   fs.writeFileSync(file, png);
-  list.unshift({ key, kind: c.kind, week: c.week, date: new Date(now).toISOString(), head: c.head, caption: c.caption, facts: c.facts, file, managers: [c.name] });
+  list.unshift({ key, kind: c.kind, week: c.week, date: new Date(now).toISOString(), head: c.head, caption: c.caption, facts: c.facts, scene: c.scene, file, managers: [c.name] });
   fs.writeFileSync('posters.json', JSON.stringify(list.slice(0, 30), null, 1));
   console.log('made picture', file);
 }
@@ -170,5 +228,12 @@ async function main() {
   fs.writeFileSync('stories.json', JSON.stringify(merge(old, stories, week, Date.now()), null, 1));
   console.log(`wrote ${stories.length} stories for week ${week}`);
   try { await comicStep(COMICS, week); } catch (e) { console.warn('weekly picture skipped:', e.message); }
+  try {
+    const items = WRITE.slice();
+    let pics = []; try { pics = JSON.parse(fs.readFileSync('posters.json', 'utf8')); } catch {}
+    const c = Array.isArray(pics) && pics[0];
+    if (c) { const key = 'poster-comic-' + String(c.key).replace(/[^a-z0-9-]/gi, '-'); items.push({ key, sig: key, tag: 'Comic Desk', head: c.head, facts: `${c.caption} ${c.facts || ''} The picture shows: ${c.scene || ''}`, words: [150, 300] }); }
+    await writeupStep(items, (process.env.MANAGER_NOTES || '').trim());
+  } catch (e) { console.warn('write-ups skipped:', e.message); }
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) main().catch(e => { console.error(e); process.exit(1); });

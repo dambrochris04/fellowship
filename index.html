@@ -361,6 +361,10 @@ footer p+p{bottom:42px}
 .poster .plv .up{color:#9be39f}.poster .plv .dn{color:#ff9b7a}
 .comic{border:3px solid var(--gold);border-radius:10px;overflow:hidden;background:#120a08;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 .comic img{display:block;width:100%;height:auto}
+.prize .hold{display:block;font-family:'Cinzel',serif;font-weight:700;font-size:19px;line-height:1.25;color:#2a2014;margin:3px 0 2px}
+#mgrBody .mhead .av{width:160px;height:160px;border-width:3px}
+#mgrBody .mhead{gap:20px}
+@media(max-width:600px){#mgrBody .mhead .av{width:118px;height:118px}}
 </style>
 </head>
 <body>
@@ -1071,7 +1075,7 @@ function renderWinnings(res) {
     ['Weekly high score', usd(pay.weeklyHigh) + ' each week', 'Regular season only, ties split, no playoff bonus'],
     ['Rivalry records', `${usd(pay.rivalryWin)} for 2 of 3, ${usd(pay.rivalrySweep)} for a sweep`, `Weeks ${RIVALRY_WEEKS.join(', ')}`]
   ];
-  $('prizes').innerHTML = cards.map(([l, a, n]) => `<div class="prize">${icon}<div><b>${esc(l)}</b><span class="amt">${esc(a)}</span><br><small style="color:var(--mute)">${[].concat(n).filter(Boolean).map(esc).join('<br>')}</small></div></div>`).join('');
+  $('prizes').innerHTML = cards.map(([l, a, n]) => `<div class="prize">${icon}<div><b>${esc(l)}</b><span class="amt">${esc(a)}</span><br><small style="color:var(--mute)">${[].concat(n).filter(Boolean).map(x => /^(Holder|Leading): /.test(x) ? `<span class="hold">${esc(x)}</span>` : esc(x)).join('<br>')}</small></div></div>`).join('');
 
   $('netSub').textContent = `Winnings so far minus the ${usd(buy)} buy-in. Bars to the right of the line are in profit, bars to the left are still in the red.`;
   netChart('netChart', res.rows.map(r => ({ name: r.name, net: r.net, title: `${r.name}: won ${usd(r.total)}, paid ${usd(buy)} in, net ${sg(r.net)}` })));
@@ -1751,6 +1755,17 @@ function snapshotData() {
   const pun = {}; o.forEach(x => pun[res.name(x.id)] = Math.round(x.p * 1000) / 1000);
   return { week: liveWeek, ts: Date.now(), pun };
 }
+let WRITEUPS = [];
+async function loadWriteups() {
+  try { const r = await fetch('writeups.json?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const a = await r.json(); WRITEUPS = Array.isArray(a) ? a : (a.writeups || []); } catch (e) { /* none yet */ }
+}
+const plainText = h => String(h || '').replace(/<\/(p|li|h\d)>/g, '\n').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/\n{2,}/g, '\n').trim();
+/* Graphic posts that get a longer write-up from the weekly job. The job asks Claude to write them and saves writeups.json. */
+function writeupBriefs() {
+  try {
+    return buildPosts().filter(p => /^poster-/.test(p.key) && p.sig).map(p => ({ key: p.key, sig: p.sig, tag: p.tag, head: plainText(p.hook || p.head), facts: plainText(p.orig || p.story || p.body), words: /^poster-comic-/.test(p.key) ? [150, 300] : [100, 200] }));
+  } catch (e) { return []; }
+}
 let COMICS = [];
 async function loadComics() {
   try { const r = await fetch('posters.json?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const a = await r.json(); COMICS = (Array.isArray(a) ? a : (a.posters || [])).filter(x => x && x.file).sort((x, y) => Date.parse(y.date) - Date.parse(x.date)); } catch (e) { /* none yet */ }
@@ -2423,6 +2438,22 @@ function buildPosts() {
     const q = P[P.length - 1]; q.poster = true; q.lore = 'done'; q.hook = c.head; q.img = `<div class="comic"><img src="${esc(c.file)}" alt="${esc(c.head)}" loading="lazy"></div>`;
     const t = Date.parse(c.date); if (t) q.ts = Math.min(t, now - 60000);
   } catch (e) { console.warn('comic skipped', e); } }
+  { // one post per matchup: the showdown graphic becomes the picture of the matchup story instead of a second post about the same game
+    const sd = P.find(x => x.key === 'poster-showdown');
+    if (sd && sd.m && sd.m.length === 2) {
+      const sig = a => a.slice().sort((x, y) => x - y).join(',');
+      const same = P.filter(q => q !== sd && q.m && q.m.length === 2 && sig(q.m) === sig(sd.m) && q.kind !== 'nfl' && q.kind !== 'cd' && !/^poster-/.test(q.key || '') && q.tag !== 'Trade Desk');
+      const q = same.find(x => /^x-/.test(x.key || '')) || same[0];
+      if (q) { q.img = sd.img; q.poster = true; q.pri = Math.max(q.pri || 0, sd.pri || 0); SC[q.key || 'q'] = SC['poster-showdown']; if (!q.key) q.key = 'm-showdown'; P.splice(P.indexOf(sd), 1); }
+    }
+  }
+  { // longer write-ups from the weekly job replace the short template text of graphic posts when they match the current facts
+    const sigOf = p => /^poster-comic-/.test(p.key) ? p.key : String(hsh(plainText(p.body)));
+    const fmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b class="k">$1</b>');
+    P.forEach(p => { if (!/^poster-/.test(p.key)) return; p.sig = sigOf(p); p.orig = p.story;
+      const w = (WRITEUPS || []).find(x => x && x.key === p.key && x.sig === p.sig && x.text);
+      if (w) p.story = String(w.text).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean).map(x => `<p>${fmt(x)}</p>`).join(''); });
+  }
   { // only the most important posters get the graphic (max 3, score 50+); the rest stay as ordinary posts with manager faces
     const dk = new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), ps = P.filter(p => p.poster);
     const win = ps.filter(p => (SC[p.key] || 0) >= 50).sort((a, b) => (SC[b.key] - SC[a.key]) || (hsh(dk + a.key) - hsh(dk + b.key))).slice(0, 3);
@@ -3682,7 +3713,7 @@ async function init() {
     renderSchedule();
     initPicks();
     renderLive(); renderTicker(); renderPicks(); renderRace();
-    loadExtraStories().then(() => renderLive()); loadSnaps().then(() => renderLive()); loadComics().then(() => renderLive());
+    loadExtraStories().then(() => renderLive()); loadSnaps().then(() => renderLive()); loadComics().then(() => renderLive()); loadWriteups().then(() => renderLive());
     loadTrades().then(() => renderLive()).catch(e => console.warn(e));
     Promise.all([loadPlayers(), loadStats()]).then(() => { renderLive(); }).catch(e => console.warn(e));
     loadPicks().then(renderPicks);
