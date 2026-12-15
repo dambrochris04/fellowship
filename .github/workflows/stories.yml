@@ -1,7 +1,8 @@
 name: Write weekly stories
 on:
   schedule:
-    - cron: '30 10 * * 3'   # Wednesday 5:30 am ET, after Sleeper finalizes the week
+    - cron: '40 13 * * 3'   # Wednesday 9:40 am Eastern in summer (EDT), done by about 10. Sleeper finalizes the week at 4 am.
+    - cron: '40 14 * * 3'   # Wednesday 9:40 am Eastern in winter (EST). freeze.mjs skips whichever entry is not 9 am Eastern.
     - cron: '15 16 * * 0'   # Sunday: two entries so it lands at 12:15 pm Eastern in both summer (EDT) and winter (EST)
     - cron: '15 17 * * 0'   # (freeze.mjs skips whichever one is not 12 pm Eastern)
   workflow_dispatch:         # lets you run it by hand from the Actions tab
@@ -38,6 +39,7 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           MANAGER_NOTES: ${{ secrets.MANAGER_NOTES }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          RECAP: ${{ contains(github.event.schedule, '* * 0') && 'no' || 'yes' }}
       - name: Publish
         if: steps.fz.outputs.frozen != 'true'
         run: |
