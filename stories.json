@@ -1,113 +1,105 @@
 [
  {
-  "key": "wk15-byes",
+  "key": "s2026-wk15-byes-floors",
   "tag": "Playoffs",
-  "head": "David and Dambro Watch Round 1 From the Couch, and Only One Playoff Team Has Beaten David",
-  "date": "2026-12-15T19:22:29.081Z",
+  "head": "David and Dambro Own the Two Highest Floors in the League, Which Is Why They Are Resting",
+  "date": "2026-12-15T19:52:38.463Z",
   "managers": [
    "David",
    "Dambro"
   ],
-  "gist": "David is 6-1 and Dambro 4-2 against the four teams playing Round 1; Tadhg alone has beaten David. I lean David over Dambro in any final, with the bye only resting them.",
-  "body": "Round 1 belongs to four teams that wish they were someone else, and the two teams they wish they were get to watch from the couch. David (12-2) and Dambro (9-5) took the byes, so it is worth checking how each of them handled the four teams now playing.\n\nDavid is 6-1 against Jason, TY, JP and Tadhg. He beat Jason 152-104 and 136-112, TY 167-125 and 191-159, and JP 132-127 and 136-113. The one blemish is Tadhg, who beat him 152-118 in Week 6. Dambro is 4-2 against the same four. He swept Tadhg (135-108 in Week 3, 169-146 in Week 12), beat JP 164-106, split with Jason (a 125-126 loss in Week 4, a 126-107 win in Week 13) and lost 128-147 to TY in Week 6.\n\nThat means every team in action has something to hang a hope on. Tadhg has beaten David. Jason and TY have each beaten Dambro. JP is 0-3 against the two byes, which is a lonely credential to carry into a playoff.\n\nThe bye teams have met only once, in Week 9, and David won 146-137. They have sat first and second for the last seven weeks, with David at 2,090.0 points and Dambro at 2,099.4. David is a Georgia fan with probably the best dance moves in the league and a real gift for editing photos, so if they meet in the final he can touch up the trophy picture while the commissioner tries to touch up the rulebook. I lean David, who has the lowest points against and a last-three average of 161.1 to Dambro's 155.3. The hedge is that a bye only rests you, and the one man who has already beaten David is playing this week."
+  "body": "Compare the bye teams by average and you can barely tell them apart: David is at 149.3, Dambro at 150.0. The floors are where they separate from everyone else. Dambro's worst week all year is 122.8 and David's is 118.0, the two highest in the league. The next best belongs to Tadhg at 108.1, and every other team has had a week at 99.7 or lower, with Bryce's 73.2 sitting at the very bottom of the pile.\n\nFloors are how David got to 12-2. He is 11-0 when he scores at least 132 and 1-2 when he doesn't, and the three exceptions arrived back to back to back. He scored 118 in Week 6 and lost to Tadhg, scored 123 in Week 7 and survived Chandler 123-112, then scored 121 in Week 8 and lost to Llorente. Outside that three-week dip, his worst score was 132. That is a team with one bad month and eleven good Sundays.\n\nDambro's floor protects him in a different way. His five losses all came with scores between 123 and 137, the kind of numbers that win plenty of weeks, and he lost them by 4, 1, 19, 9 and 37. That is not a team that has bad days. It is a team that keeps running into people on good ones.\n\nSo who gets the nod if they meet in the final? I lean David, whose last three average of 161.1 is ahead of Dambro's 155.3, and who has the lowest points against in the league. The hedge is that Dambro's floor is the higher of the two and he has already beaten David once, 146-137 in Week 9. If David wins, the league is owed unedited dance footage, and I will be asking.",
+  "gist": "Byes story: David and Dambro have the league's two highest floors (118.0 and 122.8); David is 11-0 when scoring 132+. I leaned David over Dambro in a possible final, hedged by Dambro's higher floor.",
+  "replaces": "po-byes"
  },
  {
-  "key": "wk15-jason-ty",
+  "key": "s2026-wk15-jason-ty-common",
   "tag": "Playoffs",
-  "head": "Jason vs TY: One Game in Week 5 Sent Them Down Opposite Roads, and They Have Since Swapped",
-  "date": "2026-12-15T18:59:29.081Z",
+  "head": "Jason and TY Have Both Gone 0-2 Against David, but Only One of Them Has a Chandler Problem",
+  "date": "2026-12-15T19:29:38.463Z",
   "managers": [
    "Jason",
    "TY"
   ],
-  "gist": "TY won the only meeting (150-139 in Week 5) but Jason has the better average, ceiling and six-game form. I picked Jason narrowly, hedged on TY's head-to-head win and slightly better last three.",
-  "body": "The best way to read this game is to go back to Week 5, the only time these two have met. TY won it 150-139, and then kept going, beating Dambro 147-128 and Hailey 175-132 to make it three straight and sit third in the standings after Weeks 6 and 7. Jason went the other way. He lost 139-150 to TY, 140-160 to JP, and then a 100-100 game with Llorente that Llorente took on the decimals. One game, two trajectories.\n\nThen it all flipped back. Jason is 4-2 over his last six and TY is 2-4. TY has not been higher than fifth since Week 8, and he has been seventh twice. Jason has never been lower than sixth in any week this season. If you like consistency, one of these managers has it, and he does not watch film for a living.\n\nThey bring different flavors of stress to this. TY is a Chicago guy whose Patriots fandom is basically a full-time emotional job, and he studies tape like a man preparing a legal defense. Jason is a Lions fan with a newborn at home, which means he will probably stir the pot from a rocking chair and deny it afterward.\n\nI'm taking Jason, narrowly. His average is 140.7 to TY's 136.2, his ceiling is higher (184.4 to 174.8), and his six-week run is better. The hedge is TY, who owns the only head-to-head and has the slightly better last three (143.3 to 139.8). If he gets one of his 150-plus weeks, the tape will have been worth it."
+  "body": "These two have only met once, so the head-to-head is thin. A better way in is the six opponents they have both faced: David, Chandler, Dambro, Tadhg, Hailey and Llorente. Against that group Jason is 8-4 and TY is 6-6, and one name does most of the work.\n\nStart with David, because nobody in this game has solved him. Jason lost 152-104 and 136-112, and TY lost 167-125 and 191-159. Both are 0-2, so that column is a wash. Then comes Chandler. Jason beat him 175-141 in Week 3 and 177-150 in Week 12. TY lost to him 134-120 in Week 4 and 150-126 in Week 13. That swing is two wins, which is exactly the gap between 8-4 and 6-6 on its own. Chandler, a man bound for the Toilet Bowl, has been TY's personal kryptonite.\n\nThe rest of the common list is mostly noise. Jason split with Dambro (a 126-125 win and a 126-107 loss) and beat Tadhg 128-119. TY beat Dambro 147-128, lost to Tadhg 139-98, and has taken three of four from Hailey. Both of them handled Llorente, though Jason's version includes the 100-100 tie that went the other way on the decimals.\n\nI'm taking Jason, because six shared opponents and one head-to-head say the same thing: he has been the steadier of the two. The hedge is that TY won the only real meeting, 150-139 in Week 5, and his last three average (143.3) is a touch better than Jason's 139.8. Jason is a Lions fan and TY is a Patriots fan, so whoever loses is at least trained for it, and the winner will be insufferable in the group chat, because Jason can't help stirring the pot.",
+  "gist": "Compared via six common opponents, Jason is 8-4 and TY 6-6, with TY's 0-2 against Chandler the whole difference. I picked Jason, hedged by TY's Week 5 win and slightly better last three.",
+  "replaces": "po-w-"
  },
  {
-  "key": "wk15-jp-tadhg",
+  "key": "s2026-wk15-jp-tadhg-ticket",
   "tag": "Playoffs",
-  "head": "JP vs Tadhg: Tadhg's Worst Game in Six Weeks Is Better Than JP's Best",
-  "date": "2026-12-15T18:36:29.081Z",
+  "head": "JP's Playoff Ticket Was a One-Point Win With His Worst Score of the Year",
+  "date": "2026-12-15T19:06:38.463Z",
   "managers": [
    "JP",
    "Tadhg"
   ],
-  "gist": "Tadhg's lowest score in his last six games (139) tops JP's highest (133), so I picked Tadhg, hedging on JP's 186.4 ceiling and the 2-2 series.",
-  "body": "Here is the cleanest way to see this game. Tadhg's last six scores are 139, 242, 151, 146, 142 and 167. JP's last six are 107, 130, 133, 97, 113 and 129. Those two lists never overlap. Tadhg's worst of the six is higher than JP's best, and JP has not scored more than 133 since a 160 back in Week 6. Their last-three averages are 151.4 and 112.8.\n\nThe series says 2-2, and it reads like a changing of the guard. JP won in Week 1 (170-123) and Week 7 (126-115), and Tadhg won in Week 10 (242-130) and Week 14 (167-129). In Week 1, JP was fourth and Tadhg was ninth. Now Tadhg is third and JP is sixth. Add up the four games and Tadhg leads 647 points to 555, but that is mostly the 242 talking. Take out Week 10 and JP is actually ahead, 425-405.\n\nJP is the league's ghost, the guy who does not text and does not trade, and he seems to have decided the roster that won him Week 5 will sort itself out. Tadhg leads worship at a church, and the league has spent six weeks praying for a down week from him. The answer so far has been no.\n\nI'm taking Tadhg, fairly comfortably, because the six-game evidence is not close. His floor of 108.1 is also higher than JP's 96.6. The hedge is that JP is either really good or really bad, and his best is 186.4. If that version shows up, none of this matters, and he still will not say a word about it."
+  "body": "Here is a fun fact about JP's playoff berth: it came from a game he barely deserved to win. In Week 12 he beat Llorente 97-96, and 97 was the lowest score he has posted all year (96.6). Without that win he is 6-8, level with Bryce and Chandler and getting ready for the Toilet Bowl. Instead he is 7-7 and in a bracket with a shot at the title. The league's ghost does not text, but he does not need to when the scoreboard speaks for him.\n\nTadhg's ticket is a very different document. He is 8-6, opened 0-3, and has a 241.9 on his résumé that the whole league is still trying to explain. Both teams are famous for range. JP has gone from 186.4 in Week 5 to that 96.6, a swing of about 90 points. Tadhg has gone from 241.9 to 108.1, though without the 242 his range looks a lot like JP's.\n\nOver 14 games, Tadhg has scored 2,041.8 points to JP's 1,853.6. That is a gap of 188.2, or about 13.4 a game, and the 2-2 series feels more like a coin flip than the scoring says it should. Both are Panthers fans, and since Tadhg loves making people drive farther, I assume the viewing party will be at the Buffalo Wild Wings in Garner and JP will be doing the driving. His lineup is the only thing I'm sure will arrive in one piece.\n\nI'm taking Tadhg, because the scoring gap is real and JP's last three average (112.8) is a long way from his season mark of 132.4. The hedge is that JP just proved he can win ugly, and if the version of him that scored 186 shows up, I'll be writing a very different column next week.",
+  "gist": "JP's 97-96 win over Llorente, with his lowest score of the year, is why he is in the playoffs at 7-7. I picked Tadhg on a 13.4-point-per-game scoring gap, hedged by JP's boom-or-bust ceiling.",
+  "replaces": "po-w-"
  },
  {
-  "key": "wk15-llorente-bryce",
+  "key": "s2026-wk15-llorente-bryce-two-chances",
   "tag": "Toilet Bowl",
-  "head": "Llorente's Best Week of the Year Is Lower Than Dambro's Average, and He Needs a Win Anyway",
-  "date": "2026-12-15T18:13:29.081Z",
+  "head": "Llorente Doesn't Have to Win This One, He Has to Win One of Two",
+  "date": "2026-12-15T18:43:38.463Z",
   "managers": [
    "Llorente",
    "Bryce"
   ],
-  "gist": "Llorente's season-high 147.3 is below Dambro's 150.0 average, making him the one more likely to lose and stay stuck. I picked Bryce to win and escape, with Llorente needing a career-best week.",
-  "body": "Quick refresher on how this bracket works. The loser moves on, and the manager who loses twice caddies 18 holes for the champion, so everyone here is trying to win and get out. That makes Llorente the favorite in the least enviable way: the one most likely to lose and stay in the mud. He is 2-12 and averages 113.6, and his best score of the entire season, 147.3 in Week 3, is lower than Dambro's season average of 150.0.\n\nSo to win, Llorente basically needs his best week again while Bryce has an ordinary one. That is a thin slice of the possible outcomes. Bryce has topped 147.3 three times this year (156 in Week 4, 175.5 in Week 7 and 156 in Week 14) and his last three average 139.1. The other tail is where Llorente lives. Bryce has also scored below Llorente's 113.6 average three times: 73.2 in Week 1, 108 in Week 10 and 105 in Week 11.\n\nBryce's season has largely been a long argument with the commissioner. Four of his eight losses came against Dambro (184-73, 185-176, 150-108 and 171-156). Against Llorente he has been much happier, up 225.5 points on the season (1,815.9 to 1,590.4), about 16 a week, with wins of 156-113 in Week 4 and 118-110 in Week 13.\n\nLlorente is normally one of the best managers in the league, so this year has felt like a sabbatical he forgot to announce. Bryce, a Buccaneers fan in Charlotte who treats smack talk as a cardio routine, would love the scoreboard to cooperate for once. I'm taking Bryce to win and escape. The hedge is simple: if Llorente finds that 147, or Bryce finds that 73, the bracket gets very interesting."
+  "body": "The Toilet Bowl has a strange sort of mercy built into it. Lose this week and you move on, and you only caddy 18 holes for the champion if you lose both games. That means Llorente, at 2-12, does not have to beat Bryce. He has to win one of the next two games, which is a much friendlier assignment for a man who has lost his last six.\n\nStill, this week he is the one more likely to lose and stay stuck, which is a dubious honor. Bryce owns the series 2-0, winning 156-113 in Week 4 and 118-110 in Week 13, and the margin dropped from 43 to 8 between them. Bryce's season has 1,815.9 points to Llorente's 1,590.4, and his last three average 139.1 to Llorente's 103.6. He has also been the more solid of the two at actually winning games, with six wins to two, which is the kind of gap that does not close in one Sunday.\n\nNow the hopeful part for Llorente. If he loses, he advances to face whoever loses the Hailey and Chandler game. Hailey's last three average is 99.6, which is actually below his. That is a game where the oldest manager in the league, a Dolphins and NC State fan who has been practicing patience professionally for decades, would have a real chance to escape.\n\nSo I have Bryce winning this one and walking out, and Llorente moving on to a second chance. The hedge is that Llorente's best week of 147.3 against Bryce's worst of 73.2 is not as far apart as their records suggest. If Bryce lays an egg, the bracket gets very interesting, and I suspect Bryce will be loud about it either way.",
+  "gist": "Llorente only has to win one of two games to dodge the punishment. I picked Bryce to win and escape, and noted Llorente's last-three average (103.6) is higher than Hailey's (99.6) in a possible final.",
+  "replaces": "po-l-"
  },
  {
-  "key": "wk15-hailey-chandler",
+  "key": "s2026-wk15-hailey-chandler-groom",
   "tag": "Toilet Bowl",
-  "head": "Chandler Has Alternated Wins and Losses for Seven Weeks, and This Week Is a Win Week",
-  "date": "2026-12-15T17:50:29.081Z",
+  "head": "Chandler Has Beaten the Groom Twice, Hailey Has Beaten Chandler Once, and Somebody Has to Lose",
+  "date": "2026-12-15T18:20:38.463Z",
   "managers": [
    "Hailey",
    "Chandler"
   ],
-  "gist": "Chandler's seven-game win-loss alternation says he wins this week, and his last three average 138.9 to Hailey's 99.6. I picked Hailey as the one more likely to lose and advance, hedged on her higher ceiling.",
-  "body": "Look at Chandler's game log since Week 8 and you will find a pattern cleaner than anything else in his season: loss, win, loss, win, loss, win, loss. Hailey beat him 166-102 in Week 8, then he beat Llorente, lost to David, beat Dambro, lost to Jason, beat TY and lost to David again. That is seven games of perfect alternation. His last result was a loss, which means the pattern calls for a win. In a normal week that is nice. In the Toilet Bowl, a win gets him out of the walking-with-clubs business, so it is very nice.\n\nThe rest of his résumé is a little less poetic. He is 6-8, eighth in the standings, with 1,809.6 points for and a league-high 2,055.1 against, and his last three average 138.9. Two of those alternating losses came to David (160-117 and 156-116), which is not exactly shameful.\n\nHailey is where the pattern goes to die. She has lost four straight, scoring 125, 89 and 85 over the last three, and the last one lost by 59 to TY. Her last-three average is 99.6, nearly 40 points a game below Chandler's. She was fourth after Week 4 and fifth after Week 8, and now she is ninth. The oddest note is that their floors are separated by 0.2 points (84.9 for her, 84.7 for him), which is the one place they are exactly alike.\n\nSo who is more likely to lose, advance and get stuck? Reluctantly, Hailey. The form gap is too wide and the pattern points the other way. The hedge is her ceiling: 168.6 is higher than anything Chandler has posted (160.1), and she has already beaten him this year. If she finds anything near 150, she is the one who escapes."
+  "body": "Let's talk about the family tree, because the Toilet Bowl has produced a strange one. Dambro, the commissioner and Hailey's fiancé, lost exactly five games this season, and two of them were to Chandler: 136-132 in Week 2 and 160-123 in Week 11. Hailey, for her part, lost to Dambro 172-152 in Week 5 but also beat Chandler 166-102 in Week 8, her biggest win of the year. Add it up and the wedding in October 2027 is going to have an interesting seating chart.\n\nOver the whole season, these two are close to twins. Chandler averages 129.3 and Hailey 125.9, the points-for totals are 1,809.6 and 1,762.2, and both have been unlucky by the all-play numbers (-0.7 for him, -1.0 for her). Their opponents have also scored plenty, 2,055.1 against Chandler and 1,943.5 against Hailey. If this were a full-season matchup, I would call it a toss-up and go find a snack.\n\nThe last three weeks are where they split apart. Chandler's last three average is 138.9 and Hailey's is 99.6, a gap of almost 40 points. Chandler has won three of his last five and Hailey has lost four straight, so one of them has the look of a team that figured something out and the other looks like it is still looking for the instructions. Remember, the loser here is the one who advances and risks the caddy bag, so I'm asking who is more likely to lose.\n\nReluctantly, it's Hailey. The form gap is too wide to ignore. The hedge is her ceiling, 168.6, which beats anything Chandler has done (160.1), and she has already beaten him once. If she finds even 150, she escapes, and the commissioner can claim neutrality at the rehearsal dinner.",
+  "gist": "Chandler has beaten Dambro twice and Hailey beat Chandler once, but their last-three averages (138.9 vs 99.6) make Hailey more likely to lose and get stuck. Hedge: her 168.6 ceiling and Week 8 win.",
+  "replaces": "po-l-"
  },
  {
-  "key": "wk15-tale-tadhg-seven",
+  "key": "s2026-wk15-tale-bryce-climb",
   "tag": "Stat Desk",
-  "head": "Tadhg Went Up in Seven Different Weeks, and the 242 Was Only Three Spots of It",
-  "date": "2026-12-15T17:27:29.081Z",
+  "head": "Bryce Is Up Three Spots Since the Worst Score of the Year, and Tadhg Is Up Six",
+  "date": "2026-12-15T17:57:38.463Z",
   "managers": [
+   "Bryce",
    "Tadhg"
   ],
-  "gist": "Tadhg's 10th-to-3rd climb came across seven rising weeks, not one game; without the 241.9 he still averages about 138.5, fourth in the league.",
-  "replaces": "tale-jump",
-  "body": "Everybody credits one game for Tadhg's rise, so let's do the accounting. He was ninth after Week 1 and tenth after Weeks 2 and 3, and he is third now, which is the seven-spot climb that tops the league. But look at how he got there. He gained spots in seven different weeks and lost them in four, gaining 11 spots in total and giving back five. The famous Week 10, the 241.9 against JP, was worth three of those 11, from seventh to fourth.\n\nTake the 242 out entirely and he averages about 138.5 over the other 13 games, which would still rank fourth in the league, between Jason (140.7) and TY (136.2). That one game is worth about seven points on his season average of 145.8, but the team underneath it is plenty good.\n\nThe steadiness matters more. He has not lost two in a row since Weeks 7 and 8, and he is 5-1 since Week 9, with the only loss a 169-146 game against Dambro. His last three average 151.4. Tadhg is a Panthers fan, so a slow start is something he has plenty of practice surviving, and this one ended much better than most."
+  "body": "Everybody knows about the league's biggest climber, Tadhg, who went from tenth to third. The second-best climb since Week 1 is quieter and belongs to Bryce, who opened as the 10th-ranked team after scoring 73.2 in a 184-73 loss to Dambro, the lowest score anyone has posted all season. He is seventh now, a three-spot gain, and nobody noticed because most of the league was busy listening to him talk.\n\nThe path was bumpy. He jumped to eighth after beating Tadhg 140-120 in Week 2, and then lived in eighth through Week 5. He fell to ninth for Weeks 6 and 7, popped up to seventh in Week 8 after a win over TY, went back to eighth and ninth, and has now climbed from ninth to seventh over the last three weeks. He has won two of his last three.\n\nThe interesting part is that seventh is exactly where his scoring says he belongs. His 1,815.9 points rank seventh in the league and so does his place in the standings, with a luck score of +0.2, which is basically nothing. Take away the 73.2 and he averages about 134 across his other 13 games, which would rank sixth, between TY and JP. In other words, the worst night of his season is the thing that dragged him down.\n\nTadhg's climb is more than twice his, which I mention purely as information. The two are 1-1 this year, with Bryce winning in Week 2 and Tadhg taking Week 11, 151-105. One of them has had a much better second half, and it isn't the one who is louder about it.",
+  "gist": "Bryce is up three spots from 10th to 7th since Week 1, the second-biggest climb behind Tadhg's six, and is exactly where his points rank (7th); without his 73.2 he averages about 134.",
+  "replaces": "tale-jump"
  },
  {
-  "key": "wk15-tale-frozen-three",
+  "key": "s2026-wk15-tale-ty-average",
   "tag": "Stat Desk",
-  "head": "Since Week 8, Three Teams Have Not Moved an Inch and Seven Have Been Playing Musical Chairs",
-  "date": "2026-12-15T17:04:29.081Z",
+  "head": "TY Is Fifth in Points For, Fifth in Points Against, and Fifth in the Standings",
+  "date": "2026-12-15T17:34:38.463Z",
   "managers": [
-   "David",
-   "Dambro",
-   "Llorente"
+   "TY"
   ],
-  "gist": "David (1st), Dambro (2nd) and Llorente (10th) have held the same spot since Week 8, while the other seven teams have shuffled through spots three to nine.",
-  "replaces": "tale-still",
-  "body": "Check the rank-by-week table from Week 8 on and you will find three flat lines. David has been first, Dambro second and Llorente tenth in all seven of those weeks. Llorente's line goes back further, to Week 4, and David has been first for 13 straight. Dambro is the new addition: second seven weeks running, after an early season that took him from first to third to fourth and back up.\n\nEverybody else has been sharing spots three through nine like it is a wedding reception with open seating. Over those seven weeks, Tadhg went from eighth to third and Jason from sixth to fourth. TY went from fourth to fifth. JP dropped from third to sixth. Chandler went from ninth to eighth. Bryce left seventh, visited ninth and ended up right back in seventh.\n\nThe biggest fall belongs to Hailey, who was fifth after Week 8 and is ninth now, four spots lost in six weeks. It is the clearest sign that the middle of this league is a different sport from the top and bottom. The top two have had the standings handed to them, the bottom one has not been able to leave, and the seven in the middle have had to earn every spot, mostly by hoping somebody else loses."
+  "body": "If the league wanted a statistical portrait of the word average, it could just print TY's page. He is 7-7, fifth in the standings, fifth in points scored (1,907.2) and fifth-lowest in points against (1,877.7). His luck score is exactly 0.0. He started the year ranked fifth and sits fifth again today, which is a lot of travel for a net gain of nothing.\n\nThe trip was a real one, though. TY was second after Week 2, third in Weeks 6 and 7, and as low as seventh in Weeks 4 and 10. His scores run from 98.4 in Week 9 to 174.8 in Week 7, so there is some range. The best part is how neatly the season splits in two. He went 5-2 across the first seven weeks and 2-5 in the last seven, which adds up to a perfect .500.\n\nThe margin is tiny as well. He has outscored opponents by 29.5 points all year, about two points a game. That is not a team lucking its way into a record or being cheated out of one. It is a team that is precisely what it appears to be.\n\nTY is a Patriots fan who is crushed when they lose and watches tape constantly, so I take the symmetry of his season as a kind of cosmic sense of humor. He has studied everything, and the tape says .500. If he beats Jason this week, he breaks the spell in the best possible way, and for the first time all year he will stop being a perfect statistic.",
+  "gist": "TY is 7-7 with a 0.0 luck score and is fifth in points for, fifth in points against and fifth in the standings, going 5-2 then 2-5 this season.",
+  "replaces": "tale-still"
  },
  {
-  "key": "wk15-tale-hailey-sixes",
+  "key": "s2026-wk15-tale-form-cliff",
   "tag": "Stat Desk",
-  "head": "Hailey's Two Six-Point Losses Explain Why Her Luck Number Is Tied for Worst in the League",
-  "date": "2026-12-15T16:41:29.081Z",
+  "head": "The Last-Three Table Has a 26-Point Cliff, and JP Is the Only Playoff Team Standing at the Edge",
+  "date": "2026-12-15T17:11:38.463Z",
   "managers": [
+   "JP",
    "Hailey"
   ],
-  "gist": "Hailey's -1.0 luck is tied with Llorente's for worst; two six-point losses account for a win, though her 1-5 stretch since Week 9 is simply scoring.",
-  "replaces": "tale-unlucky",
-  "body": "Hailey is 5-9 and ninth in scoring with 1,762.2 points, so nobody is calling her a juggernaut. But the all-play numbers give her a luck score of -1.0, tied with Llorente for the worst in the league, which means her record is about one win worse than her scoring deserves. Opponents have also scored 1,943.5 against her, about 138.8 a game, which is a lot of points for a team's own lineup to be asked to cover.\n\nTwo games explain most of it. In Week 1 she lost 133-139 to TY, and in Week 4 she lost 169-175 to Tadhg. Both were by six points. That second one was her season high of 168.6, and a score like that is supposed to win something. Her 152 in Week 5 also lost, to Dambro 172-152, which means two of her three best scores of the year were losses, one of them to her fiancé. Meanwhile she won a game with 94 (94-86 over Llorente in Week 6). Flip those two six-point losses and she is 7-7.\n\nTo be fair, luck explains one win and not the slide. Over her first eight games she went 4-4 while averaging about 139, which is right around Jason's season average. Over her last six she is 1-5 and averaging about 108. The first half deserved better, and the second half deserved what it got."
- },
- {
-  "key": "wk15-tale-jason-soft",
-  "tag": "Stat Desk",
-  "head": "Jason Played the League's Last-Place Team Four Times, Which Helps Explain His Luck Number",
-  "date": "2026-12-15T16:18:29.081Z",
-  "managers": [
-   "Jason"
-  ],
-  "gist": "Jason's +0.8 luck and third-lowest points against are helped by facing last-place Llorente four times; six of his eight wins came against the bottom three, and he is 2-5 against other playoff teams.",
-  "replaces": "tale-sheltered",
-  "body": "Jason is 8-6 with 1,970.3 points, fourth in the league, and his opponents have scored 1,838.8 against him, the third-lowest total behind David (1,800.0) and Tadhg (1,823.8). His luck number is +0.8, second only to David's +1.8, which means the all-play numbers think he deserves closer to 7.2 wins than 8.\n\nLook at who he played. Jason faced Llorente four times, nearly a third of his schedule, and nobody else in the league played the last-place team that often. He won three of them (176-130, 184-121 and 135-104) and the fourth was the 100-100 game that Llorente took on the decimals. Six of his eight wins came against Llorente, Chandler and Hailey, the bottom three teams in the standings. Against the other five playoff teams he is 2-5, and both wins were close: 126-125 over Dambro and 128-119 over Tadhg.\n\nNone of that makes his season fake. He has the higher scoring ceiling in his matchup this week and he has never been lower than sixth in the standings. But the schedule has been kind to him, and from here on every opponent is a playoff team. Jason, a Lions fan, has been told his whole life to enjoy a soft stretch while it lasts. This week it ends."
+  "body": "Sort the league by last-three-week scoring average and you get a table that looks like a staircase with a missing step. Seven teams sit between 138.9 and 161.1: David at 161.1, Dambro at 155.3, Tadhg at 151.4, TY at 143.3, Jason at 139.8, Bryce at 139.1 and Chandler at 138.9. That is a spread of 22.2 points for seven teams. Then you fall off the edge. JP is at 112.8, Llorente at 103.6 and Hailey at 99.6, and the gap between Chandler and JP alone is 26.1.\n\nTwo teams have made big moves in opposite directions. Hailey is averaging 26.3 points a game below her season mark of 125.9, the biggest drop anywhere, and she now sits below even Llorente. JP is 19.6 below his season average of 132.4, and he is the only playoff team in the bottom three, a full 27 points under the next-lowest playoff team, Jason. Llorente is down 10 from his usual 113.6.\n\nGoing up, the biggest leap belongs to David, at 11.8 points above his own average, and to Chandler and Bryce, who are both about nine and a half points above theirs. Those last two happen to play in the Toilet Bowl, where a hot streak is the best escape route available.\n\nThree-game samples are small and this league has plenty of surprises, so take it as a snapshot and not a prophecy. But if I had to pick which teams look like they are in the wrong week, it is JP, who has a playoff game against Tadhg, and Hailey, who has a bracket she would very much like to leave. The rest of the league seems to be arriving on time.",
+  "gist": "Seven teams average 138.9 to 161.1 over their last three, then a 26.1-point cliff to JP (112.8), Llorente (103.6) and Hailey (99.6), who is the biggest faller; JP is the only playoff team below the cliff."
  },
  {
   "key": "tale-tadhg-jump",
