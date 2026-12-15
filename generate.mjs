@@ -331,6 +331,13 @@ async function artStep() {
 }
 // Cuts each manager's costumed figure out of the finished banner.jpg into chars/<name>.jpg (run once after the art run, and again only if banner.jpg is redrawn).
 // Boxes are [name, width, height, left, top] on the 1536x1024 banner.
+let CROP_PAGE = null;
+async function cropWithBrowser(n, w, h, x, y) {
+  if (!CROP_PAGE) { CROP_PAGE = { browser: await chromium.launch() }; CROP_PAGE.page = await CROP_PAGE.browser.newPage(); }
+  const src = 'data:image/jpeg;base64,' + fs.readFileSync('banner.jpg').toString('base64');
+  const url = await CROP_PAGE.page.evaluate(async ([src, w, h, x, y]) => { const im = new Image(); await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error('banner.jpg could not be read')); im.src = src; }); const k = Math.min(1, 900 / h), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(im, x, y, w, h, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.88); }, [src, w, h, x, y]);
+  fs.writeFileSync(`chars/${n}.jpg`, Buffer.from(url.split(',')[1], 'base64'));
+}
 async function charsStep() {
   if (!fs.existsSync('banner.jpg')) throw new Error('banner.jpg is missing: run draft = art first');
   const BOXES = [
@@ -347,10 +354,11 @@ async function charsStep() {
   ];
   fs.mkdirSync('chars', { recursive: true });
   for (const [n, w, h, x, y] of BOXES) {
-    const args = ['banner.jpg', '-crop', `${w}x${h}+${x}+${y}`, '+repage', '-resize', 'x900>', '-quality', '88', `chars/${n}.jpg`];
-    try { execFileSync('convert', args); } catch { execFileSync('magick', args); }
+    try { const args = ['banner.jpg', '-crop', `${w}x${h}+${x}+${y}`, '+repage', '-resize', 'x900>', '-quality', '88', `chars/${n}.jpg`]; try { execFileSync('convert', args); } catch { execFileSync('magick', args); } }
+    catch (e) { await cropWithBrowser(n, w, h, x, y); } // no ImageMagick: use the browser that is already installed for the job
     console.log('cut', n);
   }
+  if (CROP_PAGE) await CROP_PAGE.browser.close();
 }
 async function main() {
   if (process.env.DRAFT_MODE === 'art') return artStep();
