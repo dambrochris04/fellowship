@@ -5,7 +5,20 @@ on:
     - cron: '40 14 * * 3'   # Wednesday 9:40 am Eastern in winter (EST). freeze.mjs skips whichever entry is not 9 am Eastern.
     - cron: '15 16 * * 0'   # Sunday: two entries so it lands at 12:15 pm Eastern in both summer (EDT) and winter (EST)
     - cron: '15 17 * * 0'   # (freeze.mjs skips whichever one is not 12 pm Eastern)
+    - cron: '0 0 13 4 *'    # April 12th, 8:00 pm Eastern (that is 00:00 UTC on the 13th; April is always daylight time): draw the draft order
+    - cron: '40 13 13 4 *'  # April 13th, 9:40 am Eastern: write the ten draft posts
   workflow_dispatch:         # lets you run it by hand from the Actions tab
+    inputs:
+      draft:
+        description: 'Draft reveal (leave on none for the normal weekly run)'
+        type: choice
+        options: [none, draw, posts, art]
+        default: none
+      redraw:
+        description: 'Draw again even if this year was already drawn (only with draft = draw)'
+        type: choice
+        options: ['no', 'yes']
+        default: 'no'
 permissions:
   contents: write
 jobs:
@@ -39,6 +52,8 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           MANAGER_NOTES: ${{ secrets.MANAGER_NOTES }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          DRAFT_MODE: ${{ (github.event.schedule == '0 0 13 4 *' && 'draw') || (github.event.schedule == '40 13 13 4 *' && 'posts') || (github.event.inputs.draft != 'none' && github.event.inputs.draft) || '' }}
+          DRAFT_FORCE: ${{ github.event.inputs.redraw }}
           RECAP: ${{ contains(github.event.schedule, '* * 0') && 'no' || 'yes' }}
       - name: Publish
         if: steps.fz.outputs.frozen != 'true'
@@ -46,6 +61,10 @@ jobs:
           git config user.name "fellowship-bot"
           git config user.email "bot@users.noreply.github.com"
           git add stories.json snapshots.json
+          [ -f banner.jpg ] && git add banner.jpg || true
+          [ -f backdrop.jpg ] && git add backdrop.jpg || true
+          [ -f draft-order.json ] && git add draft-order.json || true
+          [ -f draftposts.json ] && git add draftposts.json || true
           [ -f posters.json ] && git add posters.json || true
           [ -f writeups.json ] && git add writeups.json || true
           [ -f freeze.json ] && git add freeze.json || true
