@@ -11,22 +11,38 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Off-season check
+        id: fz
+        run: node freeze.mjs
+      - name: Keep the schedule alive during the freeze
+        if: steps.fz.outputs.frozen == 'true'
+        run: |
+          git config user.name "fellowship-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add freeze.json
+          git diff --cached --quiet || (git commit -m "Off-season check" && git push)
       - uses: actions/setup-node@v4
+        if: steps.fz.outputs.frozen != 'true'
         with:
           node-version: 20
-      - run: npm install playwright@1.49.1 --no-save
-      - run: npx playwright install --with-deps chromium
-      - run: node generate.mjs
+      - if: steps.fz.outputs.frozen != 'true'
+        run: npm install playwright@1.49.1 --no-save
+      - if: steps.fz.outputs.frozen != 'true'
+        run: npx playwright install --with-deps chromium
+      - if: steps.fz.outputs.frozen != 'true'
+        run: node generate.mjs
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           MANAGER_NOTES: ${{ secrets.MANAGER_NOTES }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       - name: Publish
+        if: steps.fz.outputs.frozen != 'true'
         run: |
           git config user.name "fellowship-bot"
           git config user.email "bot@users.noreply.github.com"
           git add stories.json snapshots.json
           [ -f posters.json ] && git add posters.json || true
           [ -f writeups.json ] && git add writeups.json || true
+          [ -f freeze.json ] && git add freeze.json || true
           [ -d posters ] && git add posters || true
           git diff --cached --quiet || (git commit -m "New weekly stories" && git push)
