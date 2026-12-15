@@ -1,5 +1,52 @@
 [
  {
+  "key": "wk15-pick",
+  "kind": "pick",
+  "week": 15,
+  "date": "2026-12-15T21:09:15.817Z",
+  "head": "Gandalf's Pick of the Week: Jason vs TY",
+  "caption": "",
+  "facts": "",
+  "scene": "A funny, epic cartoon scene: a wise old wizard with a long grey beard, a tall pointed grey hat and a gnarled wooden staff, wearing grey robes, stands in a sunny Middle-earth meadow between two comical fantasy heroes who are squaring off, nose to nose, with exaggerated determined faces and silly oversized foam weapons. The wizard looks amused and holds up a glowing crystal ball as if making a prediction. Cheering hobbits watch from a hillside.",
+  "file": "posters/wk15-pick.png",
+  "managers": [
+   "Jason",
+   "TY"
+  ]
+ },
+ {
+  "key": "wk14-recap",
+  "kind": "recap",
+  "week": 14,
+  "date": "2026-12-15T21:08:41.158Z",
+  "head": "Weekly Recap: Week 14",
+  "caption": "",
+  "facts": "",
+  "scene": "A funny, busy cartoon illustration of one whole week of a fantasy football league: a big Middle-earth tavern courtyard with several separate comic vignettes happening at once, each about one matchup. Here are the week's matchups. You do NOT have to show all of them or everyone: pick the funniest 2 to 5 moments and arrange them however makes the best, most entertaining picture, using only the people you need. Scene 1: TY (the person in attached photo 1) stands triumphantly over Hailey (the person in attached photo 2), who is flattened like a pancake with swirling stars. Scene 2: David (the person in attached photo 3) stands triumphantly over Chandler (the person in attached photo 4), who is flattened like a pancake with swirling stars. Scene 3: Tadhg (the person in attached photo 5) stands triumphantly over JP (the person in attached photo 6), who is flattened like a pancake with swirling stars. Scene 4: Jason (the person in attached photo 7) stands triumphantly over Llorente (the person in attached photo 8), who is flattened like a pancake with swirling stars. Scene 5: Dambro (the person in attached photo 9) beats Bryce (the person in attached photo 10) in a comic duel, and Bryce (the person in attached photo 10) is knocked on the seat of their pants. A wise grey wizard in the center holds a long parchment scorecard, shaking his head. Cheering hobbits fill the background.",
+  "file": "posters/wk14-recap.png",
+  "managers": [
+   "TY",
+   "David",
+   "Tadhg",
+   "Jason",
+   "Dambro"
+  ]
+ },
+ {
+  "key": "wk14-lucky",
+  "kind": "lucky",
+  "week": 14,
+  "date": "2026-12-15T21:08:12.032Z",
+  "head": "Jason Wins Without Trying",
+  "caption": "Somehow Jason survived Week 14 on just 135.4 points. Do not look too closely.",
+  "facts": "Jason won with only 135.4 points in Week 14, the lowest winning score of the week.",
+  "scene": "A funny cartoon scene: a smug hobbit-like character in a laurel wreath naps in a hammock holding a golden trophy, while a ring of exhausted, battered warriors stare at him in total disbelief.",
+  "file": "posters/wk14-lucky.png",
+  "managers": [
+   "Jason"
+  ]
+ },
+ {
   "key": "wk14-unlucky",
   "kind": "unlucky",
   "week": 14,
