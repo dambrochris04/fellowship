@@ -13,9 +13,10 @@
 body.art{background:linear-gradient(rgba(8,12,6,.5),rgba(8,12,6,.68)),url(backdrop.jpg) center/cover}
 @media(min-width:900px){body.art{background-attachment:scroll,fixed}}
 body.art .hero{background:linear-gradient(rgba(8,12,6,.62),rgba(8,12,6,.3) 22%,rgba(8,12,6,.05) 42%,rgba(8,12,6,.25)),url(banner.jpg) center bottom/min(100%,980px) auto no-repeat,url(backdrop.jpg) center/cover;background-color:#0b1208;min-height:max(420px,min(66vw,573px));justify-content:flex-start;padding-top:16px}
-body.art .hero h1{font-size:clamp(24px,4.4vw,42px)}body.art .hero .tree{width:48px;height:58px}
-body.art .hero .tag{font-size:clamp(15px,2vw,19px);margin-top:6px;max-width:700px}
-body.art #status{margin-top:8px;padding:2px 16px;font-size:clamp(15px,1.8vw,18px)}
+body.art .hero h1{font-size:clamp(24px,4.4vw,42px);letter-spacing:.07em}body.art .hero .in{gap:min(5vw,56px)}body.art .hero .tree{width:48px;height:58px}
+body.art .hero .tag{font-size:15px;margin-top:4px;max-width:min(96vw,960px);white-space:nowrap}
+@media(max-width:1000px){body.art .hero .tag{white-space:normal}}
+body.art #status{margin-top:2px;padding:2px 16px;font-size:clamp(15px,1.8vw,18px)}
 @media(max-width:700px){body.art .hero{background:linear-gradient(rgba(8,12,6,.62),rgba(8,12,6,.3) 22%,rgba(8,12,6,.05) 42%,rgba(8,12,6,.25)),url(banner.jpg) center bottom/cover;min-height:480px}}
 body.art .hero>svg.scene,body.art .hero .company{display:none}
 body.art .hero .tag{color:#f3e9c6;font-weight:600;text-shadow:0 1px 3px #000,0 0 10px #000,0 0 22px #000}
