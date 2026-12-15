@@ -1146,7 +1146,7 @@ function renderOdds() {
   $('oddsSub').textContent = !order.length ? 'The standings are unavailable right now, so only the odds are shown.'
     : locked ? 'Locked. These are the final regular-season standings, last place first.'
     : `Live. Last place holds the best odds, and the order updates as the season goes on. It locks when the regular season ends after Week ${regEnd}. Ties in wins are broken by points scored, and the lower scorer gets the better odds.`;
-  $('oddsSub').textContent = 'Last place holds the best odds. The draft order will be revealed on April 12th at 8:00 pm ET, drawn using exactly these percentages, and traded picks then move to their new owners in a snake draft.';
+  $('oddsSub').innerHTML = 'Last place holds the best odds. The draft order will be revealed on April 12th at 8:00 pm ET<br>The draft will take place the Sunday before Labor Day at 8:00 pm ET';
   $('odds').innerHTML = ODDS.map((o, i) => {
     const r = order[i];
     const who = r ? `${avatar(r.team)}<span>${esc(r.team.name)} <small>${r.w}-${r.l}${r.t ? '-' + r.t : ''}</small></span>` : '';
@@ -3342,7 +3342,21 @@ function renderSchedule(refocus) {
     ['sword', 'Record', w_ + l_ + t_ ? `${w_}-${l_}${t_ ? '-' + t_ : ''}` : '–', 'Completed regular season games'],
     ['up', 'Points scored', pf ? pf.toFixed(2) : '–', ''],
     ['down', 'Points against', pa ? pa.toFixed(2) : '–', ''],
-    ['cal', 'Up next', next ? next.oname : 'Season complete', next ? `Week ${next.w}` : '']
+    ['cal', ...(() => {
+      if (next) return ['Up next', next.oname, `Week ${next.w}`];
+      // once the season is decided, this box shows where the team finished
+      try { const fs = managerStats(me.name).seasons.find(x => String(x.season) === String(SEASON));
+        if (fs && !fs.open) { const top = /^(Champion|Runner-up|Third place)/.test(fs.finish);
+          return ['Final finish', top ? fs.finish.split(',')[0] : `${ord(fs.rank)} in the standings`, 'Season over' + (top ? '' : ', ' + fs.finish.split(',')[0].toLowerCase()) + (/Toilet Bowl/.test(fs.finish) ? ', Toilet Bowl champion' : '')]; } } catch (e) {}
+      // after the regular season: show this week's playoff or Toilet Bowl game, a bye, or that the team's season is done
+      try {
+        if (curWeek > regEnd && curWeek <= 18) { const pp = playoffPairs(liveWeek), g = pp && pp.pairs.find(m => m.a === id || m.b === id), done = g && isFinal(liveWeek);
+          if (g && !done) { const o = g.a === id ? g.b : g.a; return ['Up next', (teams[o] || {}).name || '?', `Week ${liveWeek}, ${g.br === 'l' ? 'Toilet Bowl' : 'Playoffs'}`]; }
+          if (pp && pp.byes.includes(id) && !isFinal(liveWeek)) return ['Up next', 'Bye week', `Week ${liveWeek}, Playoffs`];
+          if (curWeek <= 17) return ['Up next', 'No more games', 'Done for the season']; }
+      } catch (e) {}
+      return ['Up next', 'Season complete', ''];
+    })()]
   ];
   $('schBody').innerHTML = `<div class="mhead">${avatar(me)}<h3>${esc(me.name)}</h3></div>` + cardsHTML(cards) +
     `<h3>Schedule</h3><div class="scroll"><table style="min-width:520px"><thead><tr><th>Week</th><th class="l">Opponent</th><th>Result</th><th>Score (${esc(me.name)} first)</th><th class="l">Notes</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>` +
