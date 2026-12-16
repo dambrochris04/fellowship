@@ -4769,7 +4769,7 @@ function renderPicks() {
     if (f && gn && liveWin(true) && ((f.a === gn.a && f.b === gn.b) || (f.a === gn.b && f.b === gn.a))) {
       const para = String(gn.e.body).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean)[0] || '', ex = para.replace(/\*\*/g, '');
       const pid = gandalfPickId(gn), pnm = pid != null && teams[pid] ? teams[pid].name : '';
-      let spread = 'to win'; try { const P = lineupFor(pid), O = lineupFor(pid === f.a ? f.b : f.a); if (P && O && P.proj > 0 && O.proj > 0) { const d = Math.round((P.proj - O.proj) * 2) / 2; spread = d === 0 ? 'PK' : d > 0 ? '-' + d.toFixed(1) : '+' + Math.abs(d).toFixed(1); } } catch (e) {}
+      const spread = 'to win';
       gG = `<div class="gnote"><b>Gandalf's Pick of the Week</b>${pnm ? `<p class="gpick"><b>${esc(pnm)} ${esc(spread)}</b></p>` : ''}<p>${esc(ex.length > 520 ? ex.slice(0, 517).replace(/\s+\S*$/, '') + '...' : ex)}</p><button class="back" data-gstory="x-${esc(gn.e.key || EXTRA_STORIES.indexOf(gn.e))}">Read Gandalf's full pick</button></div>`;
     } } catch (e) { console.warn(e); }
   try { if (f) { const mine_ = f; g += `<div class="pgame pkx">${gG}${pkLineups(f)}${pkGraph(f)}</div>`; } else g += gG; } catch (e) { console.warn(e); }
