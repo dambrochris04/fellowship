@@ -75,6 +75,7 @@ jobs:
           [ -f draftposts.json ] && git add draftposts.json || true
           [ -f posters.json ] && git add posters.json || true
           [ -f writeups.json ] && git add writeups.json || true
+          [ -f predictions.json ] && git add predictions.json || true
           [ -f freeze.json ] && git add freeze.json || true
           [ -d posters ] && git add posters || true
           git diff --cached --quiet || (git commit -m "New weekly stories" && git push)
