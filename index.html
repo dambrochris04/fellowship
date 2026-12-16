@@ -691,7 +691,7 @@ footer p+p{bottom:42px}
 
   <section class="panel" id="p-winnings" role="tabpanel" hidden>
     <h2>The Spoils</h2><svg class="orn"><use href="#orn"/></svg>
-    <div class="tabs" id="winTabs"><button data-k="season" aria-pressed="true">Each Season</button><button data-k="all" aria-pressed="false">All-Time</button></div>
+    <div class="tabs" id="winTabs"></div>
     <div id="w-season">
       <div class="tabs" id="winSeasons"></div>
       <p class="sub" id="poolLine">Counting the gold…</p>
@@ -1476,7 +1476,7 @@ function netChart(id, items) {
   }).join('') + '</div>';
 }
 
-let curWin = 'season', curWinS = null, curWinMgr = null, WIN_RES = null;
+let winPicked = false, curWin = '', curWinS = null, curWinMgr = null, WIN_RES = null;
 function winAllStats(name) {
   const keys = Object.keys(SEASON_RESULTS).sort(), a = { net: 0, tot: 0, fin: 0, finTot: 0, highs: 0, highUsd: 0, riv: 0, rivUsd: 0, reg: 0, pts: 0, champ: 0, run: 0, third: 0, n: 0 };
   keys.forEach(k => { const r = SEASON_RESULTS[k]; if (!r || !r.rows) return; const row = r.rows.find(x => x.name === name); if (!row) return; const id = row.id, pay = r.cfg.pay; a.n++;
@@ -1509,15 +1509,12 @@ function renderWinAll() {
 function renderWinnings(res) {
   if (res) WIN_RES = res; res = WIN_RES; if (!res) return;
   const keys = Object.keys(SEASON_RESULTS).sort().reverse();
-  if (!curWinS || !SEASON_RESULTS[curWinS]) curWinS = String(res.season || SEASON);
-  $('winSeasons').innerHTML = keys.length > 1 ? keys.map(k => `<button data-k="${esc(k)}" aria-pressed="${k === curWinS}">${esc(k)}</button>`).join('') : '';
-  $('winSeasons').hidden = keys.length < 2;
-  $('poolLine').hidden = false;
-  const cur = SEASON_RESULTS[curWinS] || res;
-  winSeasonRender(cur);
-  $('netH').textContent = String(cur.season) === String(SEASON) ? 'Net Profit This Season' : `Net Profit, ${cur.season}`;
-  document.querySelectorAll('#winTabs button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.k === curWin); if (b.dataset.k === 'season') b.textContent = `${cur.season || curWinS} Season`; });
-  $('w-season').hidden = curWin !== 'season'; $('w-all').hidden = curWin !== 'all';
+  if (!winPicked || (curWin !== 'all' && !keys.includes(curWin))) curWin = keys.length ? keys[0] : String(res.season || SEASON);
+  $('winTabs').innerHTML = keys.map(k => `<button data-k="${esc(k)}" aria-pressed="${k === curWin}">${esc(k)}</button>`).join('') + `<button data-k="all" aria-pressed="${curWin === 'all'}">All-Time</button>`;
+  $('winSeasons').hidden = true;
+  const cur = curWin === 'all' ? null : (SEASON_RESULTS[curWin] || res);
+  if (cur) { winSeasonRender(cur); $('netH').textContent = String(cur.season) === String(SEASON) ? 'Net Profit This Season' : `Net Profit, ${cur.season}`; }
+  $('w-season').hidden = curWin === 'all'; $('w-all').hidden = curWin !== 'all';
   if (curWin === 'all') renderWinAll();
 }
 function winSeasonRender(res) {
@@ -1663,6 +1660,7 @@ function renderHistory(refocus) {
   $('h-all').hidden = curHist !== 'all';
   $('h-season').hidden = curHist === 'all';
   if (curHist !== 'all') renderSeasonPane(items[curHist], perSeason[curHist]);
+  try { renderWinnings(); } catch (e) { console.warn(e); }
 }
 
 function managerStats(name) {
@@ -3376,7 +3374,7 @@ function weekCurve(PA, PB, t0, t1, now, N) {
     return p.proj * cl((t - Math.max(p.kick, now)) / WK_DUR);
   };
   const side = (P, t) => { let s = 0, r = 0, n = 0; P.forEach(p => { const f = fr(p, t); s += acc(p, t); r += p.proj * (1 - f); n += 1 - f; }); return { v: s + r, s, n }; };
-  const at = t => { const a = side(PA, t), b = side(PB, t), n = a.n + b.n; let p = phi((a.v - b.v) / Math.sqrt(36 * Math.max(n, 1) + 4)); if (n > 0.05) p = Math.min(.99, Math.max(.01, p)); return { p, a: a.s, b: b.s }; };
+  const at = t => { const a = side(PA, t), b = side(PB, t), n = a.n + b.n; let p = phi((a.v - b.v) / Math.sqrt(36 * Math.max(n, 1) + 4)); if (n > 0.05 || t > now) p = Math.min(.99, Math.max(.01, p)); return { p, a: a.s, b: b.s }; };
   const ts = [], ps = [];
   for (let i = 0; i <= N; i++) { const t = t0 + (t1 - t0) * i / N; ts.push(t); ps.push(at(t).p); }
   const contrib = (P, t, win) => P.map(p => ({ p, d: acc(p, t) - acc(p, t - win) })).filter(x => x.d > 0.05 && x.p.n).sort((x, y) => y.d - x.d);
@@ -3909,7 +3907,8 @@ $('p-live').onclick = e => {
   if (t) liveAct(t);
 };
 $('p-live').onkeydown = e => { if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('click')) liveAct(e.target); };
-$('winTabs').onclick = e => { const b = e.target.closest('button'); if (b) { curWin = b.dataset.k; renderWinnings(); } };
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-gstory]'); if (b) openStory(b.dataset.gstory); });
+$('winTabs').onclick = e => { const b = e.target.closest('button'); if (b) { winPicked = true; curWin = b.dataset.k; renderWinnings(); } };
 $('winSeasons').onclick = e => { const b = e.target.closest('button'); if (b) { curWinS = b.dataset.k; renderWinnings(); } };
 $('winMgrs').onclick = e => { const b = e.target.closest('button'); if (b) { curWinMgr = b.dataset.k; renderWinAll(); } };
 $('schTabs').onclick = e => { const b = e.target.closest('button'); if (b) { curSch = b.dataset.k; renderSchedule(true); } };
@@ -4693,7 +4692,7 @@ function renderPicks() {
     if (f && gn && liveWin(true) && ((f.a === gn.a && f.b === gn.b) || (f.a === gn.b && f.b === gn.a))) {
       const para = String(gn.e.body).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean)[0] || '', ex = para.replace(/\*\*/g, '');
       const pid = gandalfPickId(gn), pnm = pid != null && teams[pid] ? teams[pid].name : '';
-      gG = `<div class="gnote"><b>Gandalf's Pick of the Week</b>${pnm ? `<p class="gpick"><b>Gandalf picks ${esc(pnm)} to win.</b></p>` : ''}<p>${esc(ex.length > 520 ? ex.slice(0, 517).replace(/\s+\S*$/, '') + '...' : ex)}</p>${gandalfLive(f.a, f.b)}<button class="back" data-go="live">Read Gandalf's full pick on the Live tab</button></div>`;
+      gG = `<div class="gnote"><b>Gandalf's Pick of the Week</b>${pnm ? `<p class="gpick"><b>Gandalf's pick of the week: ${esc(pnm)} to win</b></p>` : ''}<p>${esc(ex.length > 520 ? ex.slice(0, 517).replace(/\s+\S*$/, '') + '...' : ex)}</p><button class="back" data-gstory="x-${esc(gn.e.key || EXTRA_STORIES.indexOf(gn.e))}">Read Gandalf's full pick</button></div>`;
     } } catch (e) { console.warn(e); }
   try { if (f) { const mine_ = f; g += `<div class="pgame pkx">${gG}${pkLineups(f)}${pkGraph(f)}</div>`; } else g += gG; } catch (e) { console.warn(e); }
   try { const rr = pkResult(); if (rr) g = rr; } catch (e) { console.warn(e); }
