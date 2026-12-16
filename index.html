@@ -1730,12 +1730,12 @@ function renderManagers(refocus) {
   const cards = [
     ['sword', 'Record', g.length ? `${wins}-${losses}${ties ? '-' + ties : ''}` : '–', 'Regular season games'],
     ['cup', 'Championships', String(titles.length), titles.join(', ')],
+    ['cup', 'Podiums', String(podiums.length), podiums.length ? podiums.map(x => `${x.season} ${x.score === 1 ? 'champion' : x.score === 2 ? 'runner-up' : 'third'}`).join(', ') : 'Top 3 playoff finishes, all time'],
     ['cup', 'Best season finish', best ? best.finish.split(',')[0] : '–', best ? (best.score >= 4 ? `${best.season}, ${ord(best.rank)} in the regular season` : String(best.season)) : 'Not decided yet'],
     ['sword', 'Best record against', bestVs ? bestVs.n : '–', bestVs ? rec_(bestVs) : 'No games yet'],
     ['down', 'Worst record against', worstVs ? worstVs.n : '–', worstVs ? rec_(worstVs) : 'No games yet'],
     ['up', 'Highest score', hi ? hi.pts.toFixed(2) : '–', hi ? gameTxt(hi) : ''],
     ['down', 'Lowest score', lo ? lo.pts.toFixed(2) : '–', lo ? gameTxt(lo) : ''],
-    ['cup', 'Podiums', String(podiums.length), podiums.length ? podiums.map(x => `${x.season} ${x.score === 1 ? 'champion' : x.score === 2 ? 'runner-up' : 'third'}`).join(', ') : 'Top 3 playoff finishes, all time'],
     ['swap', 'Avg trades per season', trS.length ? (trS.reduce((a, x) => a + x.trades, 0) / trS.length).toFixed(1) : '–', trS.length ? `${trS.reduce((a, x) => a + x.trades, 0)} trade${trS.reduce((a, x) => a + x.trades, 0) === 1 ? '' : 's'} over ${trS.length} season${trS.length === 1 ? '' : 's'}` : 'Trade counts are loading']
   ];
   $('mgrBody').innerHTML = `<div class="mhead">${t ? avatar(t) : ''}<h3>${esc(curMgr)}</h3></div>` +
@@ -3374,7 +3374,7 @@ function weekCurve(PA, PB, t0, t1, now, N) {
     return p.proj * cl((t - Math.max(p.kick, now)) / WK_DUR);
   };
   const side = (P, t) => { let s = 0, r = 0, n = 0; P.forEach(p => { const f = fr(p, t); s += acc(p, t); r += p.proj * (1 - f); n += 1 - f; }); return { v: s + r, s, n }; };
-  const at = t => { const a = side(PA, t), b = side(PB, t), n = a.n + b.n; let p = phi((a.v - b.v) / Math.sqrt(36 * Math.max(n, 1) + 4)); if (n > 0.05 || t > now) p = Math.min(.99, Math.max(.01, p)); return { p, a: a.s, b: b.s }; };
+  const at = t => { const a = side(PA, t), b = side(PB, t), n = a.n + b.n; let p = phi((a.v - b.v) / Math.sqrt(36 * Math.max(n, 1) + 4)); if (n > 0.05 || t > now) p = Math.min(.97, Math.max(.03, p)); return { p, a: a.s, b: b.s }; };
   const ts = [], ps = [];
   for (let i = 0; i <= N; i++) { const t = t0 + (t1 - t0) * i / N; ts.push(t); ps.push(at(t).p); }
   const contrib = (P, t, win) => P.map(p => ({ p, d: acc(p, t) - acc(p, t - win) })).filter(x => x.d > 0.05 && x.p.n).sort((x, y) => y.d - x.d);
@@ -3745,6 +3745,31 @@ async function loadProj() {
     if (!Object.keys(map).length) map = null;
   } catch (e) { console.warn(e); }
   PROJ = { w: liveWeek, t: nowMs(), map };
+  try { if (await loadFutProj()) { PM_CACHE = { key: '', m: null }; try { renderRace(); } catch (e) {} } } catch (e) { console.warn(e); }
+}
+/* Sleeper's projections for the weeks still to come, so later playoff rounds are priced from each manager's current lineup instead of a season average */
+let FUT = { w: 0, t: 0, maps: {} };
+async function loadFutProj() {
+  if (FUT.w === liveWeek && nowMs() - FUT.t < 1800000) return false;
+  const maps = {};
+  await Promise.all(Array.from({ length: Math.max(0, 17 - liveWeek) }, (_, i) => liveWeek + 1 + i).map(async w => {
+    try {
+      const r = await fetch(`https://api.sleeper.com/projections/nfl/${SEASON}/${w}?season_type=regular&position[]=QB&position[]=RB&position[]=WR&position[]=TE&position[]=K&position[]=DEF`);
+      if (!r.ok) return; const arr = await r.json(), m = {};
+      arr.forEach(x => { const v = x.stats && x.stats[SCORING_FIELD]; if (v != null) m[x.player_id] = Number(v) || 0; });
+      if (Object.keys(m).length) maps[w] = m;
+    } catch (e) { /* no projection for that week yet */ }
+  }));
+  FUT = { w: liveWeek, t: nowMs(), maps };
+  return Object.keys(maps).length > 0;
+}
+/* A manager's projected total for a later week: Sleeper's projection for the starters in their lineup right now */
+function futureMu(id, wk) {
+  try {
+    const m = (weeks[liveWeek] || []).find(x => x.roster_id === id), P = FUT.maps[wk]; if (!m || !P || !m.starters) return null;
+    let t = 0, n = 0; m.starters.forEach(pid => { if (pid && pid !== '0' && P[pid] != null) { t += P[pid]; n++; } });
+    return n >= Math.max(5, m.starters.length - 2) ? t : null;
+  } catch (e) { return null; }
 }
 let STATS = { w: 0, t: 0, map: null };
 async function loadStats(force) {
@@ -4168,7 +4193,7 @@ function bracketModel(pm, res) {
   // (empty lineups, or weeks Sleeper has no projections for yet, fall back to the scoring average)
   // Playoff weeks: use each team's actual lineup (projected points still to come from the starters who have not played) instead of the season average
   const remP = {}, remF = {};
-  try { if (liveWeek > regEnd && PLAYERS) ids.forEach(id => { const L = lineupFor(id); const left = L ? L.proj - L.cur : 0; if (L && L.rows && L.rows.length && (left > 1 || (L.rem === 0 && L.cur > 0))) { remP[id] = Math.max(0, left); remF[id] = Math.min(1, L.rem / L.rows.length); } }); } catch (e) { console.warn(e); }
+  try { if (liveWeek > regEnd && PLAYERS) ids.forEach(id => { const L = lineupFor(id); const asSet = L && L.rows.every(r => r.name !== 'Empty slot') && L.projAsSet > 0 ? L.projAsSet : (L ? L.proj : 0), left = L ? asSet - L.cur : 0; if (L && L.rows && L.rows.length && (left > 1 || (L.rem === 0 && L.cur > 0))) { remP[id] = Math.max(0, left); remF[id] = Math.min(1, L.rem / L.rows.length); } }); } catch (e) { console.warn(e); }
   const SD = 19, N = 10000, f = nflFrac();
   const ptsOf = (wk, id) => { const e = (weeks[wk] || []).find(x => x.roster_id === id); return e && e.points ? e.points : 0; };
   const all = [].concat(nodesW.map(m => ({ k: 'w' + m.m, m, br: 'w' })), nodesL.map(m => ({ k: 'l' + m.m, m, br: 'l' })));
@@ -4204,8 +4229,8 @@ function bracketModel(pm, res) {
         let fr = 0;
         if (!done && wk === curWeek && pa + pb > 0) fr = f != null ? f : Math.min(0.95, (pa + pb) / (mu[a] + mu[b]));
         const rf = 1 - fr, useL = !done && wk === curWeek && remP[a] != null && remP[b] != null;
-        const sa = useL ? pa + remP[a] + (remF[a] > 0 ? SD * Math.sqrt(remF[a]) * gauss() : 0) : (done ? 0 : pa) + (done ? pa : (rf > 0 ? mu[a] * rf + SD * Math.sqrt(rf) * gauss() : 0));
-        const sb = useL ? pb + remP[b] + (remF[b] > 0 ? SD * Math.sqrt(remF[b]) * gauss() : 0) : (done ? 0 : pb) + (done ? pb : (rf > 0 ? mu[b] * rf + SD * Math.sqrt(rf) * gauss() : 0));
+        const sa = useL ? pa + remP[a] + (remF[a] > 0 ? SD * Math.sqrt(remF[a]) * gauss() : 0) : (done ? 0 : pa) + (done ? pa : (rf > 0 ? (wk > curWeek && futureMu(a, wk) != null ? futureMu(a, wk) : mu[a]) * rf + SD * Math.sqrt(rf) * gauss() : 0));
+        const sb = useL ? pb + remP[b] + (remF[b] > 0 ? SD * Math.sqrt(remF[b]) * gauss() : 0) : (done ? 0 : pb) + (done ? pb : (rf > 0 ? (wk > curWeek && futureMu(b, wk) != null ? futureMu(b, wk) : mu[b]) * rf + SD * Math.sqrt(rf) * gauss() : 0));
         const aWins = x.br === 'l' ? sa < sb : sa >= sb;
         if (aWins) { w = a; l = b; } else { w = b; l = a; }
       }
@@ -4692,7 +4717,8 @@ function renderPicks() {
     if (f && gn && liveWin(true) && ((f.a === gn.a && f.b === gn.b) || (f.a === gn.b && f.b === gn.a))) {
       const para = String(gn.e.body).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean)[0] || '', ex = para.replace(/\*\*/g, '');
       const pid = gandalfPickId(gn), pnm = pid != null && teams[pid] ? teams[pid].name : '';
-      gG = `<div class="gnote"><b>Gandalf's Pick of the Week</b>${pnm ? `<p class="gpick"><b>Gandalf's pick of the week: ${esc(pnm)} to win</b></p>` : ''}<p>${esc(ex.length > 520 ? ex.slice(0, 517).replace(/\s+\S*$/, '') + '...' : ex)}</p><button class="back" data-gstory="x-${esc(gn.e.key || EXTRA_STORIES.indexOf(gn.e))}">Read Gandalf's full pick</button></div>`;
+      let spread = 'to win'; try { const P = lineupFor(pid), O = lineupFor(pid === f.a ? f.b : f.a); if (P && O && P.proj > 0 && O.proj > 0) { const d = Math.round((P.proj - O.proj) * 2) / 2; spread = d === 0 ? 'PK' : d > 0 ? '-' + d.toFixed(1) : '+' + Math.abs(d).toFixed(1); } } catch (e) {}
+      gG = `<div class="gnote"><b>Gandalf's Pick of the Week</b>${pnm ? `<p class="gpick"><b>${esc(pnm)} ${esc(spread)}</b></p>` : ''}<p>${esc(ex.length > 520 ? ex.slice(0, 517).replace(/\s+\S*$/, '') + '...' : ex)}</p><button class="back" data-gstory="x-${esc(gn.e.key || EXTRA_STORIES.indexOf(gn.e))}">Read Gandalf's full pick</button></div>`;
     } } catch (e) { console.warn(e); }
   try { if (f) { const mine_ = f; g += `<div class="pgame pkx">${gG}${pkLineups(f)}${pkGraph(f)}</div>`; } else g += gG; } catch (e) { console.warn(e); }
   try { const rr = pkResult(); if (rr) g = rr; } catch (e) { console.warn(e); }
