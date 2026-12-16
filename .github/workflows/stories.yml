@@ -12,10 +12,10 @@ on:
       draft:
         description: 'Draft reveal (leave on none for the normal weekly run)'
         type: choice
-        options: [none, draw, posts, art, chars, portraits]
+        options: [none, draw, posts, art, chars, portraits, standees]
         default: none
       only:
-        description: 'Only with draft = portraits: redo just these managers (for example ty or ty, jp). Leave empty for all ten.'
+        description: 'Only with draft = portraits or standees: redo just these managers (for example ty or ty, jp). Leave empty for all ten.'
         type: string
         default: ''
       redraw:
