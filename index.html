@@ -761,6 +761,9 @@ footer p+p{bottom:42px}
       <h3>League Records</h3>
       <p class="sub" id="factsSub" style="text-align:left;margin-bottom:10px"></p>
       <div id="allFacts"></div>
+      <h3>All-Time Regular Season Standings</h3>
+      <p class="sub" id="allStSub" style="text-align:left;margin-bottom:10px"></p>
+      <div class="scroll" id="allStand"></div>
     </div>
   </section>
 </main>
@@ -1655,6 +1658,15 @@ function renderHistory(refocus) {
   const total = n => Object.values(netBy[n]).reduce((a, b) => a + b, 0);
   const live = k => String(k) === String(SEASON) && !(items[k].res && items[k].res.champion != null);
 
+  try {
+    const T = {}; let nSeasons = 0;
+    Object.values(SEASON_RESULTS).forEach(r => { if (!r || !r.scores) return; let any = false;
+      Object.entries(r.scores).forEach(([id, list]) => { const n = r.name(+id); if (!n) return; list.forEach(g => { if (g.week > r.regEnd || !(g.pts > 0 || g.oppPts > 0)) return; any = true; const t = T[n] = T[n] || { n, w: 0, l: 0, t: 0 }; if (g.pts > g.oppPts) t.w++; else if (g.pts < g.oppPts) t.l++; else t.t++; }); });
+      if (any) nSeasons++; });
+    const L = Object.values(T).map(t => Object.assign(t, { gp: t.w + t.l + t.t, pct: (t.w + t.t / 2) / Math.max(1, t.w + t.l + t.t) })).sort((a, b) => b.pct - a.pct || b.w - a.w);
+    $('allStSub').textContent = L.length ? `Regular season records across ${nSeasons} season${nSeasons === 1 ? '' : 's'}, including the current one so far. Ranked by winning percentage.` : '';
+    $('allStand').innerHTML = L.length ? `<table style="min-width:360px"><thead><tr><th></th><th class="team">Manager</th><th>Record</th><th>Win %</th></tr></thead><tbody>` + L.map((t, i) => `<tr><td class="rank">${i + 1}</td><td class="nm">${esc(t.n)}</td><td>${recStr(t)}</td><td>${(t.pct * 100).toFixed(1)}%</td></tr>`).join('') + '</tbody></table>' : '';
+  } catch (e) { console.warn('all-time standings skipped', e); }
   try { renderHof(); } catch (e) { console.warn('hall of fame skipped', e); }
 
   const keys = seasons.slice().reverse();
@@ -1733,7 +1745,7 @@ function renderManagers(refocus) {
     cardsHTML([['sword', 'All-time all-play', apRec(ap), `${Math.round(apPct * 100)}% of ${apG} matchups`], ['cup', 'Average weekly rank', ap.weeks ? (ap.rankSum / ap.weeks).toFixed(1) + ' of 10' : '–', `Over ${ap.weeks} week${ap.weeks === 1 ? '' : 's'}, 1st is best`]]) +
     (ap.seasons.length > 1 ? `<div class="scroll" style="margin-top:12px"><table style="min-width:320px"><thead><tr><th>Season</th><th>All-play record</th><th>Win %</th></tr></thead><tbody>` + ap.seasons.slice().reverse().map(x => `<tr><td><b>${esc(x.season)}</b></td><td>${apRec(x)}</td><td>${Math.round((x.w + x.t / 2) / (x.w + x.l + x.t) * 100)}%</td></tr>`).join('') + '</tbody></table></div>' : '') : '';
   const cards = [
-    ['sword', 'Record', g.length ? `${wins}-${losses}${ties ? '-' + ties : ''}` : '–', 'Regular season games'],
+    ['sword', 'All-time record', g.length ? `${wins}-${losses}${ties ? '-' + ties : ''}` : '–', 'Regular season games'],
     ['cup', 'Championships', String(titles.length), titles.join(', ')],
     ['cup', 'Podiums', String(podiums.length), podiums.length ? podiums.map(x => `${x.season} ${x.score === 1 ? 'champion' : x.score === 2 ? 'runner-up' : 'third'}`).join(', ') : 'Top 3 playoff finishes, all time'],
     ['cup', 'Best season finish', best ? best.finish.split(',')[0] : '–', best ? (best.score >= 4 ? `${best.season}, ${ord(best.rank)} in the regular season` : String(best.season)) : 'Not decided yet'],
@@ -1914,8 +1926,8 @@ function renderSeasonPane(it, nets) {
   if (r) { h += seasonAccolades(r, open, k); ensureSeasonProj(String(k), r); }
   if (r && !open) { try { h += playoffResultsHTML(r); } catch (e) { console.warn('playoff results skipped', e); } }
   if (r) {
-    h += `<h3>Regular Season Standings</h3><div class="scroll"><table style="min-width:420px"><thead><tr><th></th><th class="team">Manager</th><th>Record</th><th>Points For</th><th>Net</th></tr></thead><tbody>` +
-      r.order.map((o, i) => `<tr><td class="rank">${i + 1}</td><td class="nm">${esc(nm(o.id))}</td><td>${recStr(o)}</td><td>${o.pf.toFixed(2)}</td><td>${nets && nets[nm(o.id)] != null ? sg(nets[nm(o.id)]) : '–'}</td></tr>`).join('') + '</tbody></table></div>';
+    h += `<h3>Regular Season Standings</h3><div class="scroll"><table style="min-width:420px"><thead><tr><th></th><th class="team">Manager</th><th>Record</th><th>Points For</th></tr></thead><tbody>` +
+      r.order.map((o, i) => `<tr><td class="rank">${i + 1}</td><td class="nm">${esc(nm(o.id))}</td><td>${recStr(o)}</td><td>${o.pf.toFixed(2)}</td></tr>`).join('') + '</tbody></table></div>';
   }
   $('h-season').innerHTML = h;
 }
@@ -3720,8 +3732,11 @@ function renderSchedule(refocus) {
           if (curWeek <= 17) return ['Up next', 'No more games', 'Done for the season']; }
       } catch (e) {}
       return ['Up next', 'Season complete', ''];
-    })()]
-  ];
+    })()],
+    (() => { try { const res = SEASON_RESULTS[SEASON], row = finalTable(res).find(x => x.id === id);
+      if (row) return ['sword', `${SEASON} regular season record`, `${row.w}-${row.l}${row.t ? '-' + row.t : ''}`, `${ord(row.rank)} in the standings${res.regDone ? ', final' : ''}`]; } catch (e) {}
+      return null; })()
+  ].filter(Boolean);
   $('schBody').innerHTML = `<div class="mhead">${avatar(me)}<h3>${esc(me.name)}</h3></div>` + cardsHTML(cards) +
     `<h3>Schedule</h3><div class="scroll"><table style="min-width:520px"><thead><tr><th>Week</th><th class="l">Opponent</th><th>Result</th><th>Score (${esc(me.name)} first)</th><th class="l">Notes</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>` +
     '<p class="sub" style="margin-top:12px">The regular season only. Playoff games are shown on the Live tab as they happen.</p>';
