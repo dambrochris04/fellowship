@@ -332,6 +332,7 @@ tr.cur td{background:rgba(199,154,58,.22)}
 .pgame{border:2px solid var(--ink);border-radius:6px;padding:16px;background:rgba(255,255,255,.28);margin-bottom:6px}
 .gbadge{position:absolute;top:-8px;right:-6px;width:26px;height:30px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}.gbadge svg{width:100%;height:100%}.wkpp{display:flex;flex-direction:column;gap:1px;font-size:.82rem;color:var(--mute);text-align:center}.wkpp b{color:var(--ink)}
 .gpick{font-size:1.1rem;margin:6px 0}.gpick b{color:var(--ink)}
+.medal{font-size:.85em;margin-left:2px;vertical-align:1px}
 .pwhy{text-align:center;font-style:italic;color:var(--mute);margin-bottom:12px}
 .pbtns{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:stretch}
 .pbtn{all:unset;position:relative;box-sizing:border-box;cursor:pointer;text-align:center;padding:14px 8px;border:2px solid var(--ink);border-radius:6px;background:var(--vellum2);display:flex;flex-direction:column;gap:2px;justify-content:center}
@@ -925,6 +926,14 @@ const cutImg = (n, alt, extra) => { const f = MANAGER_PHOTOS[n]; if (!f) return 
 const avatar = t => MANAGER_PHOTOS[t.name] ? artImg(t.name, 'av', t.name) : t.avatar ? `<img class="av" src="${t.avatar}" alt="" onerror="this.style.visibility='hidden'">` : '<span class="av"></span>';
 
 let ST_SORT = null, ST_ARGS = null; // ST_SORT: { k: 'pf' | 'pa', dir: 1 (most to least) | -1 }
+/* A manager who finished on last season's podium wears the medal this season: gold champion, silver runner-up, bronze third. */
+function medalFor(name) {
+  try {
+    const py = String(Number(SEASON) - 1), r = SEASON_RESULTS[py]; if (!r || r.champion == null) return '';
+    const m = r.championName === name ? ['🥇', 'champion'] : r.runnerUpName === name ? ['🥈', 'runner-up'] : r.thirdName === name ? ['🥉', 'third place'] : null;
+    return m ? ` <span class="medal" role="img" title="${py} ${m[1]}" aria-label="${py} ${m[1]}">${m[0]}</span>` : '';
+  } catch (e) { return ''; }
+}
 function renderStandings(season, week) {
   ST_ARGS = [season, week];
   const rows = Object.values(teams).sort((x, y) => y.w - x.w || y.pf - x.pf);
@@ -933,7 +942,7 @@ function renderStandings(season, week) {
   const rank = new Map(rows.map((t, i) => [t, i])), view = ST_SORT ? rows.slice().sort((x, y) => ST_SORT.dir * (y[ST_SORT.k] - x[ST_SORT.k]) || rank.get(x) - rank.get(y)) : rows;
   const th = (k, label) => `<th class="sortable" data-sort="${k}" role="button" tabindex="0" aria-sort="${ST_SORT && ST_SORT.k === k ? (ST_SORT.dir > 0 ? 'descending' : 'ascending') : 'none'}">${label}${ST_SORT && ST_SORT.k === k ? (ST_SORT.dir > 0 ? ' ▼' : ' ▲') : ''}</th>`;
   $('stBody').innerHTML = `<table><thead><tr><th></th><th class="team">Manager</th><th>W</th><th>L</th><th>T</th>${th('pf', 'Points For')}${th('pa', 'Points Against')}</tr></thead><tbody>` +
-    view.map(t => { const i = rank.get(t); return `<tr class="${(i === 0 ? 'first' : i === rows.length - 1 ? 'last' : '') + (i === PT - 1 && !ST_SORT ? ' cut' : '')}"><td class="rank">${i + 1}</td><td class="team">${avatar(t)}<span><a href="#managers" class="mlink" data-m="${esc(t.name)}">${esc(t.name)}</a></span></td><td>${t.w}</td><td>${t.l}</td><td>${t.t}</td><td>${t.pf.toFixed(2)}</td><td>${t.pa.toFixed(2)}</td></tr>`; }).join('') + '</tbody></table>';
+    view.map(t => { const i = rank.get(t); return `<tr class="${(i === 0 ? 'first' : i === rows.length - 1 ? 'last' : '') + (i === PT - 1 && !ST_SORT ? ' cut' : '')}"><td class="rank">${i + 1}</td><td class="team">${avatar(t)}<span><a href="#managers" class="mlink" data-m="${esc(t.name)}">${esc(t.name)}</a>${medalFor(t.name)}</span></td><td>${t.w}</td><td>${t.l}</td><td>${t.t}</td><td>${t.pf.toFixed(2)}</td><td>${t.pa.toFixed(2)}</td></tr>`; }).join('') + '</tbody></table>';
   return rows;
 }
 (function () { // tap a points header: most to least, tap again for least to most, a third tap goes back to the standings order
@@ -1677,6 +1686,7 @@ function renderHistory(refocus) {
   $('h-season').hidden = curHist === 'all';
   if (curHist !== 'all') renderSeasonPane(items[curHist], perSeason[curHist]);
   try { renderWinnings(); } catch (e) { console.warn(e); }
+  try { if (ST_ARGS) renderStandings(...ST_ARGS); } catch (e) { console.warn(e); }
 }
 
 function managerStats(name) {
@@ -4220,8 +4230,16 @@ function bracketModel(pm, res) {
   // (empty lineups, or weeks Sleeper has no projections for yet, fall back to the scoring average)
   // Playoff weeks: use each team's actual lineup (projected points still to come from the starters who have not played) instead of the season average
   const remP = {}, remF = {};
-  try { if (liveWeek > regEnd && PLAYERS) ids.forEach(id => { const L = lineupFor(id); const asSet = L && L.rows.every(r => r.name !== 'Empty slot') && L.projAsSet > 0 ? L.projAsSet : (L ? L.proj : 0), left = L ? asSet - L.cur : 0; if (L && L.rows && L.rows.length && (left > 1 || (L.rem === 0 && L.cur > 0))) { remP[id] = Math.max(0, left); remF[id] = Math.min(1, L.rem / L.rows.length); } }); } catch (e) { console.warn(e); }
+  try { if (liveWeek > regEnd && PLAYERS) ids.forEach(id => { const L = lineupFor(id); const asSet = L && L.rows.every(r => r.name !== 'Empty slot') && L.projAsSet > 0 ? L.projAsSet : (L ? L.proj : 0), left = L ? asSet - L.cur : 0; if (L && L.rows && L.rows.length && (left > 1 || (L.rem === 0 && L.cur > 0))) { remP[id] = Math.max(0, .7 * left + .3 * mu[id] * Math.min(1, L.rem / L.rows.length)); remF[id] = Math.min(1, L.rem / L.rows.length); } }); } catch (e) { console.warn(e); }
   const SD = 19, N = 10000, f = nflFrac();
+  /* Later rounds: Sleeper's projection is put on the same scale as real scoring in this league, then blended half and half with the manager's season average, so nobody is carried by an inflated or missing projection */
+  const pscale = {}, fmu = {};
+  const wkList = Array.from(new Set(all0().map(x => wkOf0(x))));
+  function all0() { return [].concat(nodesW, nodesL); }
+  function wkOf0(m) { return regEnd + m.r; }
+  wkList.forEach(wk => { if (wk <= curWeek) return; const got = ids.map(id => futureMu(id, wk)).filter(v => v != null), avg = ids.reduce((a, id) => a + mu[id], 0) / ids.length;
+    if (got.length >= Math.ceil(ids.length * .7)) { const pm_ = got.reduce((a, v) => a + v, 0) / got.length; pscale[wk] = avg / pm_; } });
+  const laterMu = (id, wk) => { const p = futureMu(id, wk); return p != null && pscale[wk] ? .5 * p * pscale[wk] + .5 * mu[id] : mu[id]; };
   const ptsOf = (wk, id) => { const e = (weeks[wk] || []).find(x => x.roster_id === id); return e && e.points ? e.points : 0; };
   const all = [].concat(nodesW.map(m => ({ k: 'w' + m.m, m, br: 'w' })), nodesL.map(m => ({ k: 'l' + m.m, m, br: 'l' })));
   const get = (br, id) => all.find(x => x.br === br && x.m.m === id);
@@ -4252,12 +4270,12 @@ function bracketModel(pm, res) {
       let w, l;
       if (x.m.w != null) { w = x.m.w; l = w === a ? b : a; }
       else {
-        const { wk, done } = play(x), pa = ptsOf(wk, a), pb = ptsOf(wk, b);
+        const { wk, done } = play(x), pa = ptsOf(wk, a), pb = ptsOf(wk, b), SDw = wk > curWeek ? 25 : 22;
         let fr = 0;
         if (!done && wk === curWeek && pa + pb > 0) fr = f != null ? f : Math.min(0.95, (pa + pb) / (mu[a] + mu[b]));
         const rf = 1 - fr, useL = !done && wk === curWeek && remP[a] != null && remP[b] != null;
-        const sa = useL ? pa + remP[a] + (remF[a] > 0 ? SD * Math.sqrt(remF[a]) * gauss() : 0) : (done ? 0 : pa) + (done ? pa : (rf > 0 ? (wk > curWeek && futureMu(a, wk) != null ? futureMu(a, wk) : mu[a]) * rf + SD * Math.sqrt(rf) * gauss() : 0));
-        const sb = useL ? pb + remP[b] + (remF[b] > 0 ? SD * Math.sqrt(remF[b]) * gauss() : 0) : (done ? 0 : pb) + (done ? pb : (rf > 0 ? (wk > curWeek && futureMu(b, wk) != null ? futureMu(b, wk) : mu[b]) * rf + SD * Math.sqrt(rf) * gauss() : 0));
+        const sa = useL ? pa + remP[a] + (remF[a] > 0 ? SDw * Math.sqrt(remF[a]) * gauss() : 0) : (done ? 0 : pa) + (done ? pa : (rf > 0 ? (wk > curWeek ? laterMu(a, wk) : mu[a]) * rf + SDw * Math.sqrt(rf) * gauss() : 0));
+        const sb = useL ? pb + remP[b] + (remF[b] > 0 ? SDw * Math.sqrt(remF[b]) * gauss() : 0) : (done ? 0 : pb) + (done ? pb : (rf > 0 ? (wk > curWeek ? laterMu(b, wk) : mu[b]) * rf + SDw * Math.sqrt(rf) * gauss() : 0));
         const aWins = x.br === 'l' ? sa < sb : sa >= sb;
         if (aWins) { w = a; l = b; } else { w = b; l = a; }
       }
