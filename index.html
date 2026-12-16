@@ -1679,7 +1679,7 @@ function managerStats(name) {
     else if (open) finish = 'In progress';
     else { const made = rank <= (r.playoffTeams || 6); finish = made ? 'Made the playoffs' : 'Missed the playoffs'; score = (made ? 4 : 10) + rank / 100; }
     if (r.punished === id) finish += ', Toilet Bowl champion';
-    seasons.push({ season: k, rank, rec, finish, score, open, net: (perSeason[k] || {})[name], trades: r.trades ? (r.trades[id] || 0) : null });
+    seasons.push({ season: k, rank, rec, finish, score, open, net: (perSeason[k] || {})[name], trades: r.trades ? (r.trades[id] || 0) : null, tdone: !!r.regDone });
     (r.scores[id] || []).forEach(g => games.push(Object.assign({ season: k, oppName: r.name(g.opp) }, g)));
   });
   return { seasons, games };
@@ -1701,7 +1701,7 @@ function renderManagers(refocus) {
   const net = st.seasons.reduce((a, x) => a + (x.net || 0), 0);
   const NN = seasonNets(), podiums = st.seasons.filter(x => !x.open && x.score != null && x.score <= 3).sort((a, b) => String(a.season).localeCompare(String(b.season)));
   const grossS = st.seasons.filter(x => !x.open && x.net != null).map(x => { const it = NN.items[x.season] || {}; return x.net + (it.buyIn != null ? it.buyIn : seasonCfg(x.season).buyIn); });
-  const trS = st.seasons.filter(x => x.trades != null && !x.open);
+  const trAll = st.seasons.filter(x => x.trades != null), trF = trAll.filter(x => !x.open || x.tdone), trS = trF.length ? trF : trAll, trOpen = !trF.length && trAll.length > 0;
   const gameTxt = x => `${x.season}, Week ${x.week} vs ${x.oppName} (${x.oppPts.toFixed(2)})`;
   const vs = {};
   g.forEach(x => { const o = vs[x.oppName] = vs[x.oppName] || { n: x.oppName, w: 0, l: 0, t: 0, pf: 0, pa: 0 }; o.pf += x.pts; o.pa += x.oppPts; if (x.pts > x.oppPts) o.w++; else if (x.pts < x.oppPts) o.l++; else o.t++; });
@@ -1736,7 +1736,7 @@ function renderManagers(refocus) {
     ['down', 'Worst record against', worstVs ? worstVs.n : '–', worstVs ? rec_(worstVs) : 'No games yet'],
     ['up', 'Highest score', hi ? hi.pts.toFixed(2) : '–', hi ? gameTxt(hi) : ''],
     ['down', 'Lowest score', lo ? lo.pts.toFixed(2) : '–', lo ? gameTxt(lo) : ''],
-    ['swap', 'Avg trades per season', trS.length ? (trS.reduce((a, x) => a + x.trades, 0) / trS.length).toFixed(1) : '–', trS.length ? `${trS.reduce((a, x) => a + x.trades, 0)} trade${trS.reduce((a, x) => a + x.trades, 0) === 1 ? '' : 's'} over ${trS.length} season${trS.length === 1 ? '' : 's'}` : 'Trade counts are loading']
+    ['swap', 'Avg trades per season', trS.length ? (trS.reduce((a, x) => a + x.trades, 0) / trS.length).toFixed(1) : '–', trS.length ? `${trS.reduce((a, x) => a + x.trades, 0)} trade${trS.reduce((a, x) => a + x.trades, 0) === 1 ? '' : 's'} over ${trS.length} season${trS.length === 1 ? '' : 's'}${trOpen ? ' (this season so far)' : ''}` : (window.TRADES_TRIED ? 'Trade data is unavailable right now' : 'Trade counts are loading')]
   ];
   $('mgrBody').innerHTML = `<div class="mhead">${t ? avatar(t) : ''}<h3>${esc(curMgr)}</h3></div>` +
     `<div class="rcards">${cards.map(([k, ti, v, n]) => `<div class="rcard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${RICON[k]}"/></svg><h4>${ti}</h4><div class="v">${esc(v)}</div>${n ? `<small>${esc(n)}</small>` : ''}</div>`).join('')}</div>` +
@@ -4761,6 +4761,7 @@ async function countTrades(id) {
 }
 async function loadHistory(league) {
   try { const cr = SEASON_RESULTS[league.season]; if (cr) cr.trades = await countTrades(LEAGUE_ID); } catch (e) { console.warn('trade counts skipped', e); }
+  window.TRADES_TRIED = true; try { if (typeof renderManagers === 'function') renderManagers(); } catch (e) {}
   let prev = league.previous_league_id, n = 0;
   while (prev && prev !== '0' && n++ < 10) {
     const id = prev;
