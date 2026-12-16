@@ -57,8 +57,30 @@ h3{font-family:'Cinzel',serif;font-size:19px;margin:26px 0 8px}
 .fav .card small{display:block;font-family:'Cinzel',serif;letter-spacing:.08em;color:var(--mute);font-size:12px}
 .fav .card b{display:block;font-family:'Cinzel',serif;font-size:22px;margin:2px 0}
 .fav .card span{font-size:16px;color:var(--mute)}
-.fav .card.crown{border-color:var(--gold,#b8860b);box-shadow:inset 0 0 0 2px rgba(184,134,11,.25)}
-.fav .card.shame{border-color:var(--ember)}
+.fav .card{position:relative;overflow:hidden;display:grid;grid-template-columns:1fr auto;align-items:end;text-align:left;padding:16px 8px 0 18px;min-height:230px}
+.fav .card .tx{align-self:center;padding-bottom:16px;position:relative;z-index:2;min-width:0}
+.fav .card .fig{height:238px;width:auto;max-width:48vw;display:block;object-fit:contain;object-position:50% 100%;position:relative;z-index:1;align-self:end;filter:drop-shadow(0 6px 8px rgba(0,0,0,.5))}
+.fav .card .fig:not(.art){object-fit:cover;width:150px;border-radius:50% 50% 0 0}
+.fav .card.crown{border:2px solid #e3b94f;color:#f5e6b8;background:radial-gradient(120% 90% at 78% 70%,rgba(255,214,110,.42),rgba(255,214,110,0) 60%),linear-gradient(160deg,#2a1a52 0%,#1b1038 55%,#3b2410 100%);box-shadow:0 0 0 3px #1b1038,0 0 0 5px #c79a3a,0 8px 22px rgba(60,30,100,.45),inset 0 0 40px rgba(255,200,90,.18)}
+.fav .card.crown::before{content:"";position:absolute;inset:6px;border:1px solid rgba(227,185,79,.55);border-radius:4px;pointer-events:none}
+.fav .card.crown small{color:#e3b94f;font-size:12px;letter-spacing:.16em}
+.fav .card.crown b{color:#fff3cf;font-size:26px;text-shadow:0 2px 0 #6b4a10,0 0 16px rgba(255,208,90,.55)}
+.fav .card.crown span{color:#f0d890}
+.fav .card.crown .rg{display:block;font-family:'Cinzel',serif;font-style:italic;font-size:13px;color:#d9c07a;margin-top:6px;letter-spacing:.03em}
+.fav .card.crown .cr{width:54px;height:34px;display:block;margin:0 0 4px;filter:drop-shadow(0 0 8px rgba(255,206,90,.8))}
+.fav .card.shame{border:2px solid #4b5a1a;color:#e1e6a8;background:radial-gradient(90% 70% at 20% 100%,rgba(120,150,20,.55),rgba(120,150,20,0) 65%),linear-gradient(180deg,#2e3a12 0%,#3d3a14 55%,#2a2410 100%);box-shadow:inset 0 -30px 40px rgba(90,110,10,.5),0 6px 16px rgba(40,50,0,.5)}
+.fav .card.shame small{color:#c7d46a;font-size:12px;letter-spacing:.12em}
+.fav .card.shame b{color:#eaf08a;font-size:25px;text-shadow:2px 2px 0 #3a2a05,0 0 10px rgba(150,190,20,.6)}
+.fav .card.shame span{color:#cfd88a}
+.fav .card.shame .rg{display:block;font-style:italic;font-size:13px;color:#aab75a;margin-top:6px}
+.fav .card.shame .drip{position:absolute;left:0;top:0;width:100%;height:46px;z-index:1;pointer-events:none}
+.fav .card.shame .fig{filter:sepia(.35) saturate(1.2) hue-rotate(35deg) drop-shadow(0 6px 8px rgba(0,0,0,.55))}
+.fav .card.shame .bub{position:absolute;border-radius:50%;background:radial-gradient(circle at 30% 30%,rgba(220,240,120,.8),rgba(120,160,20,.35));border:1px solid rgba(200,230,100,.6);animation:bubble 4s ease-in infinite;z-index:0}
+.fav .card.shame .fl{position:absolute;font-size:14px;opacity:.85;animation:buzz 3s ease-in-out infinite alternate;z-index:2}
+@keyframes bubble{0%{transform:translateY(0) scale(.6);opacity:0}30%{opacity:.9}100%{transform:translateY(-70px) scale(1.1);opacity:0}}
+@keyframes buzz{0%{transform:translate(0,0) rotate(-8deg)}100%{transform:translate(14px,-8px) rotate(10deg)}}
+@media(prefers-reduced-motion:reduce){.fav .card.shame .bub,.fav .card.shame .fl{animation:none}}
+@media(max-width:600px){.fav .card .fig{height:200px}.fav .card{min-height:200px}.fav .card.crown b,.fav .card.shame b{font-size:21px}}
 .rnd{font-family:'Cinzel',serif;font-weight:700;margin:16px 0 6px;font-size:16px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
 .rnd small{font-weight:400;color:var(--mute);font-family:'EB Garamond',serif;font-size:14px}
 .bg{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
@@ -103,6 +125,8 @@ td.team{display:flex;align-items:center;gap:10px;font-weight:600}
 .rank{width:34px;font-family:'Cinzel',serif;font-weight:700;color:#9a6f14}
 tr.first td{background:rgba(199,154,58,.25)}
 tr.last td{background:rgba(138,43,28,.13)}
+th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover{color:var(--ember,#b5532a)}
+tr.cut td{border-bottom:2px dashed var(--ember,#b5532a)}
 .W,.L,.T,.N{display:inline-block;width:26px;height:26px;line-height:26px;border-radius:4px;font-size:14px;font-weight:600;text-align:center}
 .W{background:var(--shire);color:#f1ead0}.L{background:var(--ember);color:#f1ead0}.T{background:var(--mute);color:#f1ead0}.N{color:var(--mute)}
 .hi{outline:2px solid var(--gold);outline-offset:1px}
@@ -425,6 +449,48 @@ footer p+p{bottom:42px}
 .prize .hold{display:block;font-family:'Cinzel',serif;font-weight:700;font-size:19px;line-height:1.25;color:#2a2014;margin:3px 0 2px}
 #mgrBody .mhead .av{width:160px;height:160px;border-width:3px}
 .av.art,.pface.art{object-position:50% 0}
+.hof{display:flex;flex-wrap:wrap;justify-content:center;gap:18px;margin:6px 0 18px}
+.hofc{display:flex;align-items:flex-end;justify-content:center;gap:6px;flex:1 1 300px;max-width:440px}
+.hofc .hfigs{display:flex;align-items:flex-end;flex:none}
+.hofc .hfig{height:210px;width:auto;max-width:130px;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 6px 8px rgba(0,0,0,.45));margin-left:-14px}
+.hofc .hfig:first-child{margin-left:0}
+.hofc .hfig:not(.art){width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid var(--gold)}
+.hofc.shame .hfig{filter:sepia(.3) saturate(1.2) hue-rotate(35deg) drop-shadow(0 6px 8px rgba(0,0,0,.5))}
+.hofb{flex:1;min-width:0;align-self:center;text-align:center;padding:16px 12px;border-radius:6px}
+.hofb small{display:block;font-family:'Cinzel',serif;letter-spacing:.14em;font-size:12px}
+.hofb b{display:block;font-family:'Cinzel',serif;font-size:22px;margin:4px 0}
+.hofb span{display:block;font-size:17px}
+.hofb em{display:block;font-size:13px;margin-top:6px;font-style:italic}
+.hofb.crown{border:2px solid #e3b94f;color:#f5e6b8;background:radial-gradient(120% 90% at 50% 100%,rgba(255,214,110,.35),rgba(255,214,110,0) 60%),linear-gradient(160deg,#2a1a52,#1b1038 55%,#3b2410);box-shadow:0 0 0 3px #1b1038,0 0 0 5px #c79a3a,inset 0 0 30px rgba(255,200,90,.15)}
+.hofb.crown small{color:#e3b94f}.hofb.crown b{color:#fff3cf;text-shadow:0 2px 0 #6b4a10,0 0 14px rgba(255,208,90,.5)}.hofb.crown em{color:#d9c07a}
+.hofb.shame{border:2px solid #4b5a1a;color:#e1e6a8;background:radial-gradient(90% 70% at 50% 100%,rgba(120,150,20,.55),rgba(120,150,20,0) 65%),linear-gradient(180deg,#2e3a12,#3d3a14 55%,#2a2410);box-shadow:inset 0 -24px 34px rgba(90,110,10,.5)}
+.hofb.shame small{color:#c7d46a}.hofb.shame b{color:#eaf08a;text-shadow:2px 2px 0 #3a2a05,0 0 10px rgba(150,190,20,.6)}.hofb.shame em{color:#aab75a}
+@media(max-width:600px){.hofc .hfig{height:150px;max-width:96px}.hofb b{font-size:18px}.hofc{flex-basis:100%}}
+.por{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.por h4{margin:0 0 4px;font-family:'Cinzel',serif}.por .rn{font-size:13px;color:var(--mute);margin:8px 0 2px;letter-spacing:.04em}.por p{margin:2px 0;line-height:1.35}.por .pw{font-weight:700}.por .pl{color:var(--mute)}
+
+#punish{display:block}
+.tbbox{position:relative;overflow:hidden;text-align:center;padding:52px 14px 14px;border:2px solid #4b5a1a;border-radius:6px;color:#e1e6a8;background:radial-gradient(90% 70% at 50% 100%,rgba(120,150,20,.55),rgba(120,150,20,0) 65%),linear-gradient(180deg,#2e3a12 0%,#3d3a14 55%,#2a2410 100%);box-shadow:inset 0 -30px 40px rgba(90,110,10,.5),0 6px 16px rgba(40,50,0,.5)}
+.tbbox .tbdrip{position:absolute;left:0;top:0;width:100%;height:46px;pointer-events:none;z-index:1}
+.tbbox small.tbk{display:block;font-family:'Cinzel',serif;letter-spacing:.14em;color:#c7d46a;font-size:13px;position:relative;z-index:2}
+.tbbox .tbamt{display:block;font-family:'Cinzel',serif;font-size:19px;color:#eaf08a;text-shadow:2px 2px 0 #3a2a05,0 0 10px rgba(150,190,20,.6);margin:3px 0 8px;position:relative;z-index:2}
+.tbbox .tbvs{display:flex;align-items:flex-end;justify-content:center;gap:6px;position:relative;z-index:2}
+.tbbox .tbf{flex:1;max-width:260px;display:flex;flex-direction:column;align-items:center}
+.tbbox .tbf b{font-family:'Cinzel',serif;font-size:22px;color:#eaf08a;text-shadow:2px 2px 0 #3a2a05,0 0 10px rgba(150,190,20,.6);margin-top:2px}
+.tbbox .tbf span{font-size:18px;color:#cfd88a}
+.tbbox .tbf .fig2{height:250px;width:auto;max-width:100%;object-fit:contain;object-position:50% 100%;filter:sepia(.35) saturate(1.2) hue-rotate(35deg) drop-shadow(0 6px 8px rgba(0,0,0,.55))}
+.tbbox .tbf:first-child .fig2{transform:rotate(-3deg)}.tbbox .tbf:last-child .fig2{transform:rotate(3deg)}
+.tbbox .tbvs.one .tbf .fig2{transform:none}
+.tbbox .tbf .fig2:not(.art){width:min(140px,100%);height:auto;aspect-ratio:1/1;border-radius:50%;object-fit:cover;border:3px solid #7d9a14}
+.tbbox .tbx{font-family:'Cinzel',serif;font-size:34px;font-weight:700;color:#d8e84a;text-shadow:0 0 14px rgba(160,200,20,.9),3px 3px 0 #2a2005;align-self:center;padding:0 4px;transform:rotate(-6deg)}
+.tbbox .tbrg{display:block;font-style:italic;font-size:14px;color:#aab75a;margin-top:8px;position:relative;z-index:2}
+.tbbox .bub{position:absolute;border-radius:50%;background:radial-gradient(circle at 30% 30%,rgba(220,240,120,.8),rgba(120,160,20,.35));border:1px solid rgba(200,230,100,.6);animation:bubble 4s ease-in infinite;z-index:0}
+.tbbox .fl{position:absolute;font-size:14px;opacity:.85;animation:buzz 3s ease-in-out infinite alternate;z-index:3}
+@media(prefers-reduced-motion:reduce){.tbbox .bub,.tbbox .fl{animation:none}}
+@media(max-width:600px){.tbbox .tbf .fig2{height:190px}.tbbox .tbf b{font-size:18px}.tbbox .tbx{font-size:26px}.tbbox .tbamt{font-size:16px}}
+
+#stBody .av{width:76px;height:76px;border-width:3px}
+#stBody td.team{gap:14px}
+@media(max-width:600px){#stBody .av{width:56px;height:56px}}
 #mgrBody .mhead .av.art{width:190px;height:290px;border-radius:14px;object-position:50% 0}
 #mgrBody .mhead{gap:20px}
 @media(max-width:600px){#mgrBody .mhead .av{width:118px;height:118px}#mgrBody .mhead .av.art{width:130px;height:200px}}
@@ -550,8 +616,7 @@ footer p+p{bottom:42px}
 
   <section class="panel" id="p-matchups" role="tabpanel" hidden>
     <h2>Matchups</h2><svg class="orn"><use href="#orn"/></svg>
-    <p class="sub">Every manager's schedule and game scores, season by season. Pick a year, then a manager.</p>
-    <div class="tabs" id="schYears" style="margin-bottom:6px"></div>
+    <p class="sub">Every manager's schedule and game scores for this season. Pick a manager.</p>
     <div class="tabs" id="schTabs"></div>
     <div id="schBody"><p class="sub">Gathering the schedule…</p></div>
   </section>
@@ -576,6 +641,7 @@ footer p+p{bottom:42px}
       <button data-k="general" aria-pressed="true">General Rules</button>
       <button data-k="scoring" aria-pressed="false">Scoring Rules</button>
       <button data-k="keeper" aria-pressed="false">Keeper Rules</button>
+      <button data-k="draft" aria-pressed="false">Draft Rules</button>
       <button data-k="winnings" aria-pressed="false">Winnings Rules</button>
     </div>
     <div id="r-general">
@@ -585,6 +651,7 @@ footer p+p{bottom:42px}
     </div>
     <div id="r-scoring" hidden><div class="scoring" id="rScoring"></div></div>
     <div id="r-winnings" hidden><h3>How the Spoils Are Won</h3><ul id="how"></ul></div>
+    <div id="r-draft" hidden></div>
     <div id="r-keeper" hidden><div class="rcards" id="rKeepCards"></div><div id="rWaiver"></div><ul id="rKeep" style="margin-top:16px"></ul></div>
   </section>
 
@@ -613,15 +680,13 @@ footer p+p{bottom:42px}
     <div class="tabs" id="histTabs"></div>
     <div id="h-season" hidden></div>
     <div id="h-all">
+      <div class="hof" id="hof"></div>
       <h3>League Records</h3>
       <p class="sub" id="factsSub" style="text-align:left;margin-bottom:10px"></p>
       <div id="allFacts"></div>
       <h3>All-Time Profit and Loss</h3>
       <p class="sub" id="allSub" style="text-align:left;margin-bottom:10px"></p>
       <div id="allChart"></div>
-      <div class="scroll" id="allTable" style="margin-top:14px"></div>
-      <h3>The Seasons</h3>
-      <div class="hist" id="histBody"></div>
     </div>
   </section>
 </main>
@@ -692,6 +757,8 @@ const HISTORY = [
 const HOUSE_RULES = [
   'The Toilet Bowl champion pays the punishment: ' + PUNISHMENT_TEXT + '.',
   'Where you finish in the regular season sets your odds in the draft lottery. See the Draft tab.',
+  'The draft lottery is held on April 12th at about 8:00 pm ET, and the order is revealed on the site.',
+  'The Sleeper draft is held on the Sunday before Labor Day at 8:00 pm ET.',
   'Prize money is explained, with live results, on the Winnings tab.'
 ];
 
@@ -776,13 +843,24 @@ const imgFall = i => { const l = (i.dataset.fb || '').split('|').filter(Boolean)
 const artImg = (n, cls, alt) => `<img class="${cls} art" src="${esc(artSrc(n))}" alt="${esc(alt)}" data-fb="${esc('chars/' + MANAGER_PHOTOS[n] + '|' + MANAGER_PHOTOS[n])}" onerror="imgFall(this)">`;
 const avatar = t => MANAGER_PHOTOS[t.name] ? artImg(t.name, 'av', t.name) : t.avatar ? `<img class="av" src="${t.avatar}" alt="" onerror="this.style.visibility='hidden'">` : '<span class="av"></span>';
 
+let ST_SORT = null, ST_ARGS = null; // ST_SORT: { k: 'pf' | 'pa', dir: 1 (most to least) | -1 }
 function renderStandings(season, week) {
+  ST_ARGS = [season, week];
   const rows = Object.values(teams).sort((x, y) => y.w - x.w || y.pf - x.pf);
-  $('stSub').textContent = `${season} season, through week ${week}. Ties in wins are broken by points scored.`;
-  $('stBody').innerHTML = `<table><thead><tr><th></th><th class="team">Manager</th><th>W</th><th>L</th><th>T</th><th>Points For</th><th>Points Against</th></tr></thead><tbody>` +
-    rows.map((t, i) => `<tr class="${i === 0 ? 'first' : i === rows.length - 1 ? 'last' : ''}"><td class="rank">${i + 1}</td><td class="team">${avatar(t)}<span><a href="#managers" class="mlink" data-m="${esc(t.name)}">${esc(t.name)}</a></span></td><td>${t.w}</td><td>${t.l}</td><td>${t.t}</td><td>${t.pf.toFixed(2)}</td><td>${t.pa.toFixed(2)}</td></tr>`).join('') + '</tbody></table>';
+  const PT = ((SEASON_RESULTS[SEASON] || {}).playoffTeams) || 6, inPO = curWeek > regEnd;
+  $('stSub').textContent = (inPO ? `${season} season rankings.` : `${season} season, through week ${week}.`) + ` Ties in wins are broken by points scored. The dashed line marks the playoff cut: the top ${PT} make the playoffs. Tap Points For or Points Against to sort.`;
+  const rank = new Map(rows.map((t, i) => [t, i])), view = ST_SORT ? rows.slice().sort((x, y) => ST_SORT.dir * (y[ST_SORT.k] - x[ST_SORT.k]) || rank.get(x) - rank.get(y)) : rows;
+  const th = (k, label) => `<th class="sortable" data-sort="${k}" role="button" tabindex="0" aria-sort="${ST_SORT && ST_SORT.k === k ? (ST_SORT.dir > 0 ? 'descending' : 'ascending') : 'none'}">${label}${ST_SORT && ST_SORT.k === k ? (ST_SORT.dir > 0 ? ' ▼' : ' ▲') : ''}</th>`;
+  $('stBody').innerHTML = `<table><thead><tr><th></th><th class="team">Manager</th><th>W</th><th>L</th><th>T</th>${th('pf', 'Points For')}${th('pa', 'Points Against')}</tr></thead><tbody>` +
+    view.map(t => { const i = rank.get(t); return `<tr class="${(i === 0 ? 'first' : i === rows.length - 1 ? 'last' : '') + (i === PT - 1 && !ST_SORT ? ' cut' : '')}"><td class="rank">${i + 1}</td><td class="team">${avatar(t)}<span><a href="#managers" class="mlink" data-m="${esc(t.name)}">${esc(t.name)}</a></span></td><td>${t.w}</td><td>${t.l}</td><td>${t.t}</td><td>${t.pf.toFixed(2)}</td><td>${t.pa.toFixed(2)}</td></tr>`; }).join('') + '</tbody></table>';
   return rows;
 }
+(function () { // tap a points header: most to least, tap again for least to most, a third tap goes back to the standings order
+  const go = e => { const h = e.target.closest && e.target.closest('th[data-sort]'); if (!h || !ST_ARGS) return; const k = h.dataset.sort;
+    ST_SORT = !ST_SORT || ST_SORT.k !== k ? { k, dir: 1 } : ST_SORT.dir > 0 ? { k, dir: -1 } : null; renderStandings(...ST_ARGS); };
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#stBody')) go(e); });
+  document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('#stBody th[data-sort]')) { e.preventDefault(); go(e); } });
+})();
 let ST_SEL = null;
 function rankHistory() {
   const res = SEASON_RESULTS[SEASON]; if (!res || !res.scores) return null;
@@ -892,6 +970,25 @@ const RICON = {
   up: 'M12 19V5M6 11l6-6 6 6',
   down: 'M12 5v14M6 13l6 6 6-6'
 };
+/* The Draft Rules sub-tab: the lottery odds and the snake format. */
+function renderDraftRules() {
+  const box = $('r-draft'); if (!box) return;
+  const n = DRAFT_ODDS.length, tot = DRAFT_ODDS.reduce((a, b) => a + b, 0);
+  const rows = DRAFT_ODDS.map((p, i) => `<tr><td class="l">${i === 0 ? 'Last place' : ord(n - i) + ' place'}</td><td>${p}%</td></tr>`).join('');
+  box.innerHTML = `<h3>The Draft Lottery</h3><ul>
+    <li>The draft order is set by lottery. Your regular-season finish decides your odds, and the worse you finish, the better they are. Playoff and Toilet Bowl results do not change them.</li>
+    <li>Ties in wins are broken by points scored, and the lower scorer gets the better odds.</li>
+    <li>The lottery is held on April 12th at about 8:00 pm ET and revealed on the Draft tab.</li>
+    <li>The first pick is drawn using the odds below. The winner is set aside, the odds of everyone left are scaled back up to 100%, and the next pick is drawn the same way, until all ${n} spots are filled.</li>
+    <li>The order is set first. Traded picks then move to their new owners.</li></ul>
+    <h3>Lottery Odds</h3><p class="sub" style="text-align:left;margin-bottom:8px">The chance of winning the first pick, by regular-season finish.</p>
+    <div class="scroll"><table style="min-width:260px;max-width:420px"><thead><tr><th class="l">Regular-season finish</th><th>Chance at the 1st pick</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <h3>Snake Format</h3><ul>
+    <li>The draft is a snake. Round 1 goes from the 1st pick to the last, then Round 2 reverses and goes from the last pick back to the 1st, and the order keeps flipping every round.</li>
+    <li>That means whoever picks last in a round picks first in the next one, with two picks back to back at each turn.</li>
+    <li>The Sleeper draft is held on the Sunday before Labor Day at 8:00 pm ET.</li></ul>`;
+}
+renderDraftRules();
 function renderRules(league) {
   const st = league.settings || {}, sc = league.scoring_settings || {};
   const ps = st.playoff_week_start || 15, pt = st.playoff_teams || 0;
@@ -991,7 +1088,7 @@ function renderDraftPicks() {
   const moved = [];
   ids.forEach(orig => { for (let r = 1; r <= R; r++) { const o = owner[orig + '-' + r]; if (own[o]) own[o][r].push(orig); if (o !== orig) moved.push({ r, orig, o }); } });
   const rows = ids.map(id => ({ id, total: Object.values(own[id]).reduce((a, x) => a + x.length, 0) })).sort((a, b) => b.total - a.total || (teams[a.id].name).localeCompare(teams[b.id].name));
-  sub.textContent = `${S} draft picks by round. Each manager starts with one pick in every round, and trades move them around. The number is how many picks that manager holds in that round. The lottery sets the order first, then traded picks move to their new owners. The draft is a snake, so the order reverses every round.`;
+  sub.textContent = `${S} draft picks by round. Trades are taken into consideration in this chart.`;
   const head = '<tr><th class="team">Manager</th>' + Array.from({ length: R }, (_, k) => `<th>${k + 1}</th>`).join('') + '<th>All</th></tr>';
   const trs = rows.map(r => `<tr><td class="team">${esc(teams[r.id].name)}</td>` + Array.from({ length: R }, (_, k) => { const n = own[r.id][k + 1].length; return `<td class="${n === 0 ? 'p0' : n > 1 ? 'p2' : ''}">${n}</td>`; }).join('') + `<td><b>${r.total}</b></td></tr>`).join('');
   const nm_ = id => esc((teams[id] || {}).name || '?');
@@ -1146,16 +1243,28 @@ function renderOdds() {
   $('oddsSub').textContent = !order.length ? 'The standings are unavailable right now, so only the odds are shown.'
     : locked ? 'Locked. These are the final regular-season standings, last place first.'
     : `Live. Last place holds the best odds, and the order updates as the season goes on. It locks when the regular season ends after Week ${regEnd}. Ties in wins are broken by points scored, and the lower scorer gets the better odds.`;
-  $('oddsSub').innerHTML = 'Last place holds the best odds. The draft order will be revealed on April 12th at 8:00 pm ET<br>The draft will take place the Sunday before Labor Day at 8:00 pm ET';
+  $('oddsSub').innerHTML = 'Last place holds the best odds. The draft order will be revealed on April 12th at 8:00 pm ET';
   $('odds').innerHTML = ODDS.map((o, i) => {
     const r = order[i];
     const who = r ? `${avatar(r.team)}<span>${esc(r.team.name)} <small>${r.w}-${r.l}${r.t ? '-' + r.t : ''}</small></span>` : '';
     return `<div class="odd"><b>${esc(o.label)}</b><span class="on">${who}</span><span class="bt"><i style="width:${o.pct / top * 100}%"></i></span><span class="ba">${o.pct}%</span></div>`;
   }).join('');
 }
+let TB_HOLDER = '', TB_TOP = null; // TB_TOP: the two managers most likely to win the Toilet Bowl, [{ id, p }]
+const TB_DRIP = '<svg class="tbdrip" viewBox="0 0 300 46" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H300V12C292 12 292 34 284 34S276 12 268 12C258 12 258 26 250 26S242 12 232 12C222 12 222 40 213 40S204 12 192 12C180 12 180 22 172 22S164 12 150 12C138 12 138 30 130 30S122 12 108 12C96 12 96 24 88 24S80 12 66 12C54 12 54 38 46 38S38 12 24 12C14 12 14 20 8 20S2 12 0 12Z" fill="#7d9a14" opacity=".92"/><path d="M0 0H300V6C250 8 200 4 150 7S50 6 0 6Z" fill="#a9c32a" opacity=".6"/></svg>';
 function renderPunish(holder) {
-  const icon = '<svg viewBox="0 0 40 40"><path d="M10 36V5M10 7l22 8-22 8"/></svg>';
-  $('punish').innerHTML = `<div class="prize">${icon}<div><b>Toilet Bowl champion</b><span class="amt" style="color:var(--ember)">${esc(PUNISHMENT_TEXT)}</span><br><small style="color:var(--mute)">${holder ? 'Holder: ' + esc(holder) : 'Decided in the Toilet Bowl once the playoffs begin'}</small></div></div>`;
+  TB_HOLDER = holder || '';
+  const fig = (name, cls) => MANAGER_PHOTOS[name] ? artImg(name, cls || 'fig2', name) : '';
+  const bubs = '<i class="bub" style="left:30%;bottom:10px;width:12px;height:12px"></i><i class="bub" style="left:52%;bottom:6px;width:9px;height:9px;animation-delay:1.4s"></i><i class="bub" style="left:70%;bottom:4px;width:15px;height:15px;animation-delay:2.4s"></i><i class="bub" style="left:12%;bottom:8px;width:10px;height:10px;animation-delay:.8s"></i><span class="fl" style="left:40%;top:40px">🪰</span><span class="fl" style="left:62%;top:58px;animation-delay:1s">🪰</span>';
+  const head = `${TB_DRIP}${bubs}<small class="tbk">TOILET BOWL CHAMPION</small><span class="tbamt">${esc(PUNISHMENT_TEXT)}</span>`;
+  const holderTeam = holder ? Object.values(teams).find(t => t.name === holder) : null;
+  let body;
+  if (holder) body = `<div class="tbvs one"><div class="tbf">${fig(holder)}<b>${esc(holder)}</b><span>Official</span></div></div><em class="tbrg">Wades the Dead Marshes of shame</em>`;
+  else if (TB_TOP && TB_TOP.length === 2 && TB_TOP.every(x => teams[x.id])) {
+    const f = x => { const n = teams[x.id].name; return `<div class="tbf">${fig(n)}<b>${esc(n)}</b><span>${P_(x.p)} chance</span></div>`; };
+    body = `<div class="tbvs">${f(TB_TOP[0])}<div class="tbx">VS</div>${f(TB_TOP[1])}</div><em class="tbrg">The two most likely to wade the Dead Marshes</em>`;
+  } else body = '<em class="tbrg">Decided in the Toilet Bowl once the playoffs begin</em>';
+  $('punish').innerHTML = `<div class="tbbox">${head}${body}</div>`;
 }
 
 function seasonCfg(season) {
@@ -1244,7 +1353,7 @@ function computeSeason(c) {
     const x = e[id], total = x.weekly + x.rivalry + x.regular + x.points + x.playoff;
     return { id, name: name(id), e: x, total, net: total - cfg.buyIn };
   });
-  return { season: c.season, cfg, regEnd: lastReg, rows, pool, championPrize, championFinal, scores, byPts, playoffTeams: c.playoffTeams || 0, highs, rivals, order, topPts, regDone, name: nm,
+  return { season: c.season, cfg, wb: c.wb || [], lb: c.lb || [], pwk: c.weeks, regEnd: lastReg, rows, pool, championPrize, championFinal, scores, byPts, playoffTeams: c.playoffTeams || 0, highs, rivals, order, topPts, regDone, name: nm,
     champion, runnerUp, third, punished,
     championName: nm(champion), runnerUpName: nm(runnerUp), thirdName: nm(third), punishedName: nm(punished) };
 }
@@ -1367,6 +1476,18 @@ function allTimeFacts() {
     streak('W', 'Longest win streak ever', 'cup'), streak('L', 'Longest losing streak ever', 'swap')
   ];
 }
+/* Most championships and most Toilet Bowls, across every finished season, each with the costumed character standing beside the box. */
+function renderHof() {
+  const box = $('hof'); if (!box) return;
+  const cnt = { champ: {}, tb: {} };
+  Object.values(SEASON_RESULTS).forEach(r => { if (r.champion == null) return; if (r.championName) cnt.champ[r.championName] = (cnt.champ[r.championName] || 0) + 1; if (r.punishedName) cnt.tb[r.punishedName] = (cnt.tb[r.punishedName] || 0) + 1; });
+  const lead = o => { const m = Math.max(0, ...Object.values(o)); return { n: m, names: m ? Object.keys(o).filter(k => o[k] === m).sort() : [] }; };
+  const one = (cls, label, L, unit, flavor) => {
+    const figs = L.names.slice(0, 3).map(n => MANAGER_PHOTOS[n] ? artImg(n, 'hfig', n) : '').join('');
+    return `<div class="hofc ${cls}"><div class="hfigs">${figs}</div><div class="hofb ${cls}"><small>${label}</small><b>${L.names.length ? L.names.map(esc).join(' and ') : 'None yet'}</b><span>${L.names.length ? `${L.n} ${unit}${L.n === 1 ? '' : 's'}${L.names.length > 1 ? ' each' : ''}` : 'The first one is decided at the end of the season'}</span><em>${flavor}</em></div></div>`;
+  };
+  box.innerHTML = one('crown', 'MOST CHAMPIONSHIPS', lead(cnt.champ), 'title', 'Keeper of the crown of the realm') + one('shame', 'MOST TOILET BOWLS', lead(cnt.tb), 'time', 'Veteran of the Dead Marshes');
+}
 function renderHistory(refocus) {
   try { const F = allTimeFacts(); $('allFacts').innerHTML = F ? cardsHTML(F) : ''; $('factsSub').textContent = F ? 'The league record book across every season played, including the current one so far.' : ''; } catch (e) { console.warn('facts skipped', e); }
   const { items, seasons, netBy, perSeason } = seasonNets();
@@ -1377,15 +1498,9 @@ function renderHistory(refocus) {
   if (names.length) {
     $('allSub').textContent = `Every season's winnings minus the buy-in, added up since the league began (${seasons.length} season${seasons.length === 1 ? '' : 's'}${seasons.some(live) ? ', including the current one so far' : ''}).`;
     netChart('allChart', names.map(n => ({ name: n, net: total(n), title: `${n}: all-time ${sg(total(n))}` })));
-    $('allTable').innerHTML = `<table style="min-width:${220 + seasons.length * 80}px"><thead><tr><th class="team">Manager</th><th>All-time</th>${seasons.map(k => `<th>${esc(k)}${live(k) ? '<br><small>so far</small>' : ''}</th>`).join('')}</tr></thead><tbody>` +
-      names.slice().sort((a, b) => total(b) - total(a)).map(n => `<tr><td class="nm">${esc(n)}</td><td><b>${sg(total(n))}</b></td>${seasons.map(k => `<td>${netBy[n][k] != null ? sg(netBy[n][k]) : '<span style="color:var(--mute)">–</span>'}</td>`).join('')}</tr>`).join('') + '</tbody></table>';
-  } else { $('allSub').textContent = 'Profit and loss will appear here once the season is under way.'; $('allChart').innerHTML = ''; $('allTable').innerHTML = ''; }
+  } else { $('allSub').textContent = 'Profit and loss will appear here once the season is under way.'; $('allChart').innerHTML = ''; }
 
-  const cards = seasons.slice().reverse().filter(k => { const it = items[k]; return it.champion || it.runnerUp || it.toiletBowl || it.note; }).map(k => {
-    const it = items[k], best = Object.entries(perSeason[k] || {}).sort((a, b) => b[1] - a[1])[0];
-    return `<div class="season"><b class="y">${esc(k)}</b><div>${it.champion ? `Champion: <b>${esc(it.champion)}</b><br>` : ''}${it.runnerUp ? `Runner-up: ${esc(it.runnerUp)}<br>` : ''}${it.toiletBowl ? `Toilet Bowl champion: <span style="color:var(--ember)">${esc(it.toiletBowl)}</span><br>` : ''}${best ? `Biggest profit: ${esc(best[0])}, ${sg(best[1])}<br>` : ''}${it.note ? `<i>${esc(it.note)}</i>` : ''}</div></div>`;
-  });
-  $('histBody').innerHTML = cards.length ? cards.join('') : '<p class="sub">The first chapter is still being written. 2026 is the inaugural season, and its champion will be recorded here once the playoffs end.</p>';
+  try { renderHof(); } catch (e) { console.warn('hall of fame skipped', e); }
 
   const keys = seasons.slice().reverse();
   if (!curHist || (curHist !== 'all' && !keys.includes(curHist))) curHist = 'all';
@@ -1578,6 +1693,41 @@ function seasonAccolades(r, open, season) {
   ].filter(Boolean);
   return `<h3>Season Quick Facts</h3>` + cardsHTML(cards);
 }
+/* A plain-language summary of a finished season, built from the season's own numbers. */
+function seasonRecapText(r, k) {
+  if (!r || r.champion == null) return '';
+  const nm = r.name, f2 = x => x.toFixed(2), out = [];
+  out.push(`${nm(r.champion)} won the ${k} championship and ${usd(r.championPrize)}. ${r.runnerUp != null ? nm(r.runnerUp) + ' was the runner-up' : ''}${r.third != null ? (r.runnerUp != null ? ' and ' : '') + nm(r.third) + ' finished third' : ''}${r.runnerUp != null || r.third != null ? '.' : ''}`.replace(/\s+\./g, '.'));
+  const top = r.order[0], pl = r.order.slice().sort((a, b) => b.pf - a.pf)[0];
+  if (top) out.push(top.id === (pl || {}).id ? `${nm(top.id)} led the league in both wins and points, finishing the regular season at ${recStr(top)} with ${f2(top.pf)} points.` : `${nm(top.id)} had the best regular season at ${recStr(top)}, while ${nm(pl.id)} scored the most points (${f2(pl.pf)}).`);
+  let best = null; Object.entries(r.scores || {}).forEach(([id, l]) => l.filter(g => g.week <= r.regEnd).forEach(g => { if (!best || g.pts > best.pts) best = { id: +id, pts: g.pts, week: g.week }; }));
+  if (best) out.push(`The highest single-week score of the year was ${f2(best.pts)} by ${nm(best.id)} in Week ${best.week}.`);
+  if (r.punishedName) out.push(`The Toilet Bowl went to ${r.punishedName}, who takes the punishment: ${PUNISHMENT_TEXT}.`);
+  return out.join(' ');
+}
+/* The final playoff and Toilet Bowl results, from the bracket and each team's scores. */
+function playoffResultsHTML(r) {
+  const wb = r.wb || [], lb = r.lb || []; if (!wb.length && !lb.length) return '';
+  const nm = r.name, f2 = x => x.toFixed(2);
+  const line = m => {
+    if (m.t1 == null || m.t2 == null) return '';
+    const A = (r.pwk || {})[r.regEnd + m.r] || [], a = A.find(x => x.roster_id === m.t1), b = A.find(x => x.roster_id === m.t2);
+    if (!a || !b || !((a.points || 0) + (b.points || 0) > 0)) return '';
+    const s = { pts: a.points || 0, oppPts: b.points || 0 };
+    if (s.pts === s.oppPts) return `<p>${esc(nm(m.t1))} ${f2(s.pts)} tied ${esc(nm(m.t2))} ${f2(s.oppPts)}</p>`;
+    const w = s.pts > s.oppPts ? [m.t1, s.pts, m.t2, s.oppPts] : [m.t2, s.oppPts, m.t1, s.pts];
+    return `<p><span class="pw">${esc(nm(w[0]))} ${f2(w[1])}</span> <span class="pl">over ${esc(nm(w[2]))} ${f2(w[3])}</span></p>`;
+  };
+  const col = (title, nodes, label) => {
+    const rounds = Array.from(new Set(nodes.map(m => m.r))).sort((a, b) => a - b), maxR = Math.max(0, ...nodes.map(m => m.r));
+    const body = rounds.map(rd => { const ms = nodes.filter(m => m.r === rd).sort((a, b) => (a.p || 9) - (b.p || 9) || a.m - b.m), ls = ms.map(line).filter(Boolean); return ls.length ? `<div class="rn">${esc(label(rd, maxR, ms))}, Week ${r.regEnd + rd}</div>${ls.map((l, i) => (ms[i] && ms[i].p === 3 ? l.replace('<p>', '<p><i>Third place: </i>') : l)).join('')}` : ''; }).join('');
+    return body ? `<div><h4>${title}</h4>${body}</div>` : '';
+  };
+  const wbH = col('The Crown', wb, (rd, mx) => rd === mx ? 'Final round' : rd === mx - 1 ? 'Semifinals' : 'First round');
+  const lbH = col('The Toilet Bowl', lb, (rd, mx) => rd === mx ? 'Toilet Bowl final' : `Round ${rd}`) + '';
+  if (!wbH && !lbH) return '';
+  return `<h3>Final Playoff Results</h3><div class="por">${wbH}${lbH}</div>${r.punishedName ? `<p class="sub" style="text-align:left;margin-top:8px">${esc(r.punishedName)} takes the punishment: ${esc(PUNISHMENT_TEXT)}.</p>` : ''}`;
+}
 function renderSeasonPane(it, nets) {
   const r = it.res, k = it.season, nm = r ? r.name : x => x;
   const open = !!r && String(k) === String(SEASON) && r.champion == null;
@@ -1590,8 +1740,10 @@ function renderSeasonPane(it, nets) {
     ['down', 'Toilet Bowl champion', it.toiletBowl || 'To be decided', PUNISHMENT_TEXT]
   ];
   h += cardsHTML(pod);
+  { const rt = seasonRecapText(r, k); if (rt) h += `<h3>The Season in Short</h3><p class="sub" style="text-align:left;font-size:17px;line-height:1.5">${esc(rt)}</p>`; }
   if (it.note) h += `<p class="sub" style="margin-top:14px">${esc(it.note)}</p>`;
   if (r) { h += seasonAccolades(r, open, k); ensureSeasonProj(String(k), r); }
+  if (r && !open) { try { h += playoffResultsHTML(r); } catch (e) { console.warn('playoff results skipped', e); } }
   if (r) {
     h += `<h3>Regular Season Standings</h3><div class="scroll"><table style="min-width:420px"><thead><tr><th></th><th class="team">Manager</th><th>Record</th><th>Points For</th><th>Net</th></tr></thead><tbody>` +
       r.order.map((o, i) => `<tr><td class="rank">${i + 1}</td><td class="nm">${esc(nm(o.id))}</td><td>${recStr(o)}</td><td>${o.pf.toFixed(2)}</td><td>${nets && nets[nm(o.id)] != null ? sg(nets[nm(o.id)]) : '–'}</td></tr>`).join('') + '</tbody></table></div>';
@@ -1602,7 +1754,7 @@ function renderSeasonPane(it, nets) {
 /* ---------------- Live: The Fellowship Gazette ---------------- */
 const NFL_URL = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard';
 const nowMs = () => NOW_OVERRIDE != null ? NOW_OVERRIDE : Date.now();
-/* The weekly feature posts (recap, Comic Desk, Gandalf's Pick, records) are on the Live tab from Wednesday morning until Sunday's 12:15 pm ET run. Add ?preview to the address to see them any day. */
+/* The weekly feature posts (recap, Comic Desk, Gandalf's Pick, records) are on the Live tab from Wednesday morning (Gandalf's Pick until Monday midnight, the others until Saturday 8 am). Add ?preview to the address to see them any day. */
 function liveWin(pick) {
   try {
     if (/[?&]preview\b/.test(location.search)) return true;
@@ -1610,8 +1762,8 @@ function liveWin(pick) {
     const d = p.weekday, h = (+p.hour % 24) + (+p.minute) / 60;
     if (d === 'Thu' || d === 'Fri') return true;
     if (d === 'Wed') return h >= 9.5;
-    if (d === 'Sat') return pick ? true : h < 8; // recap, Comic Desk and records come down Saturday 8 am ET; Gandalf's Pick stays until Sunday's run
-    if (d === 'Sun') return pick ? h < 12.25 : false;
+    if (d === 'Sat') return pick ? true : h < 8; // recap, Comic Desk and records come down Saturday 8 am ET; Gandalf's Pick stays through Monday night
+    if (d === 'Sun' || d === 'Mon') return !!pick; // Gandalf's Pick stays up until Monday midnight so it can be followed through the whole matchup
     return false;
   } catch (e) { return true; }
 }
@@ -2067,13 +2219,15 @@ function pickBrief() {
     let cand = [];
     if (week > res.regEnd) { const pp = playoffPairs(week); cand = pp ? pp.pairs.filter(m => m.br !== 'l').map(m => ({ a: m.a, b: m.b, label: m.r === pp.maxR ? 'the championship game' : m.r === pp.maxR - 1 ? 'a semifinal' : 'a first-round playoff game' })) : []; }
     else cand = liveGames(week).map(g => ({ a: g.a.roster_id, b: g.b.roster_id, label: 'a regular season game' }));
+    const mand = week > res.regEnd ? mandatoryGame(week) : null;
+    if (mand) cand = [{ a: mand.a, b: mand.b, mand: mand.kind, label: mand.kind === 'champ' ? 'the league championship game' : 'the Toilet Bowl championship game' }];
     cand = cand.filter(c => SS[c.a] && SS[c.b] && SS[c.a].n && SS[c.b].n);
     if (!cand.length) return null;
     cand.forEach(c => { c.d = Math.abs(SS[c.a].ppg - SS[c.b].ppg); c.t = SS[c.a].ppg + SS[c.b].ppg; });
     cand.sort((x, y) => (x.d - y.d) || (y.t - x.t));
     const c = cand[0], a = c.a, b = c.b, pa = Math.round(phi((SS[a].ppg - SS[b].ppg) / (19 * Math.SQRT2)) * 100), h = h2hSum(res, a, b);
     const team = id => { const r = rowOf(id), q = SS[id]; return `${nm(id)}: ${r ? recStr(r) + ', ranked ' + ord(r.rank) + ', ' : ''}${f1(q.ppg)} points a game, ${f1(q.l3)} over the last three weeks, best week ${q.hi ? f1(q.hi.pts) : '-'}, worst week ${q.low ? f1(q.low.pts) : '-'}`; };
-    const lines = [`${nm(a)} vs ${nm(b)}, Week ${week}, ${c.label}. This is the closest matchup of the week: only ${f1(c.d)} points a game apart.`, team(a), team(b), `Model win chance from scoring averages: ${nm(a)} ${pa}%, ${nm(b)} ${100 - pa}%.`, ...(() => { const bb = bestBoard(), g = bb && bb.find(x => (x.a === a && x.b === b) || (x.a === b && x.b === a)); return g ? [`With each manager's BEST possible lineup (their highest-projected healthy players, even if not set yet): ${g.line}.`] : []; })(),
+    const lines = [`${nm(a)} vs ${nm(b)}, Week ${week}, ${c.label}. ${c.mand === 'champ' ? 'This game is always the featured pick: it decides the league champion, who takes the rest of the prize pool.' : c.mand === 'toilet' ? `This game is always the featured pick: both managers lost last week, and the one who loses this game takes the punishment (${PUNISHMENT_TEXT}). Both are trying to win. It is a game nobody wants to lose.` : `This is the closest matchup of the week: only ${f1(c.d)} points a game apart.`}`, team(a), team(b), `Model win chance from scoring averages: ${nm(a)} ${pa}%, ${nm(b)} ${100 - pa}%.`, ...(() => { const bb = bestBoard(), g = bb && bb.find(x => (x.a === a && x.b === b) || (x.a === b && x.b === a)); return g ? [`With each manager's BEST possible lineup (their highest-projected healthy players, even if not set yet): ${g.line}.`] : []; })(),
       `Series this season: ${h.n ? `${h.aw}-${h.bw}${h.t ? '-' + h.t : ''} in favor of ${h.aw >= h.bw ? nm(a) : nm(b)}` : 'they have not met'}${allSeries(nm(a), nm(b))}`];
     return { a, b, names: [nm(a), nm(b)], week, photos: [MANAGER_PHOTOS[nm(a)] || '', MANAGER_PHOTOS[nm(b)] || ''], lines,
       scene: 'A funny, epic cartoon scene: a wise old wizard with a long grey beard, a tall pointed grey hat and a gnarled wooden staff, wearing grey robes, stands between two comical fantasy heroes who are squaring off, nose to nose, with exaggerated determined faces and silly oversized foam weapons. The wizard looks amused and holds up a glowing crystal ball as if making a prediction. Cheering hobbits watch nearby. The background setting comes from the setting instruction that follows this scene.' };
@@ -3200,7 +3354,7 @@ async function renderWeekTab() {
     }).join('');
     WK_T = { t0, t1 };
     WK_DATA.forEach((d, i) => { if (d && d.sw) wkPlayDetail(i).catch(() => {}); });
-    $('weekNote').textContent = `How this works: Sleeper does not publish a play-by-play history, so the early part of each line is rebuilt from the NFL kickoff times and each player's points, assuming points arrive evenly over a game. The win chance uses Sleeper's weekly projections for players who have not played yet. It is an estimate, and the shape of the line is the main takeaway.`;
+    $('weekNote').textContent = '';
   } finally { WK_BUSY = false; }
 }
 let WK_T = null;
@@ -3301,18 +3455,36 @@ function renderSchedulePast(k, name) {
     `<h3>${esc(k)} Schedule</h3><div class="scroll"><table style="min-width:520px"><thead><tr><th>Week</th><th class="l">Opponent</th><th>Result</th><th>Score (${esc(name)} first)</th><th class="l">Notes</th></tr></thead><tbody>${rows.join('') || '<tr><td colspan="5">No games recorded.</td></tr>'}</tbody></table></div>`;
 }
 const schedWeek = w => sched[w] || weeks[w] || [];
+/* Short "record" notes for a finished regular-season game: did this game beat everything that came before it (this season and earlier seasons)? */
+function recordNotesFor(id, w) {
+  try {
+    const key = (k, wk) => +k * 100 + wk, games = [], streaks = [];
+    Object.entries(SEASON_RESULTS).forEach(([k, r]) => Object.entries(r.scores || {}).forEach(([tid, list]) => {
+      let ws = 0, ls = 0;
+      list.filter(g => g.week <= r.regEnd).sort((x, y) => x.week - y.week).forEach(g => {
+        if (g.pts > g.oppPts) { ws++; ls = 0; } else if (g.pts < g.oppPts) { ls++; ws = 0; } else { ws = 0; ls = 0; }
+        games.push({ key: key(k, g.week), pts: g.pts, m: g.pts - g.oppPts }); streaks.push({ key: key(k, g.week), ws, ls, tid: +tid, k: String(k), wk: g.week });
+      });
+    }));
+    const cur = SEASON_RESULTS[SEASON]; if (!cur || w < 3) return [];
+    const g = (cur.scores[id] || []).find(x => x.week === w); if (!g) return [];
+    const kk = key(SEASON, w), prior = games.filter(x => x.key < kk); if (prior.length < 10) return [];
+    const out = [];
+    if (g.pts > Math.max(...prior.map(x => x.pts))) out.push('Record: high score');
+    if (g.pts < Math.min(...prior.map(x => x.pts))) out.push('Record: low score');
+    const m = g.pts - g.oppPts; if (m > 0 && m > Math.max(0, ...prior.map(x => x.m))) out.push('Record: biggest win');
+    const me = streaks.find(x => x.tid === id && x.k === String(SEASON) && x.wk === w), pr = streaks.filter(x => x.key < kk);
+    if (me) { if (me.ws >= 3 && me.ws > Math.max(0, ...pr.map(x => x.ws))) out.push(`Record: ${me.ws}-game win streak`); if (me.ls >= 3 && me.ls > Math.max(0, ...pr.map(x => x.ls))) out.push(`Record: ${me.ls}-game losing streak`); }
+    return out;
+  } catch (e) { return []; }
+}
 function renderSchedule(refocus) {
   let list = Object.values(teams).sort((a, b) => a.name.localeCompare(b.name));
   if (!list.length) return;
-  const years = Array.from(new Set(Object.keys(SEASON_RESULTS).concat(String(SEASON)))).sort().reverse();
-  if (!years.includes(curSchYear)) curSchYear = String(SEASON);
-  $('schYears').innerHTML = years.filter(y => y !== String(SEASON)).map(y => `<button data-y="${esc(y)}" aria-pressed="${y === curSchYear}" title="Click again to go back to this season">${esc(y)}</button>`).join('');
-  const past = curSchYear !== String(SEASON) && SEASON_RESULTS[curSchYear];
-  if (past) list = Array.from(new Set(past.rows.map(x => x.name))).sort((a, b) => a.localeCompare(b)).map(n => ({ name: n }));
+  curSchYear = String(SEASON); // earlier seasons live in the History and Managers tabs
   if (!list.some(t => t.name === curSch)) curSch = list[0].name;
   $('schTabs').innerHTML = list.map(t => `<button data-k="${esc(t.name)}" aria-pressed="${t.name === curSch}">${esc(t.name)}</button>`).join('');
   if (refocus) { const f = document.querySelector('#schTabs button[aria-pressed="true"]'); if (f && f.focus) f.focus(); }
-  if (past) { renderSchedulePast(curSchYear, curSch); return; }
   const me = list.find(t => t.name === curSch), id = me.id, res = SEASON_RESULTS[SEASON];
   const rival = res && (res.rivals || []).map(r => r.a === id ? r.b : r.b === id ? r.a : null).find(x => x != null);
   let w_ = 0, l_ = 0, t_ = 0, pf = 0, pa = 0, next = null;
@@ -3331,12 +3503,23 @@ function renderSchedule(refocus) {
       if (r === 'W') w_++; else if (r === 'L') l_++; else t_++;
       pf += mp; pa += op; res_ = `<span class="${r}">${r}</span>`; score = `${mp.toFixed(2)} to ${op.toFixed(2)}`;
       const top = Math.max(...wk.map(x => x.points || 0)); if (mp === top) notes.push("Week's high score");
+      recordNotesFor(id, w).forEach(x => notes.push(x));
     } else {
       if (!next) next = { w, oname };
       if (live) { res_ = '<small>Live</small>'; score = `${mp.toFixed(2)} to ${op.toFixed(2)}`; } else res_ = '<small>Upcoming</small>';
     }
     const nameCell = w === liveWeek && !done ? mlink(id, opp.roster_id, esc(oname)) : esc(oname);
     rows.push(`<tr class="${w === curWeek && !done ? 'cur' : ''}"><td><b>${w}</b></td><td class="l">${nameCell}</td><td>${res_}</td><td>${score}</td><td class="l"><small>${esc(notes.join('. '))}</small></td></tr>`);
+  }
+  if (curWeek > regEnd) for (let w = regEnd + 1; w <= regEnd + 3; w++) { // playoffs and Toilet Bowl: weeks 15 to 17
+    const pp = playoffPairs(w), g = pp && pp.pairs.find(x => x.a === id || x.b === id), wk = schedWeek(w);
+    if (!g) { const bye = pp && pp.byes.includes(id);
+      rows.push(`<tr><td><b>${w}</b></td><td class="l" colspan="3">${bye ? 'Bye week' : w <= curWeek ? 'No game' : 'To be decided'}</td><td class="l"><small>${bye ? 'Playoffs, first-round bye' : ''}</small></td></tr>`); continue; }
+    const o = g.a === id ? g.b : g.a, oname = (teams[o] || {}).name || '?', m = wk.find(x => x.roster_id === id), op = wk.find(x => x.roster_id === o), mp = (m && m.points) || 0, opp_ = (op && op.points) || 0;
+    const done = isFinal(w) && mp + opp_ > 0, live = !done && w === curWeek && mp + opp_ > 0;
+    const tag = g.br === 'l' ? (g.p === 1 ? 'Toilet Bowl final, loser takes the punishment' : 'Toilet Bowl') : g.p === 1 ? 'Championship' : g.p === 3 ? 'Third place game' : g.r === pp.maxR - 1 ? 'Playoff semifinal' : 'Playoffs, first round';
+    const r = done ? (mp > opp_ ? 'W' : mp < opp_ ? 'L' : 'T') : '';
+    rows.push(`<tr class="${w === curWeek && !done ? 'cur' : ''}"><td><b>${w}</b></td><td class="l">${w === liveWeek && !done ? mlink(id, o, esc(oname)) : esc(oname)}</td><td>${done ? `<span class="${r}">${r}</span>` : live ? '<small>Live</small>' : '<small>Upcoming</small>'}</td><td>${done || live ? `${mp.toFixed(2)} to ${opp_.toFixed(2)}` : '–'}</td><td class="l"><small>${esc(tag)}</small></td></tr>`);
   }
   const cards = [
     ['sword', 'Record', w_ + l_ + t_ ? `${w_}-${l_}${t_ ? '-' + t_ : ''}` : '–', 'Completed regular season games'],
@@ -3346,8 +3529,9 @@ function renderSchedule(refocus) {
       if (next) return ['Up next', next.oname, `Week ${next.w}`];
       // once the season is decided, this box shows where the team finished
       try { const fs = managerStats(me.name).seasons.find(x => String(x.season) === String(SEASON));
-        if (fs && !fs.open) { const top = /^(Champion|Runner-up|Third place)/.test(fs.finish);
-          return ['Final finish', top ? fs.finish.split(',')[0] : `${ord(fs.rank)} in the standings`, 'Season over' + (top ? '' : ', ' + fs.finish.split(',')[0].toLowerCase()) + (/Toilet Bowl/.test(fs.finish) ? ', Toilet Bowl champion' : '')]; } } catch (e) {}
+        if (fs && !fs.open) { // once the season is decided: the regular-season standings rank, 1st to 10th
+          const made = fs.rank <= (SEASON_RESULTS[SEASON].playoffTeams || 6);
+          return ['Final standing', `${ord(fs.rank)} in the standings`, 'Season over, ' + (made ? 'made the playoffs' : 'missed the playoffs')]; } } catch (e) {}
       // after the regular season: show this week's playoff or Toilet Bowl game, a bye, or that the team's season is done
       try {
         if (curWeek > regEnd && curWeek <= 18) { const pp = playoffPairs(liveWeek), g = pp && pp.pairs.find(m => m.a === id || m.b === id), done = g && isFinal(liveWeek);
@@ -3543,7 +3727,6 @@ $('p-live').onclick = e => {
   if (t) liveAct(t);
 };
 $('p-live').onkeydown = e => { if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('click')) liveAct(e.target); };
-$('schYears').onclick = e => { const b = e.target.closest('button'); if (b) { curSchYear = (curSchYear === b.dataset.y) ? String(SEASON) : b.dataset.y; renderSchedule(false); } };
 $('schTabs').onclick = e => { const b = e.target.closest('button'); if (b) { curSch = b.dataset.k; renderSchedule(true); } };
 
 /* ---------------- Playoff model ---------------- */
@@ -3774,6 +3957,17 @@ function makeBracket(seeds, startId, p1) {
   nodes[nodes.length - 1].p = 1;
   return nodes;
 }
+/* Two weeks have a fixed Weekly Pick and Gandalf's Pick, whatever the other games look like:
+   week 16 is the Toilet Bowl championship game and week 17 is the league championship game. */
+function mandatoryGame(w) {
+  try {
+    const pp = playoffPairs(w); if (!pp) return null;
+    const r = w - regEnd;
+    if (r === 3) { const m = pp.pairs.find(x => x.br === 'w' && x.p === 1); return m ? { a: m.a, b: m.b, kind: 'champ' } : null; }
+    if (r === 2) { const m = pp.pairs.find(x => x.br === 'l' && x.p === 1); return m ? { a: m.a, b: m.b, kind: 'toilet' } : null; }
+  } catch (e) {}
+  return null;
+}
 function bracketModel(pm, res) {
   const pt = pm.pt, n = pm.list.length, ids = pm.list.map(t => t.id);
   const seedOf = {}; ids.forEach((id, i) => { seedOf[id] = i + 1; });
@@ -3851,9 +4045,15 @@ function renderBracket(pm, res, opts) {
   const champ = best(bm.title), toilet = best(bm.pay);
   const crownDone = bm.finalW && bm.finalW.w != null, tbDone = bm.finalL && bm.finalL.w != null;
   const cLine = crownDone ? [bm.finalW.w, 1] : champ && [+champ[0], champ[1] / bm.N], tLine = tbDone ? [TOILET_PUNISHED === 'loser' ? bm.finalL.l : bm.finalL.w, 1] : toilet && [+toilet[0], toilet[1] / bm.N];
-  const card = (cls, lab, line, done) => line && line[0] != null ? `<div class="card ${cls}"><small>${lab}</small><b>${nm(line[0])}</b><span>${done ? 'Official' : P(line[1]) + ' chance'}</span></div>` : '';
+  const CROWN_SVG = '<svg class="cr" viewBox="0 0 54 34" aria-hidden="true"><path d="M4 30 L2 8 L15 19 L27 3 L39 19 L52 8 L50 30 Z" fill="#e3b94f" stroke="#fff3cf" stroke-width="1.5" stroke-linejoin="round"/><rect x="4" y="30" width="46" height="4" rx="1" fill="#c79a3a"/><circle cx="27" cy="3" r="2.6" fill="#ff6a5a"/><circle cx="2" cy="8" r="2.2" fill="#7fd0ff"/><circle cx="52" cy="8" r="2.2" fill="#7fd0ff"/></svg>';
+  const DRIP_SVG = '<svg class="drip" viewBox="0 0 300 46" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H300V12C292 12 292 34 284 34S276 12 268 12C258 12 258 26 250 26S242 12 232 12C222 12 222 40 213 40S204 12 192 12C180 12 180 22 172 22S164 12 150 12C138 12 138 30 130 30S122 12 108 12C96 12 96 24 88 24S80 12 66 12C54 12 54 38 46 38S38 12 24 12C14 12 14 20 8 20S2 12 0 12Z" fill="#7d9a14" opacity=".92"/><path d="M0 0H300V6C250 8 200 4 150 7S50 6 0 6Z" fill="#a9c32a" opacity=".6"/></svg>';
+  const card = (cls, lab, line, done) => { if (!(line && line[0] != null)) return ''; const raw = (teams[line[0]] || {}).name || '', crown = cls === 'crown', fig = MANAGER_PHOTOS[raw] ? artImg(raw, 'fig', raw) : '';
+    const dec = crown ? CROWN_SVG : DRIP_SVG + '<i class="bub" style="left:34%;bottom:12px;width:12px;height:12px"></i><i class="bub" style="left:48%;bottom:6px;width:9px;height:9px;animation-delay:1.4s"></i><i class="bub" style="left:22%;bottom:4px;width:15px;height:15px;animation-delay:2.4s"></i><span class="fl" style="left:38%;top:34px">🪰</span><span class="fl" style="left:62%;top:46px;animation-delay:1s">🪰</span>';
+    const flav = crown ? (done ? 'Wearer of the crown of the realm' : 'Heir to the throne of the Free Peoples') : (done ? 'Wades the Dead Marshes of shame' : 'Doomed to the Dead Marshes');
+    return `<div class="card ${cls}">${crown ? '' : dec}<div class="tx">${crown ? dec : ''}<small>${lab}</small><b>${nm(line[0])}</b><span>${done ? 'Official' : P(line[1]) + ' chance'}</span><em class="rg">${flav}</em></div>${fig}</div>`; };
   if (!only) $('raceTable').className = 'brk';
   const rows = bm.ids.map(id => ({ id, t: bm.title[id] / bm.N, f: bm.final[id] / bm.N, y: bm.pay[id] / bm.N }));
+  TB_TOP = rows.filter(r => r.y > 0).sort((x, y) => y.y - x.y).slice(0, 2).map(r => ({ id: r.id, p: r.y })); try { renderPunish(TB_HOLDER); } catch (e) {}
   const inW = new Set(); bm.nodesW.forEach(m => { if (m.t1 != null) inW.add(m.t1); if (m.t2 != null) inW.add(m.t2); });
   const mapSeed = bm.seedOf;
   // include bye teams (appear via from-links only)
@@ -3940,6 +4140,7 @@ function renderPunTop(pm, res) {
   const rows = pm.list.filter(t => t.pun != null).sort((a, b) => b.pun - a.pun).slice(0, 3);
   if (!rows.length) { box.innerHTML = ''; return; }
   const medal = ['The favorite for the punishment', 'Close behind', 'Still in danger'];
+  TB_TOP = rows.slice(0, 2).map(t => ({ id: t.id, p: t.pun })); try { renderPunish(TB_HOLDER); } catch (e) {}
   box.innerHTML = `<h3 class="pwh">Punishment Watch</h3><p class="sub" style="text-align:left">The three managers most likely to pay the price. Everyone who misses the playoffs plays in the Toilet Bowl, and whoever scores the fewest points in its final game takes the punishment: ${esc(PUNISHMENT_TEXT)}. Odds come from ${pm.N.toLocaleString()} simulated finishes of the season, and they update as scores come in.</p>` +
     `<div class="pwgrid">${rows.map((t, k) => `<div class="pwcard${k === 0 ? ' top' : ''}"><small>${medal[k]}</small><b>${avatar(teams[t.id] || {})} ${nm(t.id)}</b><span class="pwp">${P_(t.pun)}</span><span class="pwm">${ord(t.rank)} place, ${recStr(t)}, ${t.pf.toFixed(1)} points. ${P_(1 - t.odds)} to miss the playoffs.</span></div>`).join('')}</div>`;
 }
@@ -4089,6 +4290,8 @@ function featuredGame() {
   if (!gs.length) return null;
   const nmOf = id => (teams[id] || {}).name;
   const mk = (a, b, why) => ({ a, b, an: nmOf(a), bn: nmOf(b), why });
+  { const md = mandatoryGame(w);
+    if (md && gs.some(g => (g.a.roster_id === md.a && g.b.roster_id === md.b) || (g.a.roster_id === md.b && g.b.roster_id === md.a))) return mk(md.a, md.b, md.kind === 'champ' ? 'The league championship game.' : 'The Toilet Bowl championship game. Whoever loses takes the punishment.'); }
   const ov = FEATURED_OVERRIDE[w];
   if (ov) { const x = Object.values(teams).find(t => t.name === ov[0]), y = Object.values(teams).find(t => t.name === ov[1]); if (x && y) return mk(x.id, y.id, 'Hand-picked for this week.'); }
   { const same = (x, y) => gs.some(g => (g.a.roster_id === x && g.b.roster_id === y) || (g.a.roster_id === y && g.b.roster_id === x)), gn = gandalfNow();
@@ -4287,7 +4490,7 @@ $('pkTabs').onclick = e => { const b = e.target.closest('button'); if (b) { curP
 $('histTabs').onclick = e => { const b = e.target.closest('button'); if (b) { curHist = b.dataset.k; renderHistory(true); } };
 $('rTabs').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
-  ['general', 'scoring', 'keeper', 'winnings'].forEach(k => { $('r-' + k).hidden = k !== b.dataset.k; });
+  ['general', 'scoring', 'keeper', 'draft', 'winnings'].forEach(k => { $('r-' + k).hidden = k !== b.dataset.k; });
   [...$('rTabs').children].forEach(x => x.setAttribute('aria-pressed', x === b));
 };
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a.mlink'); if (!a) return; e.preventDefault(); curMgr = a.dataset.m; showTab('managers'); try { renderManagers(false); } catch (x) { console.warn(x); } window.scrollTo(0, 0); });
@@ -4303,6 +4506,7 @@ async function loadHistory(league) {
       await Promise.all(Array.from({ length: re }, (_, i) => j(`/league/${id}/matchups/${i + 1}`).catch(() => []).then(x => wk[i + 1] = x)));
       SEASON_WEEKS[l.season] = wk;
       SEASON_RESULTS[l.season] = computeSeason({ teams: buildTeams(users, rosters), weeks: wk, regEnd: re, isFinal: () => true, wb, lb, season: l.season, playoffTeams: (l.settings || {}).playoff_teams });
+      try { const pk = Object.assign({}, wk); await Promise.all([1, 2, 3].map(i => j(`/league/${id}/matchups/${re + i}`).catch(() => []).then(x => { pk[re + i] = x; }))); SEASON_RESULTS[l.season].pwk = pk; } catch (e) {} // playoff weeks, only used for the final playoff results
       prev = l.previous_league_id;
     } catch (e) { console.warn(e); break; }
   }
@@ -4321,12 +4525,12 @@ function showTab(name) {
 }
 document.querySelector('nav').onclick = e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); };
 addEventListener('hashchange', () => showTab(location.hash.slice(1)));
-/* Direct links: add #recap (or #pick) to the site address to open that week's Weekly Recap (or Gandalf's Pick) straight away. */
-const DEEP = (location.hash.match(/^#(recap|pick)$/) || [])[1] || '';
+/* Direct links: add #recap, #comic or #pick to the site address to open that week's Weekly Recap (or Gandalf's Pick) straight away. */
+const DEEP = (location.hash.match(/^#(recap|pick|comic)$/) || [])[1] || '';
 let DEEP_DONE = false;
 function tryDeep() {
   if (!DEEP || DEEP_DONE) return; DEEP_DONE = true;
-  try { const re = DEEP === 'recap' ? /^weekly recap$/i : /^gandalf/i, p = buildPosts().find(x => re.test(x.tag || '')); if (p) openStory(p.key); } catch (e) { console.warn(e); }
+  try { const re = DEEP === 'recap' ? /^weekly recap$/i : DEEP === 'comic' ? /^comic desk$/i : /^gandalf/i, p = buildPosts().find(x => re.test(x.tag || '')); if (p) openStory(p.key); } catch (e) { console.warn(e); }
 }
 showTab(location.hash.slice(1) || 'live');
 

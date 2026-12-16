@@ -286,6 +286,7 @@ export async function comicStep(comics, week, now = Date.now()) {
   list.unshift({ key, kind: c.kind, week: c.week, date: new Date(now).toISOString(), head: c.head, caption: c.caption, facts: c.facts, scene: c.scene, file, managers: [c.name] });
   fs.writeFileSync('posters.json', JSON.stringify(list.slice(0, 400), null, 1));
   console.log('made picture', file);
+  return list[0];
 }
 
 // ---- April draft reveal: DRAFT_MODE=draw (April 12th) writes draft-order.json; DRAFT_MODE=posts (April 13th) writes draftposts.json ----
@@ -389,22 +390,35 @@ async function charsStep() {
   }
   if (CROP_PAGE) await CROP_PAGE.browser.close();
 }
-// Posts the Weekly Recap (text plus the picture) to a Discord channel so it can be copied into the group chat. Needs the DISCORD_WEBHOOK secret.
-export async function discordStep(story) {
-  const hook = process.env.DISCORD_WEBHOOK; if (!hook || !story || process.env.RECAP === 'no') return;
-  const repo = process.env.GITHUB_REPOSITORY || '', site = process.env.SITE_URL || (repo ? `https://${repo.split('/')[0]}.github.io/${repo.split('/')[1]}/` : '');
-  const text = `**${story.head}**\n\n${String(story.body).replace(/\*\*/g, '').trim()}${site ? `\n\nRead it on the site: ${site}#recap` : ''}`;
+// Posts to a Discord channel so it can be copied into the group chat. Needs the DISCORD_WEBHOOK secret.
+const siteUrl = () => { const repo = process.env.GITHUB_REPOSITORY || ''; return process.env.SITE_URL || (repo ? `https://${repo.split('/')[0]}.github.io/${repo.split('/')[1]}/` : ''); };
+async function discordSend(text, imgFile) {
+  const hook = process.env.DISCORD_WEBHOOK; if (!hook) return 0;
   const chunks = []; let cur = '';
   text.split(/\n\s*\n/).forEach(p => { while (p.length > 1900) { if (cur) { chunks.push(cur); cur = ''; } chunks.push(p.slice(0, 1900)); p = p.slice(1900); } if (cur && (cur + '\n\n' + p).length > 1900) { chunks.push(cur); cur = p; } else cur = cur ? cur + '\n\n' + p : p; });
   if (cur) chunks.push(cur);
-  let img = null; try { const l = JSON.parse(fs.readFileSync('posters.json', 'utf8')), r = Array.isArray(l) && l.find(x => x.kind === 'recap'); if (r && fs.existsSync(r.file)) img = { name: path.basename(r.file), buf: fs.readFileSync(r.file) }; } catch {}
+  let img = null; try { if (imgFile && fs.existsSync(imgFile)) img = { name: path.basename(imgFile), buf: fs.readFileSync(imgFile) }; } catch {}
   for (let i = 0; i < chunks.length; i++) {
     let res;
     if (i === 0 && img) { const fd = new FormData(); fd.append('payload_json', JSON.stringify({ content: chunks[i] })); fd.append('files[0]', new Blob([img.buf], { type: 'image/png' }), img.name); res = await fetch(hook + '?wait=true', { method: 'POST', body: fd }); }
     else res = await fetch(hook + '?wait=true', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ content: chunks[i] }) });
     if (!res.ok) throw new Error('Discord said ' + res.status + ' ' + (await res.text()).slice(0, 150));
   }
-  console.log(`sent the recap to Discord in ${chunks.length} message(s)`);
+  return chunks.length;
+}
+export async function discordStep(story) {
+  if (!process.env.DISCORD_WEBHOOK || !story || process.env.RECAP === 'no') return;
+  const site = siteUrl();
+  const text = `**${story.head}**\n\n${String(story.body).replace(/\*\*/g, '').trim()}${site ? `\n\nRead it on the site: ${site}#recap` : ''}`;
+  let imgFile = null; try { const l = JSON.parse(fs.readFileSync('posters.json', 'utf8')), r = Array.isArray(l) && l.find(x => x.kind === 'recap'); if (r) imgFile = r.file; } catch {}
+  console.log(`sent the recap to Discord in ${await discordSend(text, imgFile)} message(s)`);
+}
+// The Comic Desk picture, with a link straight to its post. Only sent when a new picture was made this run.
+export async function discordComicStep(c) {
+  if (!process.env.DISCORD_WEBHOOK || !c || process.env.RECAP === 'no') return;
+  const site = siteUrl();
+  const text = `**Comic Desk: ${c.head}**\n\n${String(c.caption || '').trim()}${site ? `\n\nSee it on the site: ${site}#comic` : ''}`;
+  console.log(`sent the Comic Desk post to Discord in ${await discordSend(text, c.file)} message(s)`);
 }
 
 // One full-figure costumed portrait per manager (draft = portraits). Set ONLY=name (for example ONLY=ty) to redo a single manager.
@@ -488,8 +502,10 @@ async function main() {
   let old = []; try { old = JSON.parse(fs.readFileSync('stories.json', 'utf8')); if (!Array.isArray(old)) old = old.stories || []; } catch {}
   fs.writeFileSync('stories.json', JSON.stringify(merge(old, stories, week, Date.now(), season).map(x => (process.env.RECAP === 'no' && /^weekly recap$/i.test(x.tag || '') && !x.retired) ? { ...x, retired: true } : x), null, 1));
   console.log(`wrote ${stories.length} stories for week ${week}`);
-  try { await comicStep(COMICS, week); } catch (e) { console.warn('weekly picture skipped:', e.message); }
+  let COMIC_MADE = null;
+  try { COMIC_MADE = await comicStep(COMICS, week); } catch (e) { console.warn('weekly picture skipped:', e.message); }
   try { await recapStep(RECAPPIC); } catch (e) { console.warn('recap picture skipped:', e.message); }
+  try { await discordComicStep(COMIC_MADE); } catch (e) { console.warn('Discord comic post skipped:', e.message); }
   try { await discordStep(RECAP_STORY); } catch (e) { console.warn('Discord post skipped:', e.message); }
   try { await pickStep(PICK); } catch (e) { console.warn('pick picture skipped:', e.message); }
   try { if (stories.some(x => /season recap/i.test(x.tag || ''))) await seasonStep(brief, season); } catch (e) { console.warn('season picture skipped:', e.message); }
