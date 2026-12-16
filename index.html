@@ -4,6 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Return of the Fellowship</title>
+<meta name="description" content="Standings, matchups, win chances, playoff odds and weekly stories for our Lord of the Rings fantasy football league.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Return of the Fellowship">
+<meta property="og:title" content="The Return of the Fellowship">
+<meta property="og:description" content="Standings, matchups, win chances, playoff odds and weekly stories for our Lord of the Rings fantasy football league.">
+<meta property="og:image" content="banner.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#172a1c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-512.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fellowship">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@500;700&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
 <style>
@@ -763,6 +778,8 @@ footer p+p{bottom:42px}
       <h3>League Records</h3>
       <p class="sub" id="factsSub" style="text-align:left;margin-bottom:10px"></p>
       <div id="allFacts"></div>
+      <h3>Projection Scorecard</h3>
+      <div id="predCard"></div>
       <h3>All-Time Regular Season Standings</h3>
       <p class="sub" id="allStSub" style="text-align:left;margin-bottom:10px"></p>
       <div class="scroll" id="allStand"></div>
@@ -1700,6 +1717,7 @@ function renderHistory(refocus) {
   $('h-season').hidden = curHist === 'all';
   if (curHist !== 'all') renderSeasonPane(items[curHist], perSeason[curHist]);
   try { renderWinnings(); } catch (e) { console.warn(e); }
+  try { renderScorecard(); } catch (e) { console.warn(e); }
   try { if (ST_ARGS) renderStandings(...ST_ARGS); } catch (e) { console.warn(e); }
 }
 
@@ -2532,6 +2550,33 @@ function snapshotData() {
   const res = SEASON_RESULTS[SEASON], o = punOdds(); if (!res || !o) return null;
   const pun = {}; o.forEach(x => pun[res.name(x.id)] = Math.round(x.p * 1000) / 1000);
   return { week: liveWeek, ts: Date.now(), pun };
+}
+/* Pre-game predictions: the weekly job saves each game's win chances before kickoff (predictions.json); the History tab grades them once the games are final. */
+function predictionData() {
+  try {
+    const res = SEASON_RESULTS[SEASON]; if (!res || liveWeek > 17) return null;
+    const gs = liveGames(liveWeek); if (!gs.length || gs.some(g => g.played)) return null; // only before anything has been played
+    const out = [];
+    gs.forEach(g => { const a = g.a.roster_id, b = g.b.roster_id, A = lineupFor(a), B = lineupFor(b); if (!A || !B || !(A.proj > 0) || !(B.proj > 0)) return; out.push({ a, b, pa: Math.round(winChance(A.proj, B.proj, A.rem + B.rem) * 1000) / 1000, ta: Math.round(A.proj * 10) / 10, tb: Math.round(B.proj * 10) / 10, br: g.br || '' }); });
+    return out.length ? { season: String(SEASON), week: liveWeek, ts: Date.now(), games: out } : null;
+  } catch (e) { return null; }
+}
+let PREDS = [];
+async function loadPreds() {
+  try { const r = await fetch('predictions.json?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const a = await r.json(); PREDS = Array.isArray(a) ? a : (a.predictions || []); } catch (e) { /* none yet */ }
+}
+function renderScorecard() {
+  const el = document.getElementById('predCard'); if (!el) return;
+  const rows = [];
+  (PREDS || []).forEach(p => { const r = SEASON_RESULTS[p.season]; if (!r || !r.scores) return; const done = String(p.season) !== String(SEASON) || p.week < liveWeek || (p.week === liveWeek && isFinal(p.week)); if (!done) return;
+    const g = (r.scores[p.a] || []).find(x => x.week === p.week && x.opp === p.b); if (!g || g.pts === g.oppPts) return;
+    const fav = p.pa >= .5 ? 'a' : 'b', conf = Math.max(p.pa, 1 - p.pa), aWon = g.pts > g.oppPts;
+    rows.push({ conf, favWon: (fav === 'a') === aWon, pa: p.pa, aWon }); });
+  if (!rows.length) { el.innerHTML = '<p class="sub" style="text-align:left">The scorecard starts once the weekly job has saved pre-game win chances and those games are final. It fills in week by week.</p>'; return; }
+  const won = rows.filter(x => x.favWon).length, avg = rows.reduce((a, x) => a + x.conf, 0) / rows.length;
+  const B = [[.5, .6, '50 to 60%'], [.6, .7, '60 to 70%'], [.7, .8, '70 to 80%'], [.8, 1.01, '80% or more']].map(([lo, hi, lab]) => { const q = rows.filter(x => x.conf >= lo && x.conf < hi); return { lab, n: q.length, avg: q.length ? q.reduce((a, x) => a + x.conf, 0) / q.length : 0, won: q.filter(x => x.favWon).length }; }).filter(x => x.n);
+  el.innerHTML = `<p class="sub" style="text-align:left;margin-bottom:10px">Before kickoff, the site named a favorite in ${rows.length} game${rows.length === 1 ? '' : 's'} and gave it ${Math.round(avg * 100)}% on average. The favorite won ${won} (${Math.round(won / rows.length * 100)}%). If the percentages are right, those two numbers should be close.</p>` +
+    `<div class="scroll"><table style="min-width:380px"><thead><tr><th class="l">Favorite's chance</th><th>Games</th><th>Site said</th><th>Favorite won</th></tr></thead><tbody>${B.map(x => `<tr><td class="l">${x.lab}</td><td>${x.n}</td><td>${Math.round(x.avg * 100)}%</td><td>${x.won} of ${x.n} (${Math.round(x.won / x.n * 100)}%)</td></tr>`).join('')}</tbody></table></div>`;
 }
 let WRITEUPS = [];
 async function loadWriteups() {
@@ -4974,7 +5019,7 @@ async function init() {
     renderSchedule();
     initPicks();
     renderLive(); renderTicker(); renderPicks(); renderRace();
-    loadDraftFiles().then(() => { renderLive(); renderDraftRoad(); }); loadExtraStories().then(() => { PK_READY.s = true; renderLive(); tryDeep(); renderPicks(); }); loadSnaps().then(() => renderLive()); loadComics().then(() => renderLive()); loadWriteups().then(() => renderLive());
+    loadDraftFiles().then(() => { renderLive(); renderDraftRoad(); }); loadExtraStories().then(() => { PK_READY.s = true; renderLive(); tryDeep(); renderPicks(); }); loadSnaps().then(() => renderLive()); loadComics().then(() => renderLive()); loadWriteups().then(() => renderLive()); loadPreds().then(() => { try { renderScorecard(); } catch (e) {} });
     loadTrades().then(() => renderLive()).catch(e => console.warn(e));
     Promise.all([loadPlayers(), loadStats()]).then(() => { renderLive(); renderPicks(); }).catch(e => console.warn(e));
     loadPicks().then(renderPicks);

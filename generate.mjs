@@ -17,12 +17,13 @@ let RECAP_STORY = null; // this run's Weekly Recap, sent to Discord when a webho
 let PICK = null; // Gandalf's pick matchup from the page
 let OVER = false; // true once the league champion is decided
 let COMICS = []; // this week's picture ideas from the page
+let PRED = null; // this week's pre-game win chances, saved to predictions.json so the History tab can grade them
 let SNAP = null; // today's Toilet Bowl odds, saved to snapshots.json so the page can show the change
 // 1. Get the brief from the live site (same text as the "Copy story brief" button)
 async function getBrief() {
   if (process.env.BRIEF_FILE) return fs.readFileSync(process.env.BRIEF_FILE, 'utf8');
   const html = fs.readFileSync('index.html');
-  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|posters|writeups|draft-order|draftposts)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
+  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|predictions|posters|writeups|draft-order|draftposts)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
   await new Promise(ok => srv.listen(0, ok));
   const browser = await chromium.launch();
   try {
@@ -37,6 +38,7 @@ async function getBrief() {
     try { WRITE = await page.evaluate(() => (typeof writeupBriefs === 'function' ? writeupBriefs() : [])); } catch {}
     try { COMICS = await page.evaluate(() => (typeof comicBriefs === 'function' ? comicBriefs() : [])); } catch {}
     try { SNAP = await page.evaluate(() => (typeof snapshotData === 'function' ? snapshotData() : null)); } catch {}
+    try { PRED = await page.evaluate(() => (typeof predictionData === 'function' ? predictionData() : null)); } catch {}
     return await page.evaluate(() => storyBrief());
   } finally { await browser.close(); srv.close(); }
 }
@@ -301,7 +303,7 @@ export async function comicStep(comics, week, now = Date.now()) {
 // ---- April draft reveal: DRAFT_MODE=draw (April 12th) writes draft-order.json; DRAFT_MODE=posts (April 13th) writes draftposts.json ----
 async function withPage(fn) {
   const html = fs.readFileSync('index.html');
-  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|posters|writeups|draft-order|draftposts)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
+  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|predictions|posters|writeups|draft-order|draftposts)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
   await new Promise(ok => srv.listen(0, ok));
   const browser = await chromium.launch();
   try {
@@ -482,7 +484,7 @@ export async function keyOut(pngBuf) {
 // Riches and rags: for the playoff bracket boxes each manager gets two extra 3D-style standees: a lavish royal one (champion box) and a tattered, slimy one (Toilet Bowl box). Only the managers still in the running are made (the page says who), and files that exist are skipped, so reruns are cheap. ONLY=name redoes one.
 async function figureNeeds() {
   const html = fs.readFileSync('index.html');
-  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|posters|writeups|draft-order|draftposts)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
+  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|predictions|posters|writeups|draft-order|draftposts)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
   await new Promise(ok => srv.listen(0, ok));
   const browser = await chromium.launch();
   try {
@@ -558,6 +560,12 @@ async function main() {
     if (SNAP && (!sn.length || SNAP.ts - sn[sn.length - 1].ts > 6 * 36e5)) sn.push(SNAP);
     fs.writeFileSync('snapshots.json', JSON.stringify(sn.slice(-400), null, 1));
   } catch (e) { console.warn('snapshot skipped', e.message); }
+  // pre-game win chances: keep only the first saved set for each game, so later runs never overwrite what the site said before kickoff
+  try {
+    let pr = []; try { pr = JSON.parse(fs.readFileSync('predictions.json', 'utf8')); if (!Array.isArray(pr)) pr = []; } catch {}
+    if (PRED && PRED.games) { const have = new Set(pr.map(x => `${x.season}-${x.week}-${x.a}-${x.b}`)); PRED.games.forEach(x => { const k = `${PRED.season}-${PRED.week}-${x.a}-${x.b}`; if (!have.has(k)) pr.push({ season: PRED.season, week: PRED.week, ts: PRED.ts, a: x.a, b: x.b, pa: x.pa, ta: x.ta, tb: x.tb, br: x.br }); }); }
+    fs.writeFileSync('predictions.json', JSON.stringify(pr, null, 1) + '\n');
+  } catch (e) { console.warn('predictions skipped', e.message); }
   if (process.env.MANAGER_NOTES) brief += '\n\n' + process.env.MANAGER_NOTES.trim();
   const names = [...brief.matchAll(/^\d+\. (\w+),/gm)].map(x => x[1]);
   const week = (brief.match(/Current week: (\d+)/) || [])[1] || '0', season = (brief.match(/Season: (\d{4})/) || [])[1] || '';
