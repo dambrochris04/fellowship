@@ -4420,9 +4420,16 @@ function renderSeedBracket(pm, res) {
   const html = `<div class="bwrap"><div class="bracket">${colsS}</div>${thirdS.map(n => `<div class="b3">${gmS(n)}</div>`).join('')}</div>`;
   box.innerHTML = `<h3>The Bracket Right Now</h3><p class="sub" style="text-align:left">This is how the playoffs would look if the season ended this minute: the top ${pt} by record, with ties broken by total points${live ? ', counting games in progress' : ''}. It updates automatically as scores change.</p>${html}`;
 }
+/* In the playoffs the bracket odds wait for the lineups and Sleeper's projections, then draw once, so the percentages do not jump a moment after loading. */
+let BRK_LOADING = false, BRK_FORCE = false;
 function renderRace() {
   const pm = playoffModel(), res = SEASON_RESULTS[SEASON];
   if (!pm || !res) return;
+  if (liveWeek > regEnd && !BRK_FORCE && !((PLAYERS || PLAYERS_ERR) && PROJ.w === liveWeek && FUT.w === liveWeek)) {
+    { const el = $('raceTable'); if (el && !el.innerHTML.trim()) el.innerHTML = '<p class="sub" style="text-align:center;margin:14px 0">Calculating the projections from the latest lineups…</p>'; }
+    if (!BRK_LOADING) { BRK_LOADING = true; Promise.all([loadPlayers(), loadProj()]).catch(() => {}).finally(() => { BRK_LOADING = false; BRK_FORCE = true; try { renderRace(); } catch (e) { console.warn(e); } BRK_FORCE = false; }); }
+    return;
+  }
   try { renderPunTop(pm, res); } catch (e) { console.warn(e); }
   if (pm.rem === 0 || liveWeek > regEnd) { const rb = $('raceBrk'); if (rb) rb.innerHTML = ''; renderBracket(pm, res); return; }
   try { renderSeedBracket(pm, res); } catch (e) { console.warn(e); }
