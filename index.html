@@ -1764,6 +1764,15 @@ function renderManagers(refocus) {
     ['sword', 'Best record against', bestVs ? bestVs.n : '–', bestVs ? rec_(bestVs) : 'No games yet'],
     ['down', 'Worst record against', worstVs ? worstVs.n : '–', worstVs ? rec_(worstVs) : 'No games yet'],
     ['up', 'Highest score', hi ? hi.pts.toFixed(2) : '–', hi ? gameTxt(hi) : ''],
+    (() => { /* Heartbreaks: seasons where this manager had the biggest score in a loss, plus their own worst one */
+      let n = 0, yrs = [], worst = null;
+      Object.keys(SEASON_RESULTS).sort().forEach(k => { const r = SEASON_RESULTS[k], row = r.rows && r.rows.find(x => x.name === curMgr); if (!row || !r.scores) return;
+        const losses = []; Object.entries(r.scores).forEach(([id, l]) => l.forEach(q => { if (q.pts < q.oppPts && q.week <= r.regEnd) losses.push({ id: +id, pts: q.pts, week: q.week }); }));
+        if (!losses.length) return; const top = Math.max(...losses.map(x => x.pts));
+        if (losses.some(x => x.id === row.id && x.pts === top)) { n++; yrs.push(k); }
+        (r.scores[row.id] || []).forEach(q => { if (q.pts < q.oppPts && q.week <= r.regEnd && (!worst || q.pts > worst.pts)) worst = { pts: q.pts, week: q.week, season: k }; }); });
+      return ['down', 'Heartbreaks', String(n), n ? `Heartbreak of the year in ${yrs.join(', ')}${worst ? `. Most points in a loss: ${worst.pts.toFixed(2)}` : ''}` : (worst ? `Most points in a loss: ${worst.pts.toFixed(2)} (${worst.season}, Week ${worst.week})` : 'No losses yet')];
+    })(),
     ['down', 'Lowest score', lo ? lo.pts.toFixed(2) : '–', lo ? gameTxt(lo) : ''],
     ['swap', 'Avg trades per season', trS.length ? (trS.reduce((a, x) => a + x.trades, 0) / trS.length).toFixed(1) : '–', trS.length ? `${trS.reduce((a, x) => a + x.trades, 0)} trade${trS.reduce((a, x) => a + x.trades, 0) === 1 ? '' : 's'} over ${trS.length} season${trS.length === 1 ? '' : 's'}${trOpen ? ' (this season so far)' : ''}` : (window.TRADES_TRIED ? 'Trade data is unavailable right now' : 'Trade counts are loading')],
     ['swap', 'Avg pickups per season', pkS.length ? (pkSum / pkS.length).toFixed(1) : '–', pkS.length ? 'Includes waiver wire and free agent adds' : (window.TRADES_TRIED ? 'Pickup data is unavailable right now' : 'Pickup counts are loading')],
@@ -1873,7 +1882,7 @@ function seasonAccolades(r, open, season) {
   const hb = all.filter(g => g.pts < g.oppPts && g.week <= r.regEnd).sort((a, b) => b.pts - a.pts), hbTop = hb.length ? hb.filter(g => g.pts === hb[0].pts) : [];
   const hbCard = hbTop.length ? ['down', 'Heartbreak of the year', hbTop.map(g => nm(g.id)).join(' and '), `Scored ${f2(hbTop[0].pts)} in Week ${hbTop[0].week} and still lost to ${nm(hbTop[0].opp)} (${f2(hbTop[0].oppPts)})`] : ['down', 'Heartbreak of the year', '–', 'None yet'];
   const pkE = r.pickups ? Object.entries(r.pickups).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]) : [], pkTop = pkE.filter(x => x[1] === (pkE[0] || [0, 0])[1]);
-  const pkCard = pkE.length ? ['swap', 'Waiver Wire Pickups', pkTop.map(x => nm(+x[0])).join(' and '), 'Includes waiver wire and free agent adds'] : ['swap', 'Waiver Wire Pickups', '–', r.pickups ? 'None yet' : 'Pickup counts are loading'];
+  const pkCard = pkE.length ? ['swap', 'Waiver Wire Pickups', pkTop.map(x => `${nm(+x[0])} (${x[1]})`).join(' and '), 'Includes waiver wire and free agent adds'] : ['swap', 'Waiver Wire Pickups', '–', r.pickups ? 'None yet' : 'Pickup counts are loading'];
   const trE = r.trades ? Object.entries(r.trades).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]) : [], trTop = trE.filter(x => x[1] === (trE[0] || [0, 0])[1]);
   const trCard = trE.length ? ['swap', 'Most trades', trTop.map(x => nm(+x[0])).join(' and '), `${trE[0][1]} trade${trE[0][1] === 1 ? '' : 's'}${trTop.length > 1 ? ' each' : ''}`] : ['swap', 'Most trades', '–', r.trades ? 'No trades this season' : 'Trade counts are loading'];
   const cards = [
@@ -3416,9 +3425,9 @@ function buildPosts() {
 const WK_DUR = 195 * 60e3;
 let WK_BUSY = false, WK_DATA = [];
 function updateWeekLabel() {
-  const b = document.querySelector('nav button[data-tab=week]'), lab = liveWeek > regEnd ? 'Playoff Week ' + liveWeek : 'Week ' + liveWeek;
+  const b = document.querySelector('nav button[data-tab=week]'), lab = liveWeek > regEnd ? 'Playoff Week ' + (liveWeek - regEnd) : 'Week ' + liveWeek;
   if (b && b.lastChild) b.lastChild.textContent = lab;
-  const h = document.getElementById('weekTitle'); if (h) h.textContent = (liveWeek > regEnd ? 'Playoff Week ' : 'Week ') + liveWeek + ' Games';
+  const h = document.getElementById('weekTitle'); if (h) h.textContent = (liveWeek > regEnd ? 'Playoff Week ' + (liveWeek - regEnd) : 'Week ' + liveWeek) + ' Games';
 }
 function weekPlayers(rid, G) {
   const m = (weeks[liveWeek] || []).find(x => x.roster_id === rid);
@@ -3562,7 +3571,7 @@ async function renderWeekTab() {
     const nmW = id => esc((teams[id] || {}).name || '?');
     const proj = pp && pp.projected ? `<p class="wkproj"><b>Projected schedule.</b> Sleeper finalizes Week ${regEnd} on Wednesday at 1 am PST (4 am ET) after stat corrections, so seeds and matchups can still change until then.</p>` : '';
     const byeNote = pp && pp.byes.length ? `<p class="wkproj">First-round byes: ${pp.byes.map(nmW).join(' and ')}.</p>` : '';
-    $('weekSub').textContent = `All ${rows.length} games for ${liveWeek > regEnd ? 'Playoff Week ' + liveWeek : 'Week ' + liveWeek}, closest first. Each manager's chance to win updates as the games are played.`;
+    $('weekSub').textContent = `All ${rows.length} games for ${liveWeek > regEnd ? 'Playoff Week ' + (liveWeek - regEnd) : 'Week ' + liveWeek}, closest first. Each manager's chance to win updates as the games are played.`;
     if (!wkStarted) $('weekSub').textContent = `All ${rows.length} games for Week ${liveWeek}${liveWeek > regEnd ? ' (playoffs)' : ''}, closest first. The week has not started, so the percentages are projections from each manager's lineup.`;
     box.innerHTML = proj + byeNote + rows.map((r, i) => {
       const a = r.g.a, b = r.g.b, nA = esc((teams[a.roster_id] || {}).name || '?'), nB = esc((teams[b.roster_id] || {}).name || '?'), c = r.c;
