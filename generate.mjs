@@ -200,6 +200,7 @@ Rules:
 - Light, friendly ribbing only. Family friendly. No section labels, no bullet lists, no bold. 2 to 4 short paragraphs.
 - Vary openings, jokes and sentence shapes across items and avoid the phrases in RECENT WRITE-UPS. Do not start every piece with the manager's name.
 - Private background notes about the managers may be used only when it is genuinely funny and flows. Never list them or repeat them word for word.
+- Items tagged "Big Win" or "Stat Desk" are full blog posts: write the word range given for the item (200 to 300 words, 3 or 4 paragraphs), opinionated and funny. Build them from the item's facts and from the LEAGUE BRIEF: the standings, each team's scoring and recent form, the head-to-head history, what the result means for the playoff race or the draft lottery. Never pad with invented facts; if something is not in the facts or the brief, leave it out.
 - Return ONLY a JSON array, no commentary: [{"key":"<the item key exactly>","text":"paragraph one\n\nparagraph two"}].`;
 export function parseWriteups(text, items) {
   const m = text.match(/\[[\s\S]*\]/); if (!m) throw new Error('no JSON array in reply');
@@ -213,14 +214,14 @@ export function parseWriteups(text, items) {
   });
   return out;
 }
-export async function writeupStep(items, notes = '') {
+export async function writeupStep(items, notes = '', brief = '') {
   if (!process.env.ANTHROPIC_API_KEY && !process.env.API_URL) return;
   let list = []; try { list = JSON.parse(fs.readFileSync('writeups.json', 'utf8')); if (!Array.isArray(list)) list = []; } catch {}
   const todo = items.filter(i => !list.some(w => w.key === i.key && w.sig === i.sig));
   if (!todo.length) { console.log('write-ups are up to date'); return; }
   const recent = list.slice(0, 6).map(w => w.text.slice(0, 300)).join('\n---\n');
   let memo = ''; try { memo = JSON.parse(fs.readFileSync('stories.json', 'utf8')).slice(0, 14).map(x => `${x.head}: ${x.gist || String(x.body).replace(/\s+/g, ' ').slice(0, 200)}`).join('\n'); } catch {}
-  const user = `RECENT STORIES (for context; you may refer back to them if it is true to the facts):\n${memo || '(none)'}\n\nITEMS:\n${JSON.stringify(todo, null, 1)}\n\nRECENT WRITE-UPS (do not repeat their jokes or phrasing):\n${recent || '(none)'}${notes ? '\n\nPRIVATE BACKGROUND NOTES:\n' + notes : ''}`;
+  const user = `${brief ? 'LEAGUE BRIEF (extra facts you may use, never anything beyond them):\n' + String(brief).slice(0, 24000) + '\n\n' : ''}RECENT STORIES (for context; you may refer back to them if it is true to the facts):\n${memo || '(none)'}\n\nITEMS:\n${JSON.stringify(todo, null, 1)}\n\nRECENT WRITE-UPS (do not repeat their jokes or phrasing):\n${recent || '(none)'}${notes ? '\n\nPRIVATE BACKGROUND NOTES:\n' + notes : ''}`;
   let done, err = '';
   for (let t = 0; t < 3 && !done; t++) {
     try { done = parseWriteups(await claudeText(WSYSTEM, user + (err ? `\n\nYour previous answer was rejected: ${err}. Fix that and return the JSON array again.` : '')), todo); }
@@ -514,7 +515,7 @@ async function main() {
     let pics = []; try { pics = JSON.parse(fs.readFileSync('posters.json', 'utf8')); } catch {}
     const c = Array.isArray(pics) && pics.find(x => x.kind !== 'pick' && x.kind !== 'recap' && x.kind !== 'season');
     if (c) { const key = 'poster-comic-' + String(c.key).replace(/[^a-z0-9-]/gi, '-'); items.push({ key, sig: key, tag: 'Comic Desk', head: c.head, facts: `${c.caption} ${c.facts || ''} The picture shows: ${c.scene || ''} Tell it as ${DEVICES[(Number(c.week) + 4) % DEVICES.length]}, keeping every fact true.`, words: [150, 300] }); }
-    await writeupStep(items, (process.env.MANAGER_NOTES || '').trim());
+    await writeupStep(items, (process.env.MANAGER_NOTES || '').trim(), brief);
   } catch (e) { console.warn('write-ups skipped:', e.message); }
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) main().catch(e => { console.error(e); process.exit(1); });

@@ -2329,7 +2329,7 @@ const plainText = h => String(h || '').replace(/<\/(p|li|h\d)>/g, '\n').replace(
 /* Graphic posts that get a longer write-up from the weekly job. The job asks Claude to write them and saves writeups.json. */
 function writeupBriefs() {
   try {
-    return buildPosts().filter(p => /^poster-/.test(p.key) && p.sig && (p.slot || p.wire)).map(p => ({ key: p.key, sig: p.sig, tag: p.tag, head: plainText(p.hook || p.head), facts: plainText(p.orig || p.story || p.body), words: /^poster-comic-/.test(p.key) ? [150, 300] : p.wire ? [180, 300] : [100, 200] }));
+    return buildPosts().filter(p => p.sig && ((/^poster-/.test(p.key) && (p.slot || p.wire)) || (p.key && /^(Big Win|Stat Desk)$/.test(p.tag)))).map(p => ({ key: p.key, sig: p.sig, tag: p.tag, head: plainText(p.hook || p.head), facts: plainText(p.orig || p.story || p.body), words: /^(Big Win|Stat Desk)$/.test(p.tag) ? [200, 300] : /^poster-comic-/.test(p.key) ? [150, 300] : p.wire ? [180, 300] : [100, 200] }));
   } catch (e) { return []; }
 }
 let COMICS = [];
@@ -3062,7 +3062,7 @@ function buildPosts() {
   { // longer write-ups from the weekly job replace the short template text of graphic posts when they match the current facts
     const sigOf = p => /^poster-comic-/.test(p.key) ? p.key : String(hsh(plainText(p.body)));
     const fmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b class="k">$1</b>');
-    P.forEach(p => { if (!/^poster-/.test(p.key)) return; p.sig = sigOf(p); p.orig = p.story;
+    P.forEach(p => { if (!(/^poster-/.test(p.key || '') || (p.key && /^(Big Win|Stat Desk)$/.test(p.tag)))) return; p.sig = sigOf(p); p.orig = p.story;
       const w = (WRITEUPS || []).find(x => x && x.key === p.key && x.sig === p.sig && x.text);
       if (w) p.story = String(w.text).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean).map(x => `<p>${fmt(x)}</p>`).join(''); });
   }
@@ -3091,7 +3091,7 @@ function buildPosts() {
     if (/superlatives/i.test(h)) return LOTR_SCENES.crown;
     if (/Final week/.test(h)) return LOTR_SCENES.mountains;
     if (t === 'Prize Watch' && /regular season title/.test(h)) return LOTR_SCENES.crown;
-    if (t === 'Money') return LOTR_SCENES.ring;
+    if (t === 'Money') return LOTR_SCENES.hoard;
     if (t === 'Punishment') return LOTR_SCENES.eye;
     if (t === 'League' && /title/.test(h)) return LOTR_SCENES.crown;
     return '';
@@ -3375,6 +3375,7 @@ let SC_N = 0;
 const SC = (inner) => { const g = 'scsky' + (++SC_N); return `<div class="scene"><svg viewBox="0 14 600 122" role="img" aria-hidden="true" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2118"/><stop offset="1" stop-color="#6b3f1d"/></linearGradient></defs><rect width="600" height="150" fill="url(#${g})"/>${inner}</svg></div>`; };
 const LOTR_SCENES = {
   eye: SC(`<ellipse cx="300" cy="62" rx="70" ry="30" fill="#c0392b" opacity=".9"/><ellipse cx="300" cy="62" rx="52" ry="22" fill="#f39c12"/><ellipse cx="300" cy="62" rx="9" ry="26" fill="#1a1109"/><path d="M0 150 L70 95 L130 125 L210 80 L280 130 L330 130 L400 85 L470 125 L540 90 L600 130 L600 150Z" fill="#120c07"/><rect x="288" y="92" width="24" height="58" fill="#120c07"/>`),
+  hoard: SC(`<path d="M0 150V92L70 70l50 14 60-40 60 30 70-46 70 46 60-30 50 40 60-14 50 22 50-16v70z" fill="#1c130c" opacity=".95"/><path d="M262 150v-40q0-26 38-26t38 26v40z" fill="#3a2410"/><path d="M270 150v-36q0-20 30-20t30 20v36z" fill="#f2b632" opacity=".5"/><g fill="#f4cd4a" stroke="#a8741a" stroke-width="1.4"><path d="M120 150c20-6 40-26 70-34 24-8 40-6 58-22 22-20 34-26 52-26s30 6 52 26c18 16 34 14 58 22 30 8 50 28 70 34z"/><ellipse cx="205" cy="124" rx="13" ry="4.5"/><ellipse cx="245" cy="110" rx="12" ry="4"/><ellipse cx="300" cy="96" rx="13" ry="4.5"/><ellipse cx="352" cy="110" rx="12" ry="4"/><ellipse cx="392" cy="125" rx="13" ry="4.5"/><ellipse cx="270" cy="128" rx="12" ry="4"/><ellipse cx="330" cy="128" rx="12" ry="4"/><ellipse cx="160" cy="140" rx="12" ry="4"/><ellipse cx="440" cy="140" rx="12" ry="4"/></g><circle cx="300" cy="74" r="15" fill="none" stroke="#fff0a8" stroke-width="6"/><circle cx="300" cy="74" r="15" fill="none" stroke="#e5b84b" stroke-width="3"/><g><rect x="62" y="104" width="62" height="34" rx="4" fill="#6b3f1d" stroke="#2b1a0b" stroke-width="2"/><rect x="62" y="104" width="62" height="9" fill="#8a5a2b"/><rect x="62" y="119" width="62" height="6" fill="#e5b84b"/><rect x="88" y="112" width="10" height="16" fill="#e5b84b" stroke="#a8741a"/><path d="M66 104c6-16 50-16 56 0z" fill="#f4cd4a" stroke="#a8741a" stroke-width="1.4"/><circle cx="84" cy="98" r="5" fill="#f4cd4a"/><circle cx="100" cy="96" r="5" fill="#f4cd4a"/></g><g stroke="#c9c2b4" stroke-width="3" stroke-linecap="round"><path d="M482 138L452 84"/></g><path d="M440 78c14-8 26-6 36 4-8 4-16 4-22 2-4-2-10-4-14-6z" fill="#b9b2a2" stroke="#6d675c" stroke-width="1.4"/><path d="M505 120l8-14 8 14z" fill="#f4cd4a" stroke="#a8741a"/><path d="M60 52l4 10 10 4-10 4-4 10-4-10-10-4 10-4z M540 60l3 8 8 3-8 3-3 8-3-8-8-3 8-3z M180 40l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#fff0a8" opacity=".9"/><g fill="#ffb21a"><path d="M214 34q8-8 16 0q-8 6-16 0z"/><path d="M240 34q8-8 16 0q-8 6-16 0z"/></g><g fill="#2b1a0b"><ellipse cx="222" cy="34" rx="1.6" ry="4"/><ellipse cx="248" cy="34" rx="1.6" ry="4"/></g>`),
   ring: SC(`<circle cx="300" cy="75" r="42" fill="none" stroke="#e5b84b" stroke-width="14"/><circle cx="300" cy="75" r="42" fill="none" stroke="#fff3b0" stroke-width="3" opacity=".6"/><path d="M215 40 l6 14 14 6-14 6-6 14-6-14-14-6 14-6z M395 100 l5 11 11 5-11 5-5 11-5-11-11-5 11-5z" fill="#e5b84b" opacity=".8"/><path d="M0 150 L90 115 L170 135 L260 120 L340 140 L430 112 L520 132 L600 118 L600 150Z" fill="#120c07"/>`),
   crown: SC(`<path d="M230 100 L240 55 L270 82 L300 45 L330 82 L360 55 L370 100Z" fill="#e5b84b" stroke="#fff3b0" stroke-width="2"/><rect x="230" y="100" width="140" height="12" fill="#c9962b"/><circle cx="240" cy="55" r="5" fill="#c0392b"/><circle cx="300" cy="45" r="6" fill="#2e86c1"/><circle cx="360" cy="55" r="5" fill="#c0392b"/><path d="M0 150 L100 125 L200 140 L300 128 L400 140 L500 122 L600 138 L600 150Z" fill="#120c07"/>`),
   mountains: SC(`<g style="color:#0b0805"><use href="#f-hood" x="60" y="86" width="20" height="44"/><use href="#f-small" x="86" y="108" width="13" height="21"/><use href="#f-archer" x="104" y="88" width="20" height="42"/><use href="#f-broad" x="128" y="102" width="24" height="28"/></g><circle cx="470" cy="45" r="22" fill="#f4e4b5" opacity=".9"/><path d="M0 150 L80 70 L120 100 L190 45 L260 105 L310 80 L380 120 L440 85 L520 115 L600 75 L600 150Z" fill="#3a2a1c"/><path d="M190 45 L172 68 L190 62 L204 70Z M80 70 L68 85 L82 80 L92 88Z" fill="#f4efe0"/><path d="M0 150 L120 125 L240 140 L360 128 L480 142 L600 126 L600 150Z" fill="#120c07"/>`),
