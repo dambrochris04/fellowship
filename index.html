@@ -330,11 +330,11 @@ tr.cur td{background:rgba(199,154,58,.22)}
 .pwho{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
 .pwho select{font:inherit;padding:5px 10px;background:var(--vellum2);border:1px solid var(--ink);border-radius:3px;color:var(--ink)}
 .pgame{border:2px solid var(--ink);border-radius:6px;padding:16px;background:rgba(255,255,255,.28);margin-bottom:6px}
-.gbadge{position:absolute;top:-8px;right:-6px;width:26px;height:30px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}.gbadge svg{width:100%;height:100%}.pbtn{position:relative}
-.wkpp{display:flex;flex-direction:column;gap:1px;font-size:.82rem;color:var(--mute);text-align:center}.wkpp b{color:var(--ink)}
+.gbadge{position:absolute;top:-8px;right:-6px;width:26px;height:30px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}.gbadge svg{width:100%;height:100%}.wkpp{display:flex;flex-direction:column;gap:1px;font-size:.82rem;color:var(--mute);text-align:center}.wkpp b{color:var(--ink)}
+.gpick{font-size:1.1rem;margin:6px 0}.gpick b{color:var(--ink)}
 .pwhy{text-align:center;font-style:italic;color:var(--mute);margin-bottom:12px}
 .pbtns{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:stretch}
-.pbtn{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;padding:14px 8px;border:2px solid var(--ink);border-radius:6px;background:var(--vellum2);display:flex;flex-direction:column;gap:2px;justify-content:center}
+.pbtn{all:unset;position:relative;box-sizing:border-box;cursor:pointer;text-align:center;padding:14px 8px;border:2px solid var(--ink);border-radius:6px;background:var(--vellum2);display:flex;flex-direction:column;gap:2px;justify-content:center}
 .pbtn b{font-family:'Cinzel',serif;font-size:clamp(18px,4vw,26px)}
 .pbtn small{color:var(--mute)}
 .pbtn[aria-pressed=false]:hover:not([disabled]){background:#e8d9a8}
@@ -705,7 +705,7 @@ footer p+p{bottom:42px}
       <div id="netChart"></div>
     </div>
     <div id="w-all" hidden>
-      <p class="sub">Every season in the ledger, added together. Pick a manager.</p>
+      <p class="sub">Every season in the ledger, added together. Choose General for the whole league, or pick a manager.</p>
       <div class="tabs" id="winMgrs"></div>
       <div id="winAllBody"></div>
     </div>
@@ -760,9 +760,6 @@ footer p+p{bottom:42px}
       <h3>League Records</h3>
       <p class="sub" id="factsSub" style="text-align:left;margin-bottom:10px"></p>
       <div id="allFacts"></div>
-      <h3>All-Time Profit and Loss</h3>
-      <p class="sub" id="allSub" style="text-align:left;margin-bottom:10px"></p>
-      <div id="allChart"></div>
     </div>
   </section>
 </main>
@@ -858,7 +855,7 @@ const usd = n => '$' + (Number.isInteger(n) ? n : (Math.abs(n) < 0.005 ? '0' : n
 const sg = n => (n > 0.004 ? '+' : n < -0.004 ? '−' : '') + usd(Math.abs(n));
 let teams = {}, weeks = {}, maxWeek = 1, curWeek = 1, regEnd = 14, dataReady = false, sleeperFailed = false, SEASON = '', TB = '';
 let isFinal = () => false;
-let WB = [], LB = [], TRADE_DL = 0, liveWeek = 1, NFL = null, NFL_ERR = false, NOW_OVERRIDE = null, curHist = '';
+let WB = [], LB = [], TRADE_DL = 0, liveWeek = 1, NFL = null, NFL_ERR = false, NOW_OVERRIDE = null, curHist = '', histPicked = false;
 const SEASON_RESULTS = {};
 const ODDS = DRAFT_ODDS.map((p, i) => ({ label: ord(i + 1) + ' pick', pct: p }));
 function managerFor(handle, teamName) {
@@ -1496,11 +1493,17 @@ function winAllStats(name) {
 }
 function renderWinAll() {
   const names = Array.from(new Set(Object.values(SEASON_RESULTS).flatMap(r => (r.rows || []).map(x => x.name)))).sort((a, b) => a.localeCompare(b));
-  if (!curWinMgr || !names.includes(curWinMgr)) curWinMgr = names.includes(PICK_ME) ? PICK_ME : names[0];
-  $('winMgrs').innerHTML = names.map(n => `<button data-k="${esc(n)}" aria-pressed="${n === curWinMgr}">${esc(n)}</button>`).join('');
-  if (!curWinMgr) { $('winAllBody').innerHTML = '<p class="sub">No seasons yet.</p>'; return; }
+  if (!curWinMgr || (curWinMgr !== '*' && !names.includes(curWinMgr))) curWinMgr = '*';
+  $('winMgrs').innerHTML = `<button data-k="*" aria-pressed="${curWinMgr === '*'}">General</button>` + names.map(n => `<button data-k="${esc(n)}" aria-pressed="${n === curWinMgr}">${esc(n)}</button>`).join('');
+  if (!names.length) { $('winAllBody').innerHTML = '<p class="sub">No seasons yet.</p>'; return; }
+  if (curWinMgr === '*') {
+    const N = seasonNets(), tot = n => Object.values(N.netBy[n] || {}).reduce((x, y) => x + y, 0);
+    $('winAllBody').innerHTML = `<h3>All-Time Net Profit and Loss</h3><p class="sub" style="text-align:left;margin-bottom:10px">Each manager's winnings minus buy-ins across ${N.seasons.length} season${N.seasons.length === 1 ? '' : 's'}${N.seasons.some(k => String(k) === String(SEASON) && !(N.items[k].res && N.items[k].res.champion != null)) ? ', including the current season so far' : ''}. Bars to the right of the line are in profit, bars to the left are in the red.</p><div id="winAllChart"></div>`;
+    netChart('winAllChart', Object.keys(N.netBy).map(n => ({ name: n, net: tot(n), title: `${n}: all-time ${sg(tot(n))}` })));
+    return;
+  }
   const a = winAllStats(curWinMgr), t = Object.values(teams).find(x => x.name === curWinMgr), pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-  const cards = [['coin', 'Net profit, all time', sg(a.net), `Winnings minus buy-ins, ${pl(a.n, 'season')}`], ['coin', 'Average $ earned each season', a.fin ? usd(a.finTot / a.fin) : '–', a.fin ? `Over ${pl(a.fin, 'finished season')}` : 'No finished seasons yet'], ['coin', 'Total $ earned, all time', usd(a.tot), 'Before buy-ins'], ['up', 'Total weekly highs, all time', String(a.highs), usd(a.highUsd) + ' won'], ['sword', 'Total rivalry wins, all time', String(a.riv), usd(a.rivUsd) + ' won'], ['cup', 'Total regular season champion', String(a.reg), 'Best record after the regular season'], ['up', 'Total regular season most points', String(a.pts), 'Most points scored in the regular season'], ['cup', 'Total champion $, all time', usd(a.champ), 'League champion prizes'], ['cup', 'Total runner-up $, all time', usd(a.run), 'Runner-up prizes'], ['cup', 'Total 3rd place $, all time', usd(a.third), 'Third place prizes']];
+  const cards = [['coin', 'All-Time Net Profit', sg(a.net), `Winnings less buy-ins across ${pl(a.n, 'season')}`], ['coin', 'Average Winnings per Season', a.fin ? usd(a.finTot / a.fin) : '–', a.fin ? `Across ${pl(a.fin, 'completed season')}` : 'No completed seasons yet'], ['coin', 'Total Winnings', usd(a.tot), 'Gross prize money before buy-ins'], ['up', 'Weekly High Scores', String(a.highs), `${usd(a.highUsd)} in winnings`], ['sword', 'Rivalry Victories', String(a.riv), `${usd(a.rivUsd)} in winnings`], ['cup', 'Regular Season Titles', String(a.reg), 'Best record at the close of the regular season'], ['up', 'Most Points Titles', String(a.pts), 'Highest regular season point total'], ['cup', 'Championship Winnings', usd(a.champ), 'League champion prize money'], ['cup', 'Runner-Up Winnings', usd(a.run), 'Second place prize money'], ['cup', 'Third-Place Winnings', usd(a.third), 'Third place prize money']];
   $('winAllBody').innerHTML = `<div class="mhead">${t ? avatar(t) : ''}<h3>${esc(curWinMgr)}</h3></div><div class="rcards">${cards.map(([k, ti, v, n]) => `<div class="rcard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${RICON[k]}"/></svg><h4>${ti}</h4><div class="v">${esc(v)}</div>${n ? `<small>${esc(n)}</small>` : ''}</div>`).join('')}</div>`;
 }
 function renderWinnings(res) {
@@ -1509,10 +1512,11 @@ function renderWinnings(res) {
   if (!curWinS || !SEASON_RESULTS[curWinS]) curWinS = String(res.season || SEASON);
   $('winSeasons').innerHTML = keys.length > 1 ? keys.map(k => `<button data-k="${esc(k)}" aria-pressed="${k === curWinS}">${esc(k)}</button>`).join('') : '';
   $('winSeasons').hidden = keys.length < 2;
+  $('poolLine').hidden = false;
   const cur = SEASON_RESULTS[curWinS] || res;
   winSeasonRender(cur);
   $('netH').textContent = String(cur.season) === String(SEASON) ? 'Net Profit This Season' : `Net Profit, ${cur.season}`;
-  document.querySelectorAll('#winTabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === curWin));
+  document.querySelectorAll('#winTabs button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.k === curWin); if (b.dataset.k === 'season') b.textContent = `${cur.season || curWinS} Season`; });
   $('w-season').hidden = curWin !== 'season'; $('w-all').hidden = curWin !== 'all';
   if (curWin === 'all') renderWinAll();
 }
@@ -1650,16 +1654,11 @@ function renderHistory(refocus) {
   const total = n => Object.values(netBy[n]).reduce((a, b) => a + b, 0);
   const live = k => String(k) === String(SEASON) && !(items[k].res && items[k].res.champion != null);
 
-  if (names.length) {
-    $('allSub').textContent = `Every season's winnings minus the buy-in, added up since the league began (${seasons.length} season${seasons.length === 1 ? '' : 's'}${seasons.some(live) ? ', including the current one so far' : ''}).`;
-    netChart('allChart', names.map(n => ({ name: n, net: total(n), title: `${n}: all-time ${sg(total(n))}` })));
-  } else { $('allSub').textContent = 'Profit and loss will appear here once the season is under way.'; $('allChart').innerHTML = ''; }
-
   try { renderHof(); } catch (e) { console.warn('hall of fame skipped', e); }
 
   const keys = seasons.slice().reverse();
-  if (!curHist || (curHist !== 'all' && !keys.includes(curHist))) curHist = 'all';
-  $('histTabs').innerHTML = `<button data-k="all" aria-pressed="${curHist === 'all'}">All-Time</button>` + keys.map(k => `<button data-k="${esc(k)}" aria-pressed="${k === curHist}">${esc(k)}</button>`).join('');
+  if (!histPicked || (curHist !== 'all' && !keys.includes(curHist))) curHist = keys.length ? keys[0] : 'all';
+  $('histTabs').innerHTML = keys.map(k => `<button data-k="${esc(k)}" aria-pressed="${k === curHist}">${esc(k)}</button>`).join('') + `<button data-k="all" aria-pressed="${curHist === 'all'}">All-Time</button>`;
   if (refocus) { const f = document.querySelector('#histTabs button[aria-pressed="true"]'); if (f && f.focus) f.focus(); }
   $('h-all').hidden = curHist !== 'all';
   $('h-season').hidden = curHist === 'all';
@@ -2489,7 +2488,7 @@ const plainText = h => String(h || '').replace(/<\/(p|li|h\d)>/g, '\n').replace(
 /* Graphic posts that get a longer write-up from the weekly job. The job asks Claude to write them and saves writeups.json. */
 function writeupBriefs() {
   try {
-    return buildPosts().filter(p => p.sig && (p.short || (/^poster-/.test(p.key) && (p.slot || p.wire)))).slice(0, 24).map(p => ({ key: p.key, sig: p.sig, tag: p.tag, head: plainText(p.hook || p.head), facts: plainText(p.orig || p.story || p.body), words: p.need >= 400 ? [400, 520] : [200, 300] }));
+    return buildPosts().filter(p => p.sig && (p.short || (/^poster-/.test(p.key) && (p.slot || p.wire)))).slice(0, 24).map(p => ({ key: p.key, sig: p.sig, tag: p.tag, head: plainText(p.hook || p.head), facts: plainText(p.orig || p.story || p.body), words: p.need >= 600 ? [600, 800] : p.need >= 400 ? [400, 520] : [200, 300] }));
   } catch (e) { return []; }
 }
 let COMICS = [];
@@ -3223,7 +3222,7 @@ function buildPosts() {
   const wuApply = p => {
     if (!p.key) return;
     const sigOf = q => /^poster-comic-/.test(q.key) ? q.key : String(hsh(plainText(q.body))), fmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b class="k">$1</b>');
-    p.need = (/^poster-comic-/.test(p.key || '') || /^weekly recap$/i.test(p.tag || '') || /^gandalf/i.test(p.tag || '')) ? 400 : 200;
+    p.need = /^weekly recap$/i.test(p.tag || '') ? 600 : (/^poster-comic-/.test(p.key || '') || /^gandalf/i.test(p.tag || '')) ? 400 : 200;
     p.short = plainText(p.story).split(/\s+/).filter(Boolean).length < p.need;
     if (!(/^poster-/.test(p.key || '') || p.short)) return;
     p.sig = sigOf(p); p.orig = p.story;
@@ -3377,7 +3376,7 @@ function weekCurve(PA, PB, t0, t1, now, N) {
     return p.proj * cl((t - Math.max(p.kick, now)) / WK_DUR);
   };
   const side = (P, t) => { let s = 0, r = 0, n = 0; P.forEach(p => { const f = fr(p, t); s += acc(p, t); r += p.proj * (1 - f); n += 1 - f; }); return { v: s + r, s, n }; };
-  const at = t => { const a = side(PA, t), b = side(PB, t), n = a.n + b.n; return { p: phi((a.v - b.v) / Math.sqrt(36 * n + 4)), a: a.s, b: b.s }; };
+  const at = t => { const a = side(PA, t), b = side(PB, t), n = a.n + b.n; let p = phi((a.v - b.v) / Math.sqrt(36 * Math.max(n, 1) + 4)); if (n > 0.05) p = Math.min(.99, Math.max(.01, p)); return { p, a: a.s, b: b.s }; };
   const ts = [], ps = [];
   for (let i = 0; i <= N; i++) { const t = t0 + (t1 - t0) * i / N; ts.push(t); ps.push(at(t).p); }
   const contrib = (P, t, win) => P.map(p => ({ p, d: acc(p, t) - acc(p, t - win) })).filter(x => x.d > 0.05 && x.p.n).sort((x, y) => y.d - x.d);
@@ -4538,7 +4537,7 @@ function pkLineups(f) {
     const col = (id, L) => {
       if (!L) return `<div class="pkl"><div class="pkh">${nmx(id)}</div><p class="sub" style="text-align:left">Lineup not set yet.</p></div>`;
       const stat = r => r.k === 'post' || r.k === 'in' ? `<b>${r.pts.toFixed(1)}</b>${r.k === 'in' ? ' live' : ''}` : r.k === 'bye' ? '<span class="st st-bye">no game</span>' : `proj ${r.proj.toFixed(1)}`;
-      return `<div class="pkl"><div class="pkh">${nmx(id)}</div><table><tbody>${L.rows.map(r => `<tr><td class="l pks">${esc(r.slot)}</td><td class="l">${esc(r.name)}${r.pos || r.team ? ` <small>${esc([r.pos, r.team].filter(Boolean).join(', '))}</small>` : ''}</td><td>${stat(r)}</td></tr>`).join('')}</tbody></table><p class="pkt">${L.cur > 0 ? `Scored ${L.cur.toFixed(1)}. ` : ''}Projected ${L.proj.toFixed(1)}${L.swaps && L.swaps.length ? ` with the best lineup (should start ${esc(L.swaps[0].inn)} over ${esc(L.swaps[0].out)})` : ''}</p></div>`;
+      return `<div class="pkl"><div class="pkh">${nmx(id)}</div><table><tbody>${L.rows.map(r => `<tr><td class="l pks">${esc(r.slot)}</td><td class="l">${esc(r.name)}${r.pos || r.team ? ` <small>${esc([r.pos, r.team].filter(Boolean).join(', '))}</small>` : ''}</td><td>${stat(r)}</td></tr>`).join('')}</tbody></table><p class="pkt">${L.cur > 0 ? `Scored ${L.cur.toFixed(1)}. ` : ''}Projected ${L.proj.toFixed(1)}</p></div>`;
     };
     return `<div class="pklines">${col(f.a, A)}${col(f.b, B)}</div>`;
   } catch (e) { return ''; }
@@ -4645,13 +4644,17 @@ async function castPick(name) {
 const GANDALF_BADGE = '<span class="gbadge" title="Gandalf picks this manager" aria-label="Gandalf picks this manager"><svg viewBox="0 0 40 46" aria-hidden="true"><path d="M20 1 L29 24 H11 Z" fill="#8f99ab" stroke="#4b5568" stroke-width="1.5" stroke-linejoin="round"/><path d="M12.5 20 Q20 23 27.5 20" fill="none" stroke="#c9a23a" stroke-width="2"/><ellipse cx="20" cy="25" rx="15" ry="3.6" fill="#7b8598" stroke="#4b5568" stroke-width="1.5"/><circle cx="20" cy="31" r="5.2" fill="#f0d3b0" stroke="#b98f6c"/><path d="M13 31 Q12 44 20 45 Q28 44 27 31 Q24 38 20 37 Q16 38 13 31Z" fill="#f1f1f6" stroke="#b8bcc8"/><circle cx="18" cy="30" r=".9" fill="#3a3a44"/><circle cx="22" cy="30" r=".9" fill="#3a3a44"/></svg></span>';
 function gandalfPickId(gn) {
   try {
-    const all = Object.entries(teams).map(([id, t]) => [id, String(t.name)]);
-    const A = (teams[gn.a] || {}).name, B = (teams[gn.b] || {}).name; if (!A || !B) return null;
+    const tA = teams[gn.a] || {}, tB = teams[gn.b] || {}; if (!tA.name || !tB.name) return null;
     const pk = gn.e.pick && String(gn.e.pick).toLowerCase();
-    if (pk) { if (pk === String(A).toLowerCase()) return gn.a; if (pk === String(B).toLowerCase()) return gn.b; }
-    const body = String(gn.e.body || ''), rx = n => String(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const hit = n => [new RegExp('(?:my pick|i pick|i choose|i back|i favou?r|i foresee|i predict|pick is|picks|crown)[^.\\n]{0,50}\\b' + rx(n) + '\\b', 'i'), new RegExp('\\b' + rx(n) + '\\b[^.\\n]{0,30}(?:will win|shall win|will prevail|will triumph|will take it|will emerge|is my pick)', 'i')].some(r => r.test(body));
-    const a = hit(A), b = hit(B); return a !== b ? (a ? gn.a : gn.b) : null;
+    if (pk) { if (pk === String(tA.name).toLowerCase()) return gn.a; if (pk === String(tB.name).toLowerCase()) return gn.b; }
+    const body = String(gn.e.body || '').replace(/\*\*/g, ''), rx = n => String(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const aliases = t => [t.name, t.team, t.teamName].filter(x => x && String(x).length > 2).map(x => new RegExp('\\b' + rx(x) + '\\b', 'i'));
+    const RA = aliases(tA), RB = aliases(tB), has = (R, x) => R.some(r => r.test(x));
+    const strong = /\b(i pick|my pick|i choose|i have chosen|i back|i favou?r|i foresee|i predict|i declare|i name|pick is|picks|chooses|prevail|triumph|victor|victory|will win|shall win|wins? (?:this|the)|takes? the day|crown|my money|my wager|bet on)/i;
+    let sa = 0, sb = 0;
+    const sents = body.split(/(?<=[.!?])\s+/);
+    sents.forEach((x, k) => { const a = has(RA, x), b = has(RB, x); if (a === b) return; const w = (strong.test(x) ? 3 : 0) + (k >= sents.length - 3 ? 2 : 0); if (!w) return; if (a) sa += w; else sb += w; });
+    return sa === sb ? null : (sa > sb ? gn.a : gn.b);
   } catch (e) { return null; }
 }
 function renderPicks() {
@@ -4689,7 +4692,8 @@ function renderPicks() {
   try { const gn = gandalfNow();
     if (f && gn && liveWin(true) && ((f.a === gn.a && f.b === gn.b) || (f.a === gn.b && f.b === gn.a))) {
       const para = String(gn.e.body).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean)[0] || '', ex = para.replace(/\*\*/g, '');
-      gG = `<div class="gnote"><b>Gandalf's Pick of the Week</b><p>${esc(ex.length > 520 ? ex.slice(0, 517).replace(/\s+\S*$/, '') + '...' : ex)}</p>${gandalfLive(f.a, f.b)}<button class="back" data-go="live">Read Gandalf's full pick on the Live tab</button></div>`;
+      const pid = gandalfPickId(gn), pnm = pid != null && teams[pid] ? teams[pid].name : '';
+      gG = `<div class="gnote"><b>Gandalf's Pick of the Week</b>${pnm ? `<p class="gpick"><b>Gandalf picks ${esc(pnm)} to win.</b></p>` : ''}<p>${esc(ex.length > 520 ? ex.slice(0, 517).replace(/\s+\S*$/, '') + '...' : ex)}</p>${gandalfLive(f.a, f.b)}<button class="back" data-go="live">Read Gandalf's full pick on the Live tab</button></div>`;
     } } catch (e) { console.warn(e); }
   try { if (f) { const mine_ = f; g += `<div class="pgame pkx">${gG}${pkLineups(f)}${pkGraph(f)}</div>`; } else g += gG; } catch (e) { console.warn(e); }
   try { const rr = pkResult(); if (rr) g = rr; } catch (e) { console.warn(e); }
@@ -4715,7 +4719,7 @@ $('pkWho').onchange = e => { if (e.target && e.target.id === 'pkSel') { PICK_ME 
 $('pkGame').onclick = e => { const b = e.target.closest('[data-pick]'); if (b) castPick(b.dataset.pick); };
 $('pkTabs').onclick = e => { const b = e.target.closest('button'); if (b) { curPk = b.dataset.k; renderPicks(); } };
 
-$('histTabs').onclick = e => { const b = e.target.closest('button'); if (b) { curHist = b.dataset.k; renderHistory(true); } };
+$('histTabs').onclick = e => { const b = e.target.closest('button'); if (b) { histPicked = true; curHist = b.dataset.k; renderHistory(true); } };
 $('rTabs').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   ['general', 'scoring', 'keeper', 'draft', 'winnings'].forEach(k => { $('r-' + k).hidden = k !== b.dataset.k; });
