@@ -18,12 +18,13 @@ let PICK = null; // Gandalf's pick matchup from the page
 let OVER = false; // true once the league champion is decided
 let COMICS = []; // this week's picture ideas from the page
 let PRED = null; // this week's pre-game win chances, saved to predictions.json so the History tab can grade them
+let INJ = null; // the injured starters right now, saved to injuries.json (Wednesday and Sunday runs)
 let SNAP = null; // today's Toilet Bowl odds, saved to snapshots.json so the page can show the change
 // 1. Get the brief from the live site (same text as the "Copy story brief" button)
 async function getBrief() {
   if (process.env.BRIEF_FILE) return fs.readFileSync(process.env.BRIEF_FILE, 'utf8');
   const html = fs.readFileSync('index.html');
-  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|predictions|posters|writeups|draft-order|draftposts)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
+  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|predictions|injuries|posters|writeups|draft-order|draftposts)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
   await new Promise(ok => srv.listen(0, ok));
   const browser = await chromium.launch();
   try {
@@ -39,6 +40,7 @@ async function getBrief() {
     try { COMICS = await page.evaluate(() => (typeof comicBriefs === 'function' ? comicBriefs() : [])); } catch {}
     try { SNAP = await page.evaluate(() => (typeof snapshotData === 'function' ? snapshotData() : null)); } catch {}
     try { PRED = await page.evaluate(() => (typeof predictionData === 'function' ? predictionData() : null)); } catch {}
+    try { INJ = await page.evaluate(() => (typeof injurySnapshot === 'function' ? injurySnapshot() : null)); } catch {}
     return await page.evaluate(() => storyBrief());
   } finally { await browser.close(); srv.close(); }
 }
@@ -303,7 +305,7 @@ export async function comicStep(comics, week, now = Date.now()) {
 // ---- April draft reveal: DRAFT_MODE=draw (April 12th) writes draft-order.json; DRAFT_MODE=posts (April 13th) writes draftposts.json ----
 async function withPage(fn) {
   const html = fs.readFileSync('index.html');
-  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|predictions|posters|writeups|draft-order|draftposts)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
+  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|predictions|injuries|posters|writeups|draft-order|draftposts)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
   await new Promise(ok => srv.listen(0, ok));
   const browser = await chromium.launch();
   try {
@@ -325,31 +327,56 @@ async function draftDraw() {
   if (old) fs.writeFileSync('draftposts.json', '[]\n'); // a redraw makes the old posts wrong
   console.log(`Drew the ${o.year} order with seed ${seed}: ` + o.order.map(x => `${x.pick}. ${x.name}`).join(', '));
 }
-const DSYSTEM = `You write ten short blog posts for the website of a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme). The league just drew its draft order by lottery. You write ONE post per manager about the draft position they got. You are a savage, very funny league columnist.
+const DSYSTEM = `You write ONE blog post for the website of a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme). The league just drew its draft order by lottery. The request names the ONE manager the post is about: the draft position they got. You are a savage, very funny league columnist.
 Rules:
-- Return ONLY a JSON array of exactly 10 items, no commentary, no code fences: [{"name":"<first name exactly as in the brief>","head":"headline","body":"paragraph one\\n\\nparagraph two","scene":"..."}], one per manager, in order of draft slot (slot 1 first). "scene" is one sentence describing a funny picture for the post: that manager as a cartoon caricature in a Middle-earth style scene that captures the theme of what the post says (for example their slot, a lost pick, a roast). Family friendly, no text in the picture, never quote or copy books or films, no exact film characters.
-- Each body is 200 to 260 words, 2 or 3 paragraphs, no bullet lists, no bold, no section labels.
+- Return ONLY one JSON object, no commentary, no code fences: {"head":"headline","body":"paragraph one\\n\\nparagraph two","scene":"..."}. "scene" is one or two sentences describing a funny picture that captures the main theme of THIS post (what the post is mostly about: their slot, a lost pick, a pile of late picks, a trade, the roast), with that manager as a cartoon caricature in a Middle-earth style scene. Family friendly, no text or lettering in the picture, never copy books or films, no exact film characters.
+- The body is about 500 words (between 470 and 540), 5 or 6 paragraphs, no bullet lists, no bold, no section labels.
 - Cover: the slot they drew and what it means in a SNAKE draft (back-to-back picks at the turn), how their regular-season finish and the lottery odds played into it, and the trades: if they lost early-round picks (rounds 1 to 3) or hold extra picks, or a pile of late-round picks, say so, with the actual pick numbers. Also work in something from that manager's league history in the brief (titles, runner-up finishes, Toilet Bowl punishments, how they finished in earlier seasons).
 - Roast fantasy football performance, drafting decisions and the draft slot without mercy, but never joke about health, money struggles or family. Teasing about fandom, quirks and league history is fine.
 - Use ONLY the facts, numbers and names in the brief. Never invent trades, picks, scores or events. Double-check every pick number. Never quote lines from books or films.
 - The private background notes may be used only as a light quip, only where it is funny and flows, never listed or repeated word for word.
-- Vary openings, jokes and sentence shapes across the ten posts. Do not start every post with the manager's name.`;
+- Do not reuse the jokes, openings or sentence shapes of the posts already written (they are listed in the request). Do not start with the manager's name.`;
+const DREVIEW = `You are the fact-checking editor for the blog of a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme). You get the LEAGUE BRIEF (the only source of facts) and a draft post about one manager's draft slot. Check it and return the final version.
+Check and fix:
+1. Every number, pick number, slot, round, record, trade and history claim must be in the brief and correct for THIS manager. Fix or remove anything wrong or unsupported. Never add a fact that is not in the brief.
+2. No jokes about health, money struggles or family. No quotes from books or films. Private background notes may appear only as a light quip, never word for word.
+3. It must stay savage and very funny about fantasy football performance, drafting and the draft slot. Tighten flat, repetitive or confusing writing; keep it relevant to this manager's draft slot.
+4. Length: between 470 and 540 words, 5 or 6 paragraphs, plain text, no bullets, no bold.
+5. Rewrite "scene" as one or two sentences describing a funny cartoon of this manager in a Middle-earth style scene that captures the main theme of the FINAL post (what it is mostly about). Family friendly, no text or lettering in the picture, no exact film characters.
+Return ONLY one JSON object, no commentary, no code fences: {"head":"headline","body":"paragraphs separated by a blank line","scene":"...","changes":"one sentence on what you fixed, or none"}`;
+const draftCheck = (x, n) => { // returns a clean post or throws with the reason
+  if (!x || !x.head || typeof x.body !== 'string') throw new Error('missing head or body for ' + n);
+  const body = x.body.replace(/\*\*/g, '').trim(), w = body.split(/\s+/).length;
+  if (w < 440 || w > 620) throw new Error(`${n}'s post is ${w} words, wanted about 500 (470 to 540)`);
+  if (typeof x.scene !== 'string' || x.scene.length < 20) throw new Error('missing scene for ' + n);
+  return { name: n, head: String(x.head).trim(), body, scene: x.scene.trim() };
+};
+const jsonObj = txt => { const m = String(txt).match(/\{[\s\S]*\}/); if (!m) throw new Error('no JSON object in the reply'); return JSON.parse(m[0]); };
 async function draftWrite() {
   let o; try { o = JSON.parse(fs.readFileSync('draft-order.json', 'utf8')); } catch { throw new Error('draft-order.json is missing: run the draw first'); }
   let brief = await withPage(async page => { await page.evaluate(x => { DRAFT_ORDER = x; }, o); return page.evaluate(() => draftBrief()); });
   if (process.env.MANAGER_NOTES) brief += '\n\n' + process.env.MANAGER_NOTES.trim();
   let mem = ''; try { const all = JSON.parse(fs.readFileSync('stories.json', 'utf8')); mem = '\n\nLEAGUE MEMORY (gists of earlier stories, for callbacks):\n' + all.filter(s => /recap|season/i.test(s.tag || '')).slice(-14).map(s => `${s.head}: ${s.gist || String(s.body).slice(0, 260)}`).join('\n'); } catch {}
-  const names = o.order.map(x => x.name); let err = '', posts = null;
-  for (let t = 0; t < 3 && !posts; t++) {
-    try {
-      const txt = await claudeText(DSYSTEM, brief + mem + (err ? `\n\nYour previous answer was rejected: ${err}. Fix that and return the JSON array again.` : ''));
-      const m = txt.match(/\[[\s\S]*\]/); if (!m) throw new Error('no JSON array in the reply');
-      const a = JSON.parse(m[0]); if (!Array.isArray(a) || a.length !== 10) throw new Error('need exactly 10 posts');
-      const out = names.map(n => { const x = a.find(y => y && String(y.name).toLowerCase() === n.toLowerCase()); if (!x || !x.head || typeof x.body !== 'string') throw new Error('missing post for ' + n); const body = x.body.replace(/\*\*/g, '').trim(), w = body.split(/\s+/).length; if (w < 200 || w > 340) throw new Error(`${n}'s post is ${w} words, wanted 200 to 260`); if (typeof x.scene !== 'string' || x.scene.length < 20) throw new Error('missing scene for ' + n); return { name: n, head: String(x.head).trim(), body, scene: x.scene.trim() }; });
-      posts = out;
-    } catch (e) { err = e.message; console.warn('attempt', t + 1, 'failed:', err); }
+  const names = o.order.map(x => x.name), posts = [];
+  for (let i = 0; i < names.length; i++) {
+    const n = names[i], prior = posts.length ? '\n\nPOSTS ALREADY WRITTEN (do not reuse their jokes, openings or sentence shapes):\n' + posts.map(p => `- ${p.head} / opens: ${p.body.split(/\s+/).slice(0, 14).join(' ')}...`).join('\n') : '';
+    const ask = `Write the post for ${n}, who drew slot ${i + 1} of 10.\n\n` + brief + mem + prior;
+    let draft = null, err = '';
+    for (let t = 0; t < 3 && !draft; t++) { // 1. write
+      try { draft = draftCheck(jsonObj(await claudeText(DSYSTEM, ask + (err ? `\n\nYour previous answer was rejected: ${err}. Fix that and return the JSON object again.` : ''))), n); }
+      catch (e) { err = e.message; console.warn(`draft for ${n}, attempt ${t + 1} failed:`, err); }
+    }
+    if (!draft) throw new Error(`no valid draft post for ${n} after 3 attempts: ${err}`);
+    let final = draft; err = '';
+    for (let t = 0; t < 2; t++) { // 2. a second pass checks the facts, the tone and the length, and rewrites the picture idea to match the final text
+      try {
+        const r = jsonObj(await claudeText(DREVIEW, `LEAGUE BRIEF:\n${brief}${mem}\n\nDRAFT POST about ${n} (slot ${i + 1}):\nHeadline: ${draft.head}\n\n${draft.body}\n\nCurrent scene idea: ${draft.scene}` + (err ? `\n\nYour previous answer was rejected: ${err}. Fix that and return the JSON object again.` : '')));
+        final = draftCheck(r, n); console.log(`reviewed ${n}'s post: ${String(r.changes || 'none').slice(0, 200)}`); break;
+      } catch (e) { err = e.message; console.warn(`review for ${n}, attempt ${t + 1} failed:`, err); }
+    }
+    posts.push(final);
+    console.log(`wrote ${n}'s post: ${final.body.split(/\s+/).length} words`);
   }
-  if (!posts) throw new Error('no valid draft posts after 3 attempts: ' + err);
   const date = new Date().toISOString();
   if (process.env.OPENAI_API_KEY) { fs.mkdirSync('posters', { recursive: true }); for (let i = 0; i < posts.length; i++) { const p = posts[i], ph = `${p.name.toLowerCase()}.jpg`; try { const png = await makeImage(p.scene + ' ' + styleFor(i + 1, 5), fs.existsSync(ph) ? [ph] : []), f = `posters/draft-${o.year}-${i + 1}.png`; fs.writeFileSync(f, png); p.file = f; console.log('made', f); } catch (e) { console.warn('picture skipped for', p.name, e.message.slice(0, 150)); } } }
   fs.writeFileSync('draftposts.json', JSON.stringify(posts.map((p, i) => ({ key: `draft-${o.year}-${i + 1}`, year: String(o.year), tag: 'Draft Order', pick: i + 1, managers: [p.name], head: p.head, body: p.body, scene: p.scene, file: p.file || '', date })), null, 1) + '\n');
@@ -484,7 +511,7 @@ export async function keyOut(pngBuf) {
 // Riches and rags: for the playoff bracket boxes each manager gets two extra 3D-style standees: a lavish royal one (champion box) and a tattered, slimy one (Toilet Bowl box). Only the managers still in the running are made (the page says who), and files that exist are skipped, so reruns are cheap. ONLY=name redoes one.
 async function figureNeeds() {
   const html = fs.readFileSync('index.html');
-  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|predictions|posters|writeups|draft-order|draftposts)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
+  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|predictions|injuries|posters|writeups|draft-order|draftposts)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
   await new Promise(ok => srv.listen(0, ok));
   const browser = await chromium.launch();
   try {
@@ -566,6 +593,14 @@ async function main() {
     if (PRED && PRED.games) { const have = new Set(pr.map(x => `${x.season}-${x.week}-${x.a}-${x.b}`)); PRED.games.forEach(x => { const k = `${PRED.season}-${PRED.week}-${x.a}-${x.b}`; if (!have.has(k)) pr.push({ season: PRED.season, week: PRED.week, ts: PRED.ts, a: x.a, b: x.b, pa: x.pa, ta: x.ta, tb: x.tb, br: x.br }); }); }
     fs.writeFileSync('predictions.json', JSON.stringify(pr, null, 1) + '\n');
   } catch (e) { console.warn('predictions skipped', e.message); }
+  // injury reports: one saved on the Wednesday morning run and one on the Sunday noon run, each kept exactly as it was when posted (the page shows Wednesday's until Friday 6 am and Sunday's until 2 pm Eastern)
+  try {
+    let ij = []; try { ij = JSON.parse(fs.readFileSync('injuries.json', 'utf8')); if (!Array.isArray(ij)) ij = []; } catch {}
+    const dow = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short' }).format(new Date()), slot = dow === 'Wed' ? 'wed' : dow === 'Sun' ? 'sun' : null;
+    if (INJ && INJ.list && INJ.list.length && slot && !ij.some(x => String(x.season) === String(INJ.season) && x.week === INJ.week && x.slot === slot)) { ij.push({ season: INJ.season, week: INJ.week, slot, ts: INJ.ts, list: INJ.list }); console.log(`Saved the ${slot} injury report: ${INJ.list.length} starters.`); }
+    else console.log('Injury report: nothing new to save (' + (slot ? slot : 'not a Wednesday or Sunday') + (INJ && INJ.list ? ', ' + INJ.list.length + ' on the list' : ', no player data') + ').');
+    fs.writeFileSync('injuries.json', JSON.stringify(ij.slice(-30), null, 1) + '\n');
+  } catch (e) { console.warn('injuries skipped', e.message); }
   if (process.env.MANAGER_NOTES) brief += '\n\n' + process.env.MANAGER_NOTES.trim();
   const names = [...brief.matchAll(/^\d+\. (\w+),/gm)].map(x => x[1]);
   const week = (brief.match(/Current week: (\d+)/) || [])[1] || '0', season = (brief.match(/Season: (\d{4})/) || [])[1] || '';

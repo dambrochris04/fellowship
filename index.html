@@ -2322,6 +2322,19 @@ function injuryList(week) { // starters in this week's lineups who have an injur
     out.push({ rid: m.roster_id, name: ((p.first_name || '') + ' ' + (p.last_name || '')).trim(), pos: p.position || '', team: p.team || '', status: p.injury_status, part: p.injury_body_part || '', note: String(p.injury_notes || '').slice(0, 120) }); }); });
   return out.sort((a, b) => INJ_RANK[a.status] - INJ_RANK[b.status]);
 }
+/* Injury reports are snapshots written by the weekly job to injuries.json, so each one keeps the list it had when it was posted. */
+let INJS = [];
+async function loadInjuries() {
+  try { const r = await fetch('injuries.json?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const a = await r.json(); INJS = Array.isArray(a) ? a : []; } catch (e) { /* none yet */ }
+}
+function etMidnight(ms) { const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(new Date(ms)).reduce((o, x) => (o[x.type] = x.value, o), {}); return ms - ((+p.hour % 24) * 60 + (+p.minute)) * 6e4; }
+function injShow(sn, now) {
+  if (/[?&]preview\b/.test(location.search)) return true;
+  const mid = etMidnight(sn.ts), end = sn.slot === 'sun' ? mid + 14 * 36e5 : mid + 2 * 864e5 + 6 * 36e5; // Sunday's report: 2:00 pm ET that day; Wednesday's: Friday 6:00 am ET
+  return now >= sn.ts && now < end;
+}
+/* What the job saves: the injured starters in this week's lineups right now */
+function injurySnapshot() { try { if (!PDB_RAW) return null; return { season: String(SEASON), week: liveWeek, ts: Date.now(), list: injuryList(liveWeek) }; } catch (e) { return null; } }
 /* Facts about the last completed week, for the Weekly Recap story */
 function recapFacts() {
   const res = SEASON_RESULTS[SEASON]; if (!res || !res.scores) return [];
@@ -2361,9 +2374,8 @@ function waiverWin() {
   try {
     if (/[?&]preview\b/.test(location.search)) return true;
     const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(new Date(nowMs())).reduce((o, x) => (o[x.type] = x.value, o), {});
-    // the waiver post goes up Wednesday 9:30 am ET and comes down one hour before the first NFL kickoff after that (Thursday night, or the Thursday Thanksgiving games)
-    const n = nowMs(), wed = lastWedStart(), ks = (NFL || []).map(e => e.date && e.date.getTime()).filter(t => t && t > wed + 36e5 * 12).sort((a, b) => a - b);
-    const end = ks.length ? ks[0] - 36e5 : wed + 864e5 + 19.25 * 36e5 - 36e5 * 0;
+    // the waiver post goes up Wednesday 9:30 am ET and comes down Thursday 6:00 am ET
+    const n = nowMs(), wed = lastWedStart(), end = wed + 30 * 36e5;
     return n >= wed + 9.5 * 36e5 && n < end;
   } catch (e) { return true; }
 }
@@ -3295,18 +3307,19 @@ function buildPosts() {
       const q = P[P.length - 1]; q.lore = 'done'; q.hook = head; q.wire = true; q.pin = true; q.pri = 295; q.ts = Math.min(Math.max(...mv.map(x => x.ts)), now - 60000);
     }
   } catch (e) { console.warn('waiver post skipped', e); } }
-  try { // Injury Desk: starters listed out, doubtful or questionable for this week's games
-    const inj = (phase !== 'over' && !nflDone) ? injuryList(week) : [];
-    if (inj.length) {
-      const by = {}; inj.forEach(x => (by[x.rid] = by[x.rid] || []).push(x));
-      const worst = inj.filter(x => INJ_RANK[x.status] <= 1).length, e2 = x => esc(x);
+  try { // Injury reports: two snapshots saved by the weekly job (Wednesday morning run, Sunday noon run). Wednesday's comes down Friday 6:00 am ET, Sunday's at 2:00 pm ET.
+    const snaps = (INJS || []).filter(x => x && String(x.season) === String(SEASON) && Array.isArray(x.list) && x.list.length && injShow(x, now)).sort((x, y) => y.ts - x.ts).slice(0, 1);
+    snaps.forEach(sn => {
+      const inj = sn.list, by = {}; inj.forEach(x => { if (teams[x.rid]) (by[x.rid] = by[x.rid] || []).push(x); });
+      if (!Object.keys(by).length) return;
+      const worst = inj.filter(x => INJ_RANK[x.status] <= 1).length, e2 = x => esc(x), sun = sn.slot === 'sun', asOf = sun ? 'Sunday noon' : 'Wednesday morning';
       const line = x => `${e2(x.name)} (${e2(x.pos)}, ${e2(x.team)}): <b>${e2(x.status)}</b>${x.part ? ', ' + e2(x.part) : ''}`;
-      const body = `<p>${inj.length} starter${inj.length === 1 ? '' : 's'} in this week's lineups carry an injury status, ${worst} of them out or doubtful. The worst ones: ${inj.slice(0, 3).map(x => `${e2(x.name)} (${nm(x.rid)}, ${e2(x.status)})`).join(', ')}.</p>`;
-      const story = `<p>These are the starters currently set in lineups who carry an injury status from Sleeper's player data. Statuses can change before kickoff, so check your lineup before games start.</p>` +
+      const body = `<p>${inj.length} starter${inj.length === 1 ? '' : 's'} in the Week ${sn.week} lineups carried an injury status as of ${asOf}, ${worst} of them out or doubtful. The worst ones: ${inj.slice(0, 3).filter(x => teams[x.rid]).map(x => `${e2(x.name)} (${nm(x.rid)}, ${e2(x.status)})`).join(', ')}.</p>`;
+      const story = `<p>These are the starters set in lineups who carried an injury status in Sleeper's player data as of ${asOf}. Statuses can change before kickoff, so check your lineup before games start.${sun ? '' : ' An updated report comes out Sunday at noon.'}</p>` +
         Object.entries(by).map(([rid, l]) => `<p><b>${nm(+rid)}</b></p><ul>${l.map(x => `<li>${line(x)}${x.note ? `. ${e2(x.note)}` : ''}</li>`).join('')}</ul>`).join('');
-      add('Injury Desk', 'league', `Injury report: ${inj.length} starter${inj.length === 1 ? '' : 's'} on the list for Week ${week}`, body, 90, [], story, 'inj-' + week);
-      const q = P[P.length - 1]; q.lore = 'done'; q.ts = now - 600000; q.hook = `Injury report, Week ${week}: who is limping into the games`; q.m = Array.from(new Set(inj.slice(0, 4).map(x => x.rid)));
-    }
+      add('Injury Desk', 'league', `Injury report${sun ? ' update' : ''}: ${inj.length} starter${inj.length === 1 ? '' : 's'} on the list for Week ${sn.week}`, body, 90, [], story, 'inj-' + sn.week + '-' + (sn.slot || 'wed'));
+      const q = P[P.length - 1]; q.lore = 'done'; q.ts = Math.min(sn.ts, now - 60000); q.pin = true; q.pri = 290; q.hook = `Injury report${sun ? ' update' : ''}, Week ${sn.week}: who is limping into the games`; q.m = Array.from(new Set(inj.slice(0, 4).map(x => x.rid).filter(id => teams[id])));
+    });
   } catch (e) { console.warn('injury post skipped', e); }
   { // one post per matchup: the showdown graphic becomes the picture of the matchup story instead of a second post about the same game
     const sd = P.find(x => x.key === 'poster-showdown');
@@ -3725,6 +3738,7 @@ async function refreshLive() {
     weeks[liveWeek] = await j(`/league/${LEAGUE_ID}/matchups/${liveWeek}`);
     if (liveWeek > regEnd) { WB = await j('/league/' + LEAGUE_ID + '/winners_bracket').catch(() => WB); LB = await j('/league/' + LEAGUE_ID + '/losers_bracket').catch(() => LB); }
     await loadNfl();
+    await loadInjuries();
     await Promise.all([loadPlayers(), loadStats(true), loadProj()]).catch(() => {});
     const res = computeSeason({ teams, weeks, regEnd, isFinal, wb: WB, lb: LB, season: SEASON, playoffTeams: (lg.settings || {}).playoff_teams });
     { const pv = SEASON_RESULTS[SEASON]; if (pv) { if (pv.trades) { res.trades = pv.trades; } if (pv.pickups) { res.pickups = pv.pickups; } } }
@@ -5029,7 +5043,7 @@ async function init() {
     renderSchedule();
     initPicks();
     renderLive(); renderTicker(); renderPicks(); renderRace();
-    loadDraftFiles().then(() => { renderLive(); renderDraftRoad(); }); loadExtraStories().then(() => { PK_READY.s = true; renderLive(); tryDeep(); renderPicks(); }); loadSnaps().then(() => renderLive()); loadComics().then(() => renderLive()); loadWriteups().then(() => renderLive()); loadPreds().then(() => { try { renderScorecard(); } catch (e) {} });
+    loadDraftFiles().then(() => { renderLive(); renderDraftRoad(); }); loadExtraStories().then(() => { PK_READY.s = true; renderLive(); tryDeep(); renderPicks(); }); loadSnaps().then(() => renderLive()); loadComics().then(() => renderLive()); loadWriteups().then(() => renderLive()); loadPreds().then(() => { try { renderScorecard(); } catch (e) {} }); loadInjuries().then(() => renderLive());
     loadTrades().then(() => renderLive()).catch(e => console.warn(e));
     Promise.all([loadPlayers(), loadStats()]).then(() => { renderLive(); renderPicks(); }).catch(e => console.warn(e));
     loadPicks().then(renderPicks);
