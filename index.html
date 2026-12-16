@@ -214,7 +214,7 @@ article.hl .hook{font-family:'Cinzel',serif;font-size:clamp(22px,3.6vw,30px);lin
 article.hl.top .hook{font-size:clamp(28px,5vw,42px)}
 article.hl:hover .hook{color:var(--ember)}
 .himg{margin:0 0 8px}
-.scene svg{display:block;width:100%;height:120px;border-radius:8px;border:2px solid var(--gold)}
+.scene svg{display:block;width:100%;height:auto;aspect-ratio:600/122;max-height:190px;border-radius:8px;border:2px solid var(--gold)}
 .pics{display:flex;align-items:flex-end;justify-content:center;gap:14px;flex-wrap:wrap;padding:6px 0}
 .pics>div{display:flex;flex-direction:column;align-items:center;gap:3px;max-width:170px;text-align:center}
 .pics .av{width:150px;height:150px}
@@ -223,7 +223,7 @@ article.hl:hover .hook{color:var(--ember)}
 .pics .av.hs{width:84px;height:84px}
 .pics .vsx{font-family:'Cinzel',serif;font-size:22px;color:var(--ember);align-self:center;padding:0 4px}
 .duel .av{width:190px;height:190px}
-@media(max-width:600px){.pics .av{width:100px;height:100px}.duel .av{width:128px;height:128px}.scene svg{height:96px}}
+@media(max-width:600px){.pics .av{width:100px;height:100px}.duel .av{width:128px;height:128px}}
 .wkproj{margin:6px 0;padding:8px 12px;border:1px dashed var(--ember);border-radius:6px;background:rgba(138,43,28,.08);font-size:16px}
 .wktag{font-family:'Cinzel',serif;font-size:13px;letter-spacing:.06em;color:var(--ember);text-align:center;margin-bottom:4px;text-transform:uppercase}.wktag.tb{color:var(--mute)}
 .pdt{font-size:14px;color:var(--mute);margin:2px 0 4px;letter-spacing:.02em}
@@ -900,6 +900,8 @@ function renderRankChart() {
   const hasProv = H[H.length - 1].prov, lastSolid = hasProv ? H.length - 2 : H.length - 1;
   let g = '';
   for (let r = 1; r <= n; r++) g += `<line x1="${L}" x2="${W - R}" y1="${y(r)}" y2="${y(r)}" stroke="currentColor" opacity=".1"/><text x="${L - 8}" y="${y(r) + 4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".7">${r}</text>`;
+  { const PT = ((SEASON_RESULTS[SEASON] || {}).playoffTeams) || 6; if (PT >= 1 && PT < n) { const cy = (y(PT) + y(PT + 1)) / 2; // the playoff cut: the top PT teams make the playoffs
+    g += `<line x1="${L}" x2="${W - R}" y1="${cy}" y2="${cy}" stroke="#b5532a" stroke-width="2" stroke-dasharray="6 5" opacity=".9"/><text x="${L + 4}" y="${cy - 5}" font-size="${phone ? 10 : 11}" font-weight="700" fill="#b5532a">Playoff cut: top ${PT}</text>`; } }
   H.forEach((h, k) => { if (!phone || k % 2 === 0 || k === H.length - 1) g += `<text x="${x(k)}" y="${HT - 8}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".7">${h.week}</text>`; });
   g += `<text x="${(L + W - R) / 2}" y="${HT + 6}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".6"></text>`;
   order.forEach(id => {
@@ -912,7 +914,7 @@ function renderRankChart() {
   });
   g += `<line class="hv" x1="0" x2="0" y1="${T - 6}" y2="${HT - 20}" stroke="currentColor" opacity="0"/><rect class="hit" x="${L}" y="0" width="${W - L - R + 6}" height="${HT}" fill="transparent"/>`;
   const chips = ids.slice().sort((p, q) => cur[p] - cur[q]).map(id => { const c = col(id); return `<button data-rk="${id}" aria-pressed="${!!c}">${c ? `<i style="background:${c}"></i>` : ''}${nm_(id)}</button>`; }).join('');
-  box.innerHTML = `<h3 class="rkh">Climbing the Ranks</h3><p class="sub">Each line is a manager's place in the standings after each week (1 is first). Tap names to highlight up to five. ${hasProv ? 'The dashed part is this week so far.' : ''}</p>` +
+  box.innerHTML = `<h3 class="rkh">Climbing the Ranks</h3><p class="sub">Each line is a manager's place in the standings after each week (1 is first). The dashed line is the playoff cut: the top ${((SEASON_RESULTS[SEASON] || {}).playoffTeams) || 6} make the playoffs. Tap names to highlight up to five. ${hasProv ? 'The dashed part is this week so far.' : ''}</p>` +
     `<div class="rkchips">${chips}</div><div class="rkread" id="rkRead">Hover or touch the chart to read a week.</div>` +
     `<svg class="rkch" viewBox="0 0 ${W} ${HT}" role="img" aria-label="Line chart of each manager's standings rank by week" data-w="${W}" data-l="${L}" data-r="${R}">${g}</svg>` +
     '';
@@ -3370,7 +3372,7 @@ $('p-week').onclick = e => { const b = e.target.closest('[data-wk]'); if (b) { c
 
 /* Each picture gets its own gradient id: the front-page hero also uses id="sky", and once the banner art hides that hero a browser cannot draw a gradient defined inside a hidden SVG, which left these pictures blank. */
 let SC_N = 0;
-const SC = (inner) => { const g = 'scsky' + (++SC_N); return `<div class="scene"><svg viewBox="0 0 600 150" role="img" aria-hidden="true" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2118"/><stop offset="1" stop-color="#6b3f1d"/></linearGradient></defs><rect width="600" height="150" fill="url(#${g})"/>${inner}</svg></div>`; };
+const SC = (inner) => { const g = 'scsky' + (++SC_N); return `<div class="scene"><svg viewBox="0 14 600 122" role="img" aria-hidden="true" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2118"/><stop offset="1" stop-color="#6b3f1d"/></linearGradient></defs><rect width="600" height="150" fill="url(#${g})"/>${inner}</svg></div>`; };
 const LOTR_SCENES = {
   eye: SC(`<ellipse cx="300" cy="62" rx="70" ry="30" fill="#c0392b" opacity=".9"/><ellipse cx="300" cy="62" rx="52" ry="22" fill="#f39c12"/><ellipse cx="300" cy="62" rx="9" ry="26" fill="#1a1109"/><path d="M0 150 L70 95 L130 125 L210 80 L280 130 L330 130 L400 85 L470 125 L540 90 L600 130 L600 150Z" fill="#120c07"/><rect x="288" y="92" width="24" height="58" fill="#120c07"/>`),
   ring: SC(`<circle cx="300" cy="75" r="42" fill="none" stroke="#e5b84b" stroke-width="14"/><circle cx="300" cy="75" r="42" fill="none" stroke="#fff3b0" stroke-width="3" opacity=".6"/><path d="M215 40 l6 14 14 6-14 6-6 14-6-14-14-6 14-6z M395 100 l5 11 11 5-11 5-5 11-5-11-11-5 11-5z" fill="#e5b84b" opacity=".8"/><path d="M0 150 L90 115 L170 135 L260 120 L340 140 L430 112 L520 132 L600 118 L600 150Z" fill="#120c07"/>`),
