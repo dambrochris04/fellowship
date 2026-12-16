@@ -553,6 +553,13 @@ footer p+p{bottom:42px}
 @keyframes stepbob{0%,100%{transform:translateY(0) rotate(-2.2deg)}25%{transform:translateY(-7px) rotate(0)}50%{transform:translateY(0) rotate(2.2deg)}75%{transform:translateY(-7px) rotate(0)}}
 .stand img.cut.flat{animation:stepbob .7s ease-in-out infinite;transform:none}
 @media(prefers-reduced-motion:reduce){.stand,.stand img.cut,.stand img.cut.flat{animation:none}}
+
+.tcom{margin-top:16px!important;padding-top:12px;border-top:1px solid var(--rule,rgba(120,100,60,.45));font-style:italic}
+.sharebtn{display:inline-flex;align-items:center;gap:6px;margin:8px 0 2px;padding:6px 12px;border:1px solid var(--gold,#b08a2e);border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer}
+.sharebtn:hover{background:rgba(176,138,46,.15)}
+.sharebtn.big{font-size:14px;padding:8px 16px}
+.pksum{margin:0 0 14px;text-align:left;line-height:1.5;font-size:15px}
+.pbtn small b{font-weight:700}
 </style>
 </head>
 <body>
@@ -1472,13 +1479,13 @@ function renderWinnings(res) {
   const gb = second ? ((lead.w - lead.l) - (second.w - second.l)) / 2 : 0;
   const gap = gb > 0 ? `${gb} game${gb === 1 ? '' : 's'} back` : 'level on record, points break the tie';
   const icon = '<svg viewBox="0 0 40 40"><path d="M12 6h16v10a8 8 0 0 1-16 0zM12 9H6v3a6 6 0 0 0 6 6M28 9h6v3a6 6 0 0 1-6 6M20 24v6M13 34h14M15 30h10"/></svg>';
-  const held = id => id != null ? 'Holder: ' + nm(id) : 'Decided in the playoffs';
+  const held = id => id != null ? 'Winner: ' + nm(id) : 'Decided in the playoffs';
   const cards = [
     ['Champion', usd(res.championPrize), held(res.champion) + (res.championFinal ? '. The rest of the pool.' : '. Projected: the rest of the pool.')],
     ['Runner-up', usd(pay.runnerUp), held(res.runnerUp)],
     ['Third place', usd(pay.third), held(res.third)],
-    ['Regular season winner', usd(pay.regSeason), !started ? `Decided after Week ${res.regEnd}` : [(res.regDone ? 'Holder: ' : 'Leading: ') + `${nm(lead.id)} (${rec(lead)})`, second ? `2nd: ${nm(second.id)} (${rec(second)}), ${gap}` : null]],
-    ['Most points, regular season', usd(pay.mostPoints), !started ? `Decided after Week ${res.regEnd}` : [(res.regDone ? 'Holder: ' : 'Leading: ') + `${nm(pl.id)} (${pl.pf.toFixed(2)} points)`, p2 ? `2nd: ${nm(p2.id)} (${p2.pf.toFixed(2)} points), ${(pl.pf - p2.pf).toFixed(2)} behind` : null]],
+    ['Regular season winner', usd(pay.regSeason), !started ? `Decided after Week ${res.regEnd}` : [(res.regDone ? 'Winner: ' : 'Leading: ') + `${nm(lead.id)} (${rec(lead)})`, second ? `2nd: ${nm(second.id)} (${rec(second)}), ${gap}` : null]],
+    ['Most points, regular season', usd(pay.mostPoints), !started ? `Decided after Week ${res.regEnd}` : [(res.regDone ? 'Winner: ' : 'Leading: ') + `${nm(pl.id)} (${pl.pf.toFixed(2)} points)`, p2 ? `2nd: ${nm(p2.id)} (${p2.pf.toFixed(2)} points), ${(pl.pf - p2.pf).toFixed(2)} behind` : null]],
     ['Weekly high score', usd(pay.weeklyHigh) + ' each week', 'Regular season only, ties split, no playoff bonus'],
     ['Rivalry records', `${usd(pay.rivalryWin)} for 2 of 3, ${usd(pay.rivalrySweep)} for a sweep`, `Weeks ${RIVALRY_WEEKS.join(', ')}`]
   ];
@@ -1562,11 +1569,19 @@ function allTimeFacts() {
     const when = x => x.start.season === x.end.season ? `${x.start.season}, Weeks ${x.start.week} to ${x.end.week}` : `${tag(x.start)} to ${tag(x.end)}`;
     return [icon, title, names.join(', '), a.length <= 2 ? `${a[0].n} in a row, ` + a.map(x => `${a.length > 1 ? x.name + ' ' : ''}${when(x)}${x.on ? ' (still going)' : ''}`).join(' and ') : `${a[0].n} in a row, shared`];
   };
+  // season records: most and fewest regular-season points, most trades
+  const seasonRec = [], tradeRec = [];
+  keys.forEach(k => { const r = SEASON_RESULTS[k]; if (!r) return;
+    if (r.regDone && r.order) r.order.forEach(o => { if (o.pf > 0) seasonRec.push({ season: k, name: r.name(o.id), pf: o.pf }); });
+    if (r.trades) Object.entries(r.trades).forEach(([rid, n]) => { const nm_ = r.name(+rid); if (nm_) tradeRec.push({ season: k, name: nm_, n }); }); });
+  const topOf = (list, key, hiLow) => { if (!list.length) return null; const best = list.reduce((m, x) => (hiLow ? x[key] > m : x[key] < m) ? x[key] : m, list[0][key]); return list.filter(x => x[key] === best); };
+  const recCard = (icon, title, list, key, hiLow, txt) => { const t = topOf(list, key, hiLow); if (!t) return [icon, title, '–', 'None yet']; const names = Array.from(new Set(t.map(x => x.name))), yrs = Array.from(new Set(t.map(x => x.season))).join(', '); return [icon, title, names.join(', '), t.length > 1 ? `${txt(t[0]).replace(/ in \d{4}$/, '')} ${names.length > 1 ? 'each' : 'in several seasons'} (${yrs})` : txt(t[0])]; };
+  const sCards = [recCard('up', 'Most points in a season', seasonRec, 'pf', true, x => `${f2(x.pf)} in ${x.season}`), recCard('down', 'Fewest points in a season', seasonRec, 'pf', false, x => `${f2(x.pf)} in ${x.season}`), recCard('swap', 'Most trades in a season', tradeRec.filter(x => x.n > 0), 'n', true, x => `${x.n} trade${x.n === 1 ? '' : 's'} in ${x.season}`)];
   return [
     ['up', 'Most points in a matchup', hi.name, `${f2(hi.pts)} points in ${tag(hi)} against ${hi.opp} (${f2(hi.op)})`],
     ['down', 'Fewest points in a matchup', lo.name, `${f2(lo.pts)} points in ${tag(lo)} against ${lo.opp} (${f2(lo.op)})`],
     streak('W', 'Longest win streak ever', 'cup'), streak('L', 'Longest losing streak ever', 'swap')
-  ];
+  ].concat(sCards);
 }
 /* Most championships and most Toilet Bowls, across every finished season, each with the costumed character standing beside the box. */
 function renderHof() {
@@ -1619,7 +1634,7 @@ function managerStats(name) {
     else if (open) finish = 'In progress';
     else { const made = rank <= (r.playoffTeams || 6); finish = made ? 'Made the playoffs' : 'Missed the playoffs'; score = (made ? 4 : 10) + rank / 100; }
     if (r.punished === id) finish += ', Toilet Bowl champion';
-    seasons.push({ season: k, rank, rec, finish, score, open, net: (perSeason[k] || {})[name] });
+    seasons.push({ season: k, rank, rec, finish, score, open, net: (perSeason[k] || {})[name], trades: r.trades ? (r.trades[id] || 0) : null });
     (r.scores[id] || []).forEach(g => games.push(Object.assign({ season: k, oppName: r.name(g.opp) }, g)));
   });
   return { seasons, games };
@@ -1639,6 +1654,9 @@ function renderManagers(refocus) {
   const titles = st.seasons.filter(x => x.score === 1).map(x => x.season);
   const best = st.seasons.filter(x => x.score != null).sort((a, b) => a.score - b.score)[0];
   const net = st.seasons.reduce((a, x) => a + (x.net || 0), 0);
+  const NN = seasonNets(), podiums = st.seasons.filter(x => !x.open && x.score != null && x.score <= 3).sort((a, b) => String(a.season).localeCompare(String(b.season)));
+  const grossS = st.seasons.filter(x => !x.open && x.net != null).map(x => { const it = NN.items[x.season] || {}; return x.net + (it.buyIn != null ? it.buyIn : seasonCfg(x.season).buyIn); });
+  const trS = st.seasons.filter(x => x.trades != null && !x.open);
   const gameTxt = x => `${x.season}, Week ${x.week} vs ${x.oppName} (${x.oppPts.toFixed(2)})`;
   const vs = {};
   g.forEach(x => { const o = vs[x.oppName] = vs[x.oppName] || { n: x.oppName, w: 0, l: 0, t: 0, pf: 0, pa: 0 }; o.pf += x.pts; o.pa += x.oppPts; if (x.pts > x.oppPts) o.w++; else if (x.pts < x.oppPts) o.l++; else o.t++; });
@@ -1672,7 +1690,10 @@ function renderManagers(refocus) {
     ['down', 'Worst record against', worstVs ? worstVs.n : '–', worstVs ? rec_(worstVs) : 'No games yet'],
     ['up', 'Highest score', hi ? hi.pts.toFixed(2) : '–', hi ? gameTxt(hi) : ''],
     ['down', 'Lowest score', lo ? lo.pts.toFixed(2) : '–', lo ? gameTxt(lo) : ''],
-    ['coin', 'All-time profit', st.seasons.length ? sg(net) : '–', st.seasons.some(x => x.open) ? 'Includes this season so far' : '']
+    ['coin', 'All-time profit', st.seasons.length ? sg(net) : '–', st.seasons.some(x => x.open) ? 'Includes this season so far' : ''],
+    ['cup', 'Podiums', String(podiums.length), podiums.length ? podiums.map(x => `${x.season} ${x.score === 1 ? 'champion' : x.score === 2 ? 'runner-up' : 'third'}`).join(', ') : 'Top 3 playoff finishes, all time'],
+    ['coin', 'Avg winnings per season', grossS.length ? usd(grossS.reduce((a, x) => a + x, 0) / grossS.length) : '–', grossS.length ? `Prize money, averaged over ${grossS.length} finished season${grossS.length === 1 ? '' : 's'}` : 'No finished seasons yet'],
+    ['swap', 'Avg trades per season', trS.length ? (trS.reduce((a, x) => a + x.trades, 0) / trS.length).toFixed(1) : '–', trS.length ? `${trS.reduce((a, x) => a + x.trades, 0)} trade${trS.reduce((a, x) => a + x.trades, 0) === 1 ? '' : 's'} over ${trS.length} season${trS.length === 1 ? '' : 's'}` : 'Trade counts are loading']
   ];
   $('mgrBody').innerHTML = `<div class="mhead">${t ? avatar(t) : ''}<h3>${esc(curMgr)}</h3></div>` +
     `<div class="rcards">${cards.map(([k, ti, v, n]) => `<div class="rcard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${RICON[k]}"/></svg><h4>${ti}</h4><div class="v">${esc(v)}</div>${n ? `<small>${esc(n)}</small>` : ''}</div>`).join('')}</div>` +
@@ -2162,6 +2183,8 @@ function leagueTales(res, SS) {
 
 /* ---- Optional hand-written stories: put posts in stories.json next to this file ---- */
 let EXTRA_STORIES = [];
+/* A teacher's comment (report-card style posts) always gets its own paragraph, set off from the body by a line. */
+const tSplit = arr => arr.flatMap(x => x.split(/(?=(?:\*\*)?Teacher['’]?s? (?:comments?|notes?|remarks?)\s*:)/i).map(y => y.trim()).filter(Boolean));
 async function loadExtraStories() {
   try { const r = await fetch('stories.json?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const a = await r.json(); EXTRA_STORIES = Array.isArray(a) ? a : (a.stories || []); } catch (e) { /* no file is fine */ }
 }
@@ -2611,9 +2634,9 @@ function buildPosts() {
     if (isG(e) && e !== PICK_E) return; // only the newest Gandalf's Pick is shown // a retired Weekly Recap is taken off the Live tab but stays saved for the story memory
     { const tt = Date.parse(e.date); if ((isG(e) || /^weekly recap$/i.test(e.tag || '')) && (!liveWin(isG(e)) || (tt && now - tt > 6 * 864e5))) return; }
     const want = (e.managers || []).map(x => String(x).toLowerCase()), ids = Object.keys(res.scores).map(Number).filter(id => want.includes(String(res.name(id)).toLowerCase()));
-    const fmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b class="k">$1</b>'), paras = String(e.body).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
+    const fmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b class="k">$1</b>'), paras = tSplit(String(e.body).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean)), paraHtml = x => /^(\*\*)?teacher/i.test(x) ? `<p class="tcom">${fmt(x)}</p>` : `<p>${fmt(x)}</p>`;
     const deck = paras[0].length > 230 ? paras[0].slice(0, 227).replace(/\s+\S*$/, '') + '...' : paras[0];
-    add(e.tag || 'Story', 'league', esc(e.head), `<p>${fmt(deck)}</p>`, 96, ids.length ? ids : null, paras.map(x => `<p>${fmt(x)}</p>`).join(''), 'x-' + (e.key || i));
+    add(e.tag || 'Story', 'league', esc(e.head), `<p>${fmt(deck)}</p>`, 96, ids.length ? ids : null, paras.map(paraHtml).join(''), 'x-' + (e.key || i));
     const p = P[P.length - 1]; p.lore = 'done'; p.hook = e.head; const t = Date.parse(e.date); if (t) p.ts = Math.min(t, now - 60000);
     if (/^rivalry recap$/i.test(e.tag || '')) p.pri = 40;
     if (/^season recap$/i.test(e.tag || '')) { const si = (COMICS || []).find(x => x.kind === 'season'); if (si) p.img = `<div class="comic"><img src="${esc(si.file)}" alt="${esc(e.head)}" loading="lazy"></div>`; p.pin = true; p.pri = 299; }
@@ -3158,7 +3181,7 @@ function buildPosts() {
     if (!(/^poster-/.test(p.key || '') || p.short)) return;
     p.sig = sigOf(p); p.orig = p.story;
     const w = (WRITEUPS || []).find(x => x && x.key === p.key && x.sig === p.sig && x.text);
-    if (w) p.story = String(w.text).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean).map(x => `<p>${fmt(x)}</p>`).join('');
+    if (w) p.story = tSplit(String(w.text).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean)).map(x => /^(\*\*)?teacher/i.test(x) ? `<p class="tcom">${fmt(x)}</p>` : `<p>${fmt(x)}</p>`).join('');
   };
   P.forEach(wuApply);
   { // Weekly feature posts with a graphic, in this order: 1 Weekly Recap, 2 Comic Desk, 3 Gandalf's Pick, 4 records (only if a record fell or is close). Every other post is plain, with profile pictures.
@@ -3499,7 +3522,7 @@ function renderLive() {
   $('liveBadge').innerHTML = live ? '<span class="livebadge on"><i></i>Live now</span>' : `<span class="livebadge off"><i></i>Updated ${new Date(now).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>`;
   const cls = p => p.kind === 'nfl' ? ' nfl' : p.kind === 'cd' ? ' cd' : '';
   $('liveLead').innerHTML = '';
-  $('livePosts').innerHTML = P.map((p, i) => p.kind === 'nfl' || p.kind === 'cd' ? `<article class="post nflpost${p.tag === 'Primetime' ? ' prime' : ''}"><span class="ptag nfl">${esc(p.tag)}</span><h3 class="nfhead">${p.head}</h3>${p.ts && p.tag !== 'Primetime' ? `<div class="pdt">${esc(fmtPostTime(p.ts))}</div>` : ''}${p.body}</article>` : `<article class="post hl${i === 0 ? ' top' : ''} click" data-s="${esc(p.key)}" tabindex="0" role="button"><span class="ptag${cls(p)}">${esc(p.tag)}</span><h3 class="hook">${p.hook || p.head}</h3>${p.hook && p.hook !== p.head ? `<p class="deck">${p.head}</p>` : ''}${p.img ? `<div class="himg">${p.img}</div>` : ''}${p.ts ? `<div class="pdt">${esc(fmtPostTime(p.ts))}</div>` : ''}<p class="more">Read the story ›</p></article>`).join('');
+  $('livePosts').innerHTML = P.map((p, i) => p.kind === 'nfl' || p.kind === 'cd' ? `<article class="post nflpost${p.tag === 'Primetime' ? ' prime' : ''}"><span class="ptag nfl">${esc(p.tag)}</span><h3 class="nfhead">${p.head}</h3>${p.ts && p.tag !== 'Primetime' ? `<div class="pdt">${esc(fmtPostTime(p.ts))}</div>` : ''}${p.body}</article>` : `<article class="post hl${i === 0 ? ' top' : ''} click" data-s="${esc(p.key)}" tabindex="0" role="button"><span class="ptag${cls(p)}">${esc(p.tag)}</span><h3 class="hook">${p.hook || p.head}</h3>${p.hook && p.hook !== p.head ? `<p class="deck">${p.head}</p>` : ''}${p.img ? `<div class="himg">${p.img}</div>` : ''}${p.ts ? `<div class="pdt">${esc(fmtPostTime(p.ts))}</div>` : ''}<p class="more">Read the story ›</p><button class="sharebtn" data-share="${esc(p.key)}" aria-label="Share this post">${SHARE_ICON} Share</button></article>`).join('');
   $('liveFeed').hidden = !!liveDetail; $('liveDetail').hidden = !liveDetail;
   if (liveDetail) { if (liveDetail.s) renderStory(); else renderDetail(); }
   $('liveFoot').textContent = (NFL_ERR ? 'NFL game updates are unavailable right now, so only league news is shown. ' : '') + 'This page refreshes on its own every minute, and a new week starts a fresh edition.';
@@ -3622,10 +3645,7 @@ function renderSchedule(refocus) {
     const r = done ? (mp > opp_ ? 'W' : mp < opp_ ? 'L' : 'T') : '';
     rows.push(`<tr class="${w === curWeek && !done ? 'cur' : ''}"><td><b>${w}</b></td><td class="l">${w === liveWeek && !done ? mlink(id, o, esc(oname)) : esc(oname)}</td><td>${done ? `<span class="${r}">${r}</span>` : live ? '<small>Live</small>' : '<small>Upcoming</small>'}</td><td>${done || live ? `${mp.toFixed(2)} to ${opp_.toFixed(2)}` : '–'}</td><td class="l"><small>${esc(tag)}</small></td></tr>`);
   }
-  const cards = [
-    ['sword', 'Record', w_ + l_ + t_ ? `${w_}-${l_}${t_ ? '-' + t_ : ''}` : '–', 'Completed regular season games'],
-    ['up', 'Points scored', pf ? pf.toFixed(2) : '–', ''],
-    ['down', 'Points against', pa ? pa.toFixed(2) : '–', ''],
+  const cards = [ // only the Up next box stays on the Schedule tab
     ['cal', ...(() => {
       if (next) return ['Up next', next.oname, `Week ${next.w}`];
       // once the season is decided, this box shows where the team finished
@@ -3657,12 +3677,13 @@ const erf = x => { const sg_ = x < 0 ? -1 : 1; x = Math.abs(x); const t = 1 / (1
 const phi = z => 0.5 * (1 + erf(z / Math.SQRT2));
 
 async function loadPlayers() {
-  if (PLAYERS) return;
   const need = new Set();
-  (weeks[liveWeek] || []).forEach(m => (m.starters || []).forEach(x => need.add(x)));
+  (weeks[liveWeek] || []).forEach(m => (m.starters || []).concat(m.players || []).forEach(x => { if (x && x !== '0') need.add(x); }));
+  const miss = Array.from(need).filter(id => !(PLAYERS && PLAYERS[id]));
+  if (PLAYERS && !miss.length) return;
   try {
-    const d = PDB_RAW || (PDB_RAW = await j('/players/nfl')), o = {};
-    need.forEach(id => { const p = d[id]; o[id] = p ? { n: ((p.first_name || '') + ' ' + (p.last_name || '')).trim() || 'Player ' + id, p: p.position || (p.fantasy_positions || [])[0] || '', t: normAb(p.team || '') } : { n: 'Player ' + id, p: '', t: '' }; });
+    const d = PDB_RAW || (PDB_RAW = await j('/players/nfl')), o = PLAYERS || {};
+    miss.forEach(id => { const p = d[id]; o[id] = p ? { n: ((p.first_name || '') + ' ' + (p.last_name || '')).trim() || 'Player ' + id, p: p.position || (p.fantasy_positions || [])[0] || '', t: normAb(p.team || '') } : { n: 'Player ' + id, p: '', t: '' }; });
     PLAYERS = o; PLAYERS_ERR = false;
   } catch (e) { console.warn(e); PLAYERS_ERR = true; }
 }
@@ -3806,11 +3827,21 @@ async function openMatchup(a, b) {
   if (liveDetail && liveDetail.a === a && liveDetail.b === b) renderLive();
 }
 const fmtPostTime = ts => new Date(ts).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }).replace(',', ',').replace(/, (\d+:\d+ [AP]M)$/, ' · $1') + ' ET';
+const SHARE_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+/* Share one post: on iPhones this opens the share sheet (Messages, Mail and so on) with a link that opens that exact post. */
+async function sharePost(key, btn) {
+  const p = buildPosts().find(x => x.key === key), url = location.origin + location.pathname + '#post=' + encodeURIComponent(key);
+  const title = p ? plainText(p.hook || p.head) : 'The Return of the Fellowship', text = p ? title + ' - The Return of the Fellowship' : title;
+  try { if (navigator.share) { await navigator.share({ title, text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  let ok = false; try { await navigator.clipboard.writeText(url); ok = true; } catch (e) {}
+  if (!ok) { try { const ta = document.createElement('textarea'); ta.value = url; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove(); } catch (e) {} }
+  if (btn) { const old = btn.innerHTML; btn.textContent = ok ? 'Link copied' : url; setTimeout(() => { btn.innerHTML = old; }, 2500); }
+}
 function renderStory() {
   const box = $('liveDetail'), back = '<button class="back" id="liveBack">← Back to the Gazette</button>';
   const p = buildPosts().find(x => x.key === liveDetail.s);
   if (!p) { box.innerHTML = back + '<p class="sub">This story has moved off the front page. A new edition starts each week.</p>'; return; }
-  box.innerHTML = back + `<span class="ptag">${esc(p.tag)}</span><h3 class="arth">${p.hook || p.head}</h3>${p.hook && p.hook !== p.head ? `<p class="deck">${p.head}</p>` : ''}${p.img ? `<div class="himg">${p.img}</div>` : ''}<p class="byline">By The Fellowship Statistician · Week ${liveWeek}${p.ts ? ' · ' + esc(fmtPostTime(p.ts)) : ''}</p><div class="art">${p.story}</div>`;
+  box.innerHTML = back + `<span class="ptag">${esc(p.tag)}</span><h3 class="arth">${p.hook || p.head}</h3>${p.hook && p.hook !== p.head ? `<p class="deck">${p.head}</p>` : ''}${p.img ? `<div class="himg">${p.img}</div>` : ''}<p class="byline">By The Fellowship Statistician · Week ${liveWeek}${p.ts ? ' · ' + esc(fmtPostTime(p.ts)) : ''}</p><p><button class="sharebtn big" data-share="${esc(p.key)}">${SHARE_ICON} Share this post</button></p><div class="art">${p.story}</div>`;
 }
 function openStory(key) {
   liveDetail = { s: key };
@@ -3823,6 +3854,7 @@ function liveAct(t) {
   openMatchup(+t.dataset.a, +t.dataset.b);
 }
 $('p-live').onclick = e => {
+  { const sb = e.target.closest('[data-share]'); if (sb) { e.stopPropagation(); sharePost(sb.dataset.share, sb); return; } }
   if (e.target.closest('#liveBack')) { liveDetail = liveDetail && liveDetail.from ? { s: liveDetail.from } : null; renderLive(); try { window.scrollTo(0, 0); } catch (x) {} return; }
   const t = e.target.closest('[data-a],[data-s],[data-go]');
   if (t) liveAct(t);
@@ -4353,6 +4385,7 @@ let PICKS = {}, PICK_ME = '', PK_ERR = false, curPk = 'season';
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 const mergeTree = (a, b) => { const o = Object.assign({}, a); Object.keys(b || {}).forEach(k => { o[k] = b[k] && typeof b[k] === 'object' && a && a[k] && typeof a[k] === 'object' ? mergeTree(a[k], b[k]) : b[k]; }); return o; };
+let PK_READY = { s: false, n: false }; // the pick card waits for Gandalf's story and the NFL schedule, so it never shows one thing and then another
 function initPicks() {
   PICK_ME = lsGet('fellowship-me') || '';
   try { PICKS = JSON.parse(lsGet('fellowship-picks-v1') || '{}') || {}; } catch (e) { PICKS = {}; }
@@ -4422,6 +4455,30 @@ function featuredGame() {
   return best ? mk(best.a, best.b, best.why) : null;
 }
 /* ---- Weekly Pick extras: lineups under the names, a smaller win-probability graph, and Tuesday's result card ---- */
+function pkSummary(f) {
+  try {
+    const res = SEASON_RESULTS[SEASON]; if (!res) return '';
+    const tbl = finalTable(res), rowOf = id => tbl.find(x => x.id === id), ra = rowOf(f.a), rb = rowOf(f.b); if (!ra || !rb) return '';
+    const A = f.an, B = f.bn, gp = r => r.w + r.l + r.t, ppg = r => gp(r) ? r.pf / gp(r) : 0;
+    const l3 = id => { const l = (res.scores[id] || []).filter(g => g.pts > 0).sort((x, y) => x.week - y.week).slice(-3); return l.length ? l.reduce((a, g) => a + g.pts, 0) / l.length : 0; };
+    const rec = r => gp(r) ? `${recStr(r)}, ${ord(r.rank)}` : 'no games yet';
+    const out = [`${A} (${rec(ra)}) meets ${B} (${rec(rb)}) in Week ${liveWeek}. ${f.why}`];
+    if (gp(ra) && gp(rb)) out.push(`${A} is scoring ${ppg(ra).toFixed(1)} points a game this season to ${B}'s ${ppg(rb).toFixed(1)}, and across their last three games the averages are ${l3(f.a).toFixed(1)} and ${l3(f.b).toFixed(1)}.`);
+    const pag = id => (res.scores[id] || []).reduce((q, g) => q + g.oppPts, 0);
+    if (gp(ra) && gp(rb)) out.push(`On defense, ${A} has given up ${(pag(f.a) / gp(ra)).toFixed(1)} points a game and ${B} ${(pag(f.b) / gp(rb)).toFixed(1)}, and ${Math.abs(ra.rank - rb.rank) === 0 ? 'they are level' : 'only ' + Math.abs(ra.rank - rb.rank) + ' place' + (Math.abs(ra.rank - rb.rank) === 1 ? '' : 's') + ' separate them'} in the standings.`);
+    const LA = (PLAYERS && PROJ.map) ? lineupFor(f.a) : null, LB = (PLAYERS && PROJ.map) ? lineupFor(f.b) : null;
+    let margin = null, fav = '', und = '';
+    if (LA && LB && LA.proj > 0 && LB.proj > 0) {
+      const pa = Math.round(phi((LA.proj - LB.proj) / (19 * Math.SQRT2)) * 100); fav = pa >= 50 ? A : B; und = pa >= 50 ? B : A; margin = Math.abs(LA.proj - LB.proj);
+      out.push(`Sleeper's projections put ${A} at ${LA.proj.toFixed(1)} and ${B} at ${LB.proj.toFixed(1)}, which makes ${fav} the ${Math.max(pa, 100 - pa)}% favorite with a projected margin of ${margin.toFixed(1)} points.`);
+    } else out.push('The lineups are still taking shape, so the projections fill in as Sleeper posts them.');
+    let wa = 0, wb = 0, n = 0;
+    Object.keys(SEASON_RESULTS).forEach(k => { const r = SEASON_RESULTS[k], me = r.rows && r.rows.find(x => x.name === A); if (!me) return; (r.scores[me.id] || []).forEach(g => { if (r.name(g.opp) !== B || !(g.pts > 0 || g.oppPts > 0)) return; n++; if (g.pts > g.oppPts) wa++; else if (g.pts < g.oppPts) wb++; }); });
+    out.push(n ? (wa === wb ? `All-time they have met ${n} time${n === 1 ? '' : 's'} and the series is level at ${wa}-${wb}.` : `All-time they have met ${n} time${n === 1 ? '' : 's'}, and ${wa > wb ? A : B} leads the series ${Math.max(wa, wb)}-${Math.min(wa, wb)}.`) : 'This is a fresh pairing, with no earlier meetings in the record.');
+    out.push(margin != null ? (margin < 8 ? 'With the projections this close, one big day from a single starter could decide it.' : `${fav} holds the edge on paper, but ${und} only needs one big day from a starter to flip it.`) : 'Check back once the lineups are set to see how it shapes up.');
+    return `<p class="pksum">${out.map(esc).join(' ')}</p>`;
+  } catch (e) { return ''; }
+}
 function pkLineups(f) {
   try {
     const A = lineupFor(f.a), B = lineupFor(f.b), nmx = id => esc((teams[id] || {}).name || '?');
@@ -4547,7 +4604,8 @@ function renderPicks() {
     const cntA = Object.values(votes).filter(v => v === f.an).length, cntB = Object.values(votes).filter(v => v === f.bn).length, tot = cntA + cntB;
     const show = locked || !!mine;
     const out = pickOutcome(SEASON, liveWeek, f.an, f.bn);
-    const btn = (id, nmx, cnt) => `<button class="pbtn${out === nmx ? ' win' : ''}" data-pick="${esc(nmx)}" aria-pressed="${mine === nmx}"${locked || !PICK_ME ? ' disabled' : ''}><b>${esc(nmx)}</b><small>${esc(info(id))}</small>${show && tot ? `<small>${cnt} pick${cnt === 1 ? '' : 's'} (${Math.round(cnt / tot * 100)}%)</small>` : ''}</button>`;
+    const projTxt = id => { try { const L = (PLAYERS && PROJ.map) ? lineupFor(id) : null; return L && L.proj > 0 ? `<small>Projected: <b>${L.proj.toFixed(1)}</b></small>` : ''; } catch (e) { return ''; } };
+    const btn = (id, nmx, cnt) => `<button class="pbtn${out === nmx ? ' win' : ''}" data-pick="${esc(nmx)}" aria-pressed="${mine === nmx}"${locked || !PICK_ME ? ' disabled' : ''}><b>${esc(nmx)}</b>${projTxt(id)}<small>${esc(info(id))}</small>${show && tot ? `<small>${cnt} pick${cnt === 1 ? '' : 's'} (${Math.round(cnt / tot * 100)}%)</small>` : ''}</button>`;
     const wk = weeks[liveWeek] || [], ma = wk.find(x => x.roster_id === f.a), mb = wk.find(x => x.roster_id === f.b);
     let line;
     if (out) line = out === 'tie' ? 'The game ended in a tie, so it does not count.' : `Final: ${esc(out)} won, ${(ma.points || 0).toFixed(2)} to ${(mb.points || 0).toFixed(2)}.`;
@@ -4567,8 +4625,9 @@ function renderPicks() {
       const para = String(gn.e.body).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean)[0] || '', ex = para.replace(/\*\*/g, '');
       gG = `<div class="gnote"><b>Gandalf's Pick of the Week</b><p>${esc(ex.length > 520 ? ex.slice(0, 517).replace(/\s+\S*$/, '') + '...' : ex)}</p>${gandalfLive(f.a, f.b)}<button class="back" data-go="live">Read Gandalf's full pick on the Live tab</button></div>`;
     } } catch (e) { console.warn(e); }
-  try { if (f) { const mine_ = f; g += `<div class="pgame pkx">${pkLineups(f)}${pkGraph(f)}</div>`; } g += gG; } catch (e) { console.warn(e); }
+  try { if (f) { const mine_ = f; g += `<div class="pgame pkx">${pkSummary(f)}${pkLineups(f)}${pkGraph(f)}</div>`; } g += gG; } catch (e) { console.warn(e); }
   try { const rr = pkResult(); if (rr) g = rr; } catch (e) { console.warn(e); }
+  if (!(PK_READY.s && PK_READY.n)) g = '<div class="pgame"><p class="pline">Gathering this week\'s pick…</p></div>';
   $('pkGame').innerHTML = g;
   // ledger
   $('pkTabs').innerHTML = [['season', SEASON + ' Season'], ['all', 'All-Time']].map(([k, t]) => `<button data-k="${k}" aria-pressed="${curPk === k}">${esc(t)}</button>`).join('');
@@ -4599,7 +4658,14 @@ $('rTabs').onclick = e => {
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a.mlink'); if (!a) return; e.preventDefault(); curMgr = a.dataset.m; showTab('managers'); try { renderManagers(false); } catch (x) { console.warn(x); } window.scrollTo(0, 0); });
 $('mgrTabs').onclick = e => { const b = e.target.closest('button'); if (b) { curMgr = b.dataset.k; renderManagers(true); } };
 
+async function countTrades(id) {
+  const out = {};
+  const lists = await Promise.all(Array.from({ length: 18 }, (_, i) => j(`/league/${id}/transactions/${i + 1}`).catch(() => [])));
+  lists.forEach(l => (Array.isArray(l) ? l : []).forEach(t => { if (t && t.type === 'trade' && t.status === 'complete') (t.roster_ids || []).forEach(r => { out[r] = (out[r] || 0) + 1; }); }));
+  return out;
+}
 async function loadHistory(league) {
+  try { const cr = SEASON_RESULTS[league.season]; if (cr) cr.trades = await countTrades(LEAGUE_ID); } catch (e) { console.warn('trade counts skipped', e); }
   let prev = league.previous_league_id, n = 0;
   while (prev && prev !== '0' && n++ < 10) {
     const id = prev;
@@ -4609,6 +4675,7 @@ async function loadHistory(league) {
       await Promise.all(Array.from({ length: re }, (_, i) => j(`/league/${id}/matchups/${i + 1}`).catch(() => []).then(x => wk[i + 1] = x)));
       SEASON_WEEKS[l.season] = wk;
       SEASON_RESULTS[l.season] = computeSeason({ teams: buildTeams(users, rosters), weeks: wk, regEnd: re, isFinal: () => true, wb, lb, season: l.season, playoffTeams: (l.settings || {}).playoff_teams });
+      try { SEASON_RESULTS[l.season].trades = await countTrades(id); } catch (e) { console.warn('trade counts skipped', e); }
       try { const pk = Object.assign({}, wk); await Promise.all([1, 2, 3].map(i => j(`/league/${id}/matchups/${re + i}`).catch(() => []).then(x => { pk[re + i] = x; }))); SEASON_RESULTS[l.season].pwk = pk; } catch (e) {} // playoff weeks, only used for the final playoff results
       prev = l.previous_league_id;
     } catch (e) { console.warn(e); break; }
@@ -4629,9 +4696,10 @@ function showTab(name) {
 document.querySelector('nav').onclick = e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); };
 addEventListener('hashchange', () => showTab(location.hash.slice(1)));
 /* Direct links: add #recap, #comic or #pick to the site address to open that week's Weekly Recap (or Gandalf's Pick) straight away. */
-const DEEP = (location.hash.match(/^#(recap|pick|comic)$/) || [])[1] || '';
+const DEEP = (location.hash.match(/^#(recap|pick|comic)$/) || [])[1] || '', DEEP_KEY = (() => { try { return decodeURIComponent((location.hash.match(/^#post=(.+)$/) || [])[1] || ''); } catch (e) { return ''; } })();
 let DEEP_DONE = false;
 function tryDeep() {
+  if (DEEP_KEY && !DEEP_DONE) { DEEP_DONE = true; try { if (buildPosts().some(x => x.key === DEEP_KEY)) openStory(DEEP_KEY); } catch (e) { console.warn(e); } return; }
   if (!DEEP || DEEP_DONE) return; DEEP_DONE = true;
   try { const re = DEEP === 'recap' ? /^weekly recap$/i : DEEP === 'comic' ? /^comic desk$/i : /^gandalf/i, p = buildPosts().find(x => re.test(x.tag || '')); if (p) openStory(p.key); } catch (e) { console.warn(e); }
 }
@@ -4679,11 +4747,11 @@ async function init() {
     renderSchedule();
     initPicks();
     renderLive(); renderTicker(); renderPicks(); renderRace();
-    loadDraftFiles().then(() => { renderLive(); renderDraftRoad(); }); loadExtraStories().then(() => { renderLive(); tryDeep(); }); loadSnaps().then(() => renderLive()); loadComics().then(() => renderLive()); loadWriteups().then(() => renderLive());
+    loadDraftFiles().then(() => { renderLive(); renderDraftRoad(); }); loadExtraStories().then(() => { PK_READY.s = true; renderLive(); tryDeep(); renderPicks(); }); loadSnaps().then(() => renderLive()); loadComics().then(() => renderLive()); loadWriteups().then(() => renderLive());
     loadTrades().then(() => renderLive()).catch(e => console.warn(e));
-    Promise.all([loadPlayers(), loadStats()]).then(() => { renderLive(); }).catch(e => console.warn(e));
+    Promise.all([loadPlayers(), loadStats()]).then(() => { renderLive(); renderPicks(); }).catch(e => console.warn(e));
     loadPicks().then(renderPicks);
-    loadNfl().then(() => { renderLive(); renderPicks(); renderRace(); startLive(); return Promise.all([loadPlayers(), loadStats(true), loadProj()]); }).then(() => { renderLive(); renderRace(); }).catch(e => console.warn(e));
+    loadNfl().then(() => { PK_READY.n = true; renderLive(); renderPicks(); renderRace(); startLive(); return Promise.all([loadPlayers(), loadStats(true), loadProj()]); }).then(() => { renderLive(); renderRace(); renderPicks(); }).catch(e => { PK_READY.n = true; renderPicks(); console.warn(e); });
     $('status').textContent = curWeek > 18 ? 'Season complete' : curWeek > regEnd ? ['Playoff Round 1', 'Playoff Semifinals', 'Playoff Final'][Math.min(2, curWeek - regEnd - 1)] : 'Week ' + curWeek;
     $('stamp').textContent = new Date().toLocaleString();
     renderHistory();
