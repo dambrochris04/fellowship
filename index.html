@@ -854,7 +854,20 @@ const PUNISHMENTS = [
 const API = 'https://api.sleeper.app/v1';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const j = u => fetch(API + u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
+/* Sleeper calls keep a saved copy on the device, so if Sleeper is slow or down the page shows the last data it got instead of going blank. */
+let STALE_HIT = 0;
+const j = u => fetch(API + u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }).then(d => {
+  try { const t = JSON.stringify(d); if (t.length < 200000) localStorage.setItem('j:' + u, JSON.stringify({ t: Date.now(), d })); } catch (e) {}
+  return d;
+}).catch(err => {
+  let c = null; try { c = JSON.parse(localStorage.getItem('j:' + u) || 'null'); } catch (e) {}
+  if (!c || !c.d) throw err;
+  STALE_HIT = Math.max(STALE_HIT, c.t); showStale(); return c.d;
+});
+function showStale() {
+  try { let b = document.getElementById('staleBar'); if (!b) { b = document.createElement('div'); b.id = 'staleBar'; b.setAttribute('role', 'status'); b.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:50;padding:6px 12px;text-align:center;font-size:14px;background:#4a3b1a;color:#f3e4b5'; document.body.appendChild(b); }
+    b.textContent = 'Sleeper is not responding, so this is the last saved data from ' + new Date(STALE_HIT).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '. It will update when Sleeper is back.'; b.hidden = false; } catch (e) {}
+}
 function ord(n) { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
 const norm = x => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const usd = n => '$' + (Number.isInteger(n) ? n : (Math.abs(n) < 0.005 ? '0' : n.toFixed(2)));
@@ -1639,8 +1652,8 @@ function allTimeFacts() {
     if (r.trades) Object.entries(r.trades).forEach(([rid, n]) => { const nm_ = r.name(+rid); if (nm_) tradeRec.push({ season: k, name: nm_, n }); });
     if (r.pickups) Object.entries(r.pickups).forEach(([rid, n]) => { const nm_ = r.name(+rid); if (nm_) pickRec.push({ season: k, name: nm_, n }); }); });
   const topOf = (list, key, hiLow) => { if (!list.length) return null; const best = list.reduce((m, x) => (hiLow ? x[key] > m : x[key] < m) ? x[key] : m, list[0][key]); return list.filter(x => x[key] === best); };
-  const recCard = (icon, title, list, key, hiLow, txt) => { const t = topOf(list, key, hiLow); if (!t) return [icon, title, '–', 'None yet']; const names = Array.from(new Set(t.map(x => x.name))), yrs = Array.from(new Set(t.map(x => x.season))).join(', '); return [icon, title, names.join(', '), t.length > 1 ? `${txt(t[0]).replace(/ in \d{4}$/, '')} ${names.length > 1 ? 'each' : 'in several seasons'} (${yrs})` : txt(t[0])]; };
-  const sCards = [recCard('up', 'Most points in a season', seasonRec, 'pf', true, x => `${f2(x.pf)} in ${x.season}`), recCard('down', 'Fewest points in a season', seasonRec, 'pf', false, x => `${f2(x.pf)} in ${x.season}`), recCard('swap', 'Most trades in a season', tradeRec.filter(x => x.n > 0), 'n', true, x => `${x.n} trade${x.n === 1 ? '' : 's'} in ${x.season}`), recCard('swap', 'Most waiver wire pickups in a season', pickRec.filter(x => x.n > 0), 'n', true, x => `${x.n} pickup${x.n === 1 ? '' : 's'} in ${x.season}, the most in a season`)];
+  const recCard = (icon, title, list, key, hiLow, txt, cnt) => { const t = topOf(list, key, hiLow); if (!t) return [icon, title, '–', 'None yet']; const names = Array.from(new Set(t.map(x => x.name))).map(n => cnt ? `${n} (${t.find(x => x.name === n)[key]})` : n), yrs = Array.from(new Set(t.map(x => x.season))).join(', '); return [icon, title, names.join(', '), t.length > 1 ? `${txt(t[0]).replace(/ in \d{4}$/, '')} ${names.length > 1 ? 'each' : 'in several seasons'} (${yrs})` : txt(t[0])]; };
+  const sCards = [recCard('up', 'Most points in a season', seasonRec, 'pf', true, x => `${f2(x.pf)} in ${x.season}`), recCard('down', 'Fewest points in a season', seasonRec, 'pf', false, x => `${f2(x.pf)} in ${x.season}`), recCard('swap', 'Most trades in a season', tradeRec.filter(x => x.n > 0), 'n', true, x => `${x.n} trade${x.n === 1 ? '' : 's'} in ${x.season}`, true), recCard('swap', 'Most waiver wire pickups in a season', pickRec.filter(x => x.n > 0), 'n', true, x => `${x.n} pickup${x.n === 1 ? '' : 's'} in ${x.season}, the most in a season`, true)];
   const hbRows = rows.filter(g => g.pts < g.op && SEASON_RESULTS[g.season] && g.week <= SEASON_RESULTS[g.season].regEnd).sort((a, b) => b.pts - a.pts), hbT = hbRows.length ? hbRows.filter(g => g.pts === hbRows[0].pts) : [];
   const hbAll = hbT.length ? ['down', 'Heartbreak of all time', Array.from(new Set(hbT.map(g => g.name))).join(' and '), `Scored ${f2(hbT[0].pts)} in ${tag(hbT[0])} and still lost to ${hbT[0].opp} (${f2(hbT[0].op)})`] : ['down', 'Heartbreak of all time', '–', 'None yet'];
   return [
@@ -1764,14 +1777,11 @@ function renderManagers(refocus) {
     ['sword', 'Best record against', bestVs ? bestVs.n : '–', bestVs ? rec_(bestVs) : 'No games yet'],
     ['down', 'Worst record against', worstVs ? worstVs.n : '–', worstVs ? rec_(worstVs) : 'No games yet'],
     ['up', 'Highest score', hi ? hi.pts.toFixed(2) : '–', hi ? gameTxt(hi) : ''],
-    (() => { /* Heartbreaks: seasons where this manager had the biggest score in a loss, plus their own worst one */
-      let n = 0, yrs = [], worst = null;
+    (() => { /* All-time heartbreak: this manager's highest score in a regular season loss */
+      let worst = null;
       Object.keys(SEASON_RESULTS).sort().forEach(k => { const r = SEASON_RESULTS[k], row = r.rows && r.rows.find(x => x.name === curMgr); if (!row || !r.scores) return;
-        const losses = []; Object.entries(r.scores).forEach(([id, l]) => l.forEach(q => { if (q.pts < q.oppPts && q.week <= r.regEnd) losses.push({ id: +id, pts: q.pts, week: q.week }); }));
-        if (!losses.length) return; const top = Math.max(...losses.map(x => x.pts));
-        if (losses.some(x => x.id === row.id && x.pts === top)) { n++; yrs.push(k); }
-        (r.scores[row.id] || []).forEach(q => { if (q.pts < q.oppPts && q.week <= r.regEnd && (!worst || q.pts > worst.pts)) worst = { pts: q.pts, week: q.week, season: k }; }); });
-      return ['down', 'Heartbreaks', String(n), n ? `Heartbreak of the year in ${yrs.join(', ')}${worst ? `. Most points in a loss: ${worst.pts.toFixed(2)}` : ''}` : (worst ? `Most points in a loss: ${worst.pts.toFixed(2)} (${worst.season}, Week ${worst.week})` : 'No losses yet')];
+        (r.scores[row.id] || []).forEach(q => { if (q.pts < q.oppPts && q.week <= r.regEnd && (!worst || q.pts > worst.pts)) worst = { pts: q.pts, week: q.week, season: k, opp: r.name(q.opp), oppPts: q.oppPts }; }); });
+      return ['down', 'All-time heartbreak', worst ? worst.pts.toFixed(2) : '–', worst ? `${worst.season} Week ${worst.week}: lost to ${worst.opp} ${worst.oppPts.toFixed(2)}` : 'No losses yet'];
     })(),
     ['down', 'Lowest score', lo ? lo.pts.toFixed(2) : '–', lo ? gameTxt(lo) : ''],
     ['swap', 'Avg trades per season', trS.length ? (trS.reduce((a, x) => a + x.trades, 0) / trS.length).toFixed(1) : '–', trS.length ? `${trS.reduce((a, x) => a + x.trades, 0)} trade${trS.reduce((a, x) => a + x.trades, 0) === 1 ? '' : 's'} over ${trS.length} season${trS.length === 1 ? '' : 's'}${trOpen ? ' (this season so far)' : ''}` : (window.TRADES_TRIED ? 'Trade data is unavailable right now' : 'Trade counts are loading')],
@@ -1884,7 +1894,7 @@ function seasonAccolades(r, open, season) {
   const pkE = r.pickups ? Object.entries(r.pickups).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]) : [], pkTop = pkE.filter(x => x[1] === (pkE[0] || [0, 0])[1]);
   const pkCard = pkE.length ? ['swap', 'Waiver Wire Pickups', pkTop.map(x => `${nm(+x[0])} (${x[1]})`).join(' and '), 'Includes waiver wire and free agent adds'] : ['swap', 'Waiver Wire Pickups', '–', r.pickups ? 'None yet' : 'Pickup counts are loading'];
   const trE = r.trades ? Object.entries(r.trades).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]) : [], trTop = trE.filter(x => x[1] === (trE[0] || [0, 0])[1]);
-  const trCard = trE.length ? ['swap', 'Most trades', trTop.map(x => nm(+x[0])).join(' and '), `${trE[0][1]} trade${trE[0][1] === 1 ? '' : 's'}${trTop.length > 1 ? ' each' : ''}`] : ['swap', 'Most trades', '–', r.trades ? 'No trades this season' : 'Trade counts are loading'];
+  const trCard = trE.length ? ['swap', 'Most trades', trTop.map(x => `${nm(+x[0])} (${x[1]})`).join(' and '), `${trE[0][1]} trade${trE[0][1] === 1 ? '' : 's'}${trTop.length > 1 ? ' each' : ''}`] : ['swap', 'Most trades', '–', r.trades ? 'No trades this season' : 'Trade counts are loading'];
   const cards = [
     ['cup', 'Best record', nm(lead.id), `${recStr(lead)}${tieNote}, ${f2(lead.pf)} points`],
     ['coin', 'Most regular season points', nm(pt.id), `${f2(pt.pf)} points${p2 ? `, ${f2(pt.pf - p2.pf)} ahead of ${nm(p2.id)}` : ''}`],
@@ -2410,7 +2420,7 @@ function bestBoard() {
     if (liveWeek > regEnd) { const pp = playoffPairs(liveWeek); games = pp ? pp.pairs.map(m => ({ a: m.a, b: m.b, tb: m.br === 'l' })) : []; }
     else games = liveGames(liveWeek).map(g => ({ a: g.a.roster_id, b: g.b.roster_id }));
     games.forEach(g => { const A = lineupFor(g.a), B = lineupFor(g.b); if (!A || !B || A.proj <= 0 || B.proj <= 0) return;
-      const pa = Math.round(phi((A.proj - B.proj) / (19 * Math.SQRT2)) * 100), sw = (id, L) => L.swaps && L.swaps.length ? ` (needs to start ${L.swaps.slice(0, 2).map(x => x.inn + ' over ' + x.out).join(' and ')} to reach it)` : '';
+      const pa = Math.round(winChance(A.proj, B.proj, A.rem + B.rem) * 100), sw = (id, L) => L.swaps && L.swaps.length ? ` (needs to start ${L.swaps.slice(0, 2).map(x => x.inn + ' over ' + x.out).join(' and ')} to reach it)` : '';
       out.push({ a: g.a, b: g.b, A, B, pa, line: `${nm(g.a)} ${f1(A.proj)}${sw(g.a, A)} vs ${nm(g.b)} ${f1(B.proj)}${sw(g.b, B)}: ${pa >= 50 ? nm(g.a) : nm(g.b)} is the projected winner at ${Math.max(pa, 100 - pa)}%${g.tb ? ' (Toilet Bowl: the lower score advances toward the punishment)' : ''}` }); });
     return out.length ? out : null;
   } catch (e) { return null; }
@@ -2429,7 +2439,7 @@ function pickBrief() {
     if (!cand.length) return null;
     cand.forEach(c => { c.d = Math.abs(SS[c.a].ppg - SS[c.b].ppg); c.t = SS[c.a].ppg + SS[c.b].ppg; });
     cand.sort((x, y) => (x.d - y.d) || (y.t - x.t));
-    const c = cand[0], a = c.a, b = c.b, pa = Math.round(phi((SS[a].ppg - SS[b].ppg) / (19 * Math.SQRT2)) * 100), h = h2hSum(res, a, b);
+    const c = cand[0], a = c.a, b = c.b, pa = Math.round(phi((SS[a].ppg - SS[b].ppg) / (22 * Math.SQRT2)) * 100), h = h2hSum(res, a, b);
     const team = id => { const r = rowOf(id), q = SS[id]; return `${nm(id)}: ${r ? recStr(r) + ', ranked ' + ord(r.rank) + ', ' : ''}${f1(q.ppg)} points a game, ${f1(q.l3)} over the last three weeks, best week ${q.hi ? f1(q.hi.pts) : '-'}, worst week ${q.low ? f1(q.low.pts) : '-'}`; };
     const lines = [`${nm(a)} vs ${nm(b)}, Week ${week}, ${c.label}. ${c.mand === 'champ' ? 'This game is always the featured pick: it decides the league champion, who takes the rest of the prize pool.' : c.mand === 'toilet' ? `This game is always the featured pick: both managers lost last week, and the one who loses this game takes the punishment (${PUNISHMENT_TEXT}). Both are trying to win. It is a game nobody wants to lose.` : `This is the closest matchup of the week: only ${f1(c.d)} points a game apart.`}`, team(a), team(b), `Model win chance from scoring averages: ${nm(a)} ${pa}%, ${nm(b)} ${100 - pa}%.`, ...(() => { const bb = bestBoard(), g = bb && bb.find(x => (x.a === a && x.b === b) || (x.a === b && x.b === a)); return g ? [`With each manager's BEST possible lineup (their highest-projected healthy players, even if not set yet): ${g.line}.`] : []; })(),
       `Series this season: ${h.n ? `${h.aw}-${h.bw}${h.t ? '-' + h.t : ''} in favor of ${h.aw >= h.bw ? nm(a) : nm(b)}` : 'they have not met'}${allSeries(nm(a), nm(b))}`];
@@ -2507,7 +2517,7 @@ function punOdds() {
     if (liveWeek <= regEnd) { const l = pm.list.filter(t => t.pun != null); return l.length ? l.map(t => ({ id: t.id, p: t.pun })) : null; }
     const pp = playoffPairs(liveWeek); if (!pp) return null;
     const tb = pp.pairs.filter(m => m.br === 'l'); if (!tb.length) return null;
-    const ppg = id => (SS[id] && SS[id].n) ? SS[id].ppg : 0, pw = (a, b) => phi((ppg(a) - ppg(b)) / (19 * Math.SQRT2));
+    const ppg = id => (SS[id] && SS[id].n) ? SS[id].ppg : 0, pw = (a, b) => phi((ppg(a) - ppg(b)) / (22 * Math.SQRT2));
     const lose1 = {}; tb.forEach(m => { lose1[m.a] = 1 - pw(m.a, m.b); lose1[m.b] = 1 - pw(m.b, m.a); });
     const out = [];
     tb.forEach(m => [m.a, m.b].forEach(id => {
@@ -2621,7 +2631,7 @@ function buildPosts() {
     if (cand.length) {
       cand.forEach(c => { c.d = Math.abs(SS[c.a].ppg - SS[c.b].ppg); c.t = SS[c.a].ppg + SS[c.b].ppg; });
       cand.sort((x, y) => (x.d - y.d) || (y.t - x.t));
-      const c = cand[0], a = c.a, b = c.b, pa = phi((SS[a].ppg - SS[b].ppg) / (19 * Math.SQRT2)), h = h2hSum(res, a, b);
+      const c = cand[0], a = c.a, b = c.b, pa = phi((SS[a].ppg - SS[b].ppg) / (22 * Math.SQRT2)), h = h2hSum(res, a, b);
       const A = A_(a), B = A_(b), fav = pa >= .5 ? a : b;
       const stat = id => `${recOf(id)} · ${f1(SS[id].ppg)} per game`;
       const body = `<p>${A} meets ${B}, the closest and most evenly matched game on the board. It is ${Math.round(Math.max(pa, 1 - pa) * 100)}% for ${nm(fav)}, which is a coin flip with a thumb on the scale.</p>`;
@@ -2957,7 +2967,7 @@ function buildPosts() {
       const offField = () => '';
       pp.pairs.forEach(m => {
         const a = m.a, b = m.b, A = nm(a), B = nm(b), key = `po-${m.br}-${a}-${b}`, tb = m.br === 'l', hh0 = hsh(key), rl = roundName(m);
-        const sa = SS[a] || {}, sb = SS[b] || {}, sA = sa.ppg || 100, sB = sb.ppg || 100, pAw = phi((sA - sB) / (19 * Math.SQRT2)), pAdv = tb ? 1 - pAw : pAw;
+        const sa = SS[a] || {}, sb = SS[b] || {}, sA = sa.ppg || 100, sB = sb.ppg || 100, pAw = phi((sA - sB) / (22 * Math.SQRT2)), pAdv = tb ? 1 - pAw : pAw;
         const fav = pAdv >= .5 ? a : b, dog = fav === a ? b : a, favP = Math.max(pAdv, 1 - pAdv), pct = Math.round(favP * 100);
         const H2 = h2hLines(a, b), BN = byNumbers(a, b);
         const nextN = !tb ? pp.wb.find(n => (n.t1_from && n.t1_from.w === m.m) || (n.t2_from && n.t2_from.w === m.m)) : null;
@@ -3453,7 +3463,7 @@ function weekCurve(PA, PB, t0, t1, now, N) {
     return p.proj * cl((t - Math.max(p.kick, now)) / WK_DUR);
   };
   const side = (P, t) => { let s = 0, r = 0, n = 0; P.forEach(p => { const f = fr(p, t); s += acc(p, t); r += p.proj * (1 - f); n += 1 - f; }); return { v: s + r, s, n }; };
-  const at = t => { const a = side(PA, t), b = side(PB, t), n = a.n + b.n; let p = phi((a.v - b.v) / Math.sqrt(36 * Math.max(n, 1) + 4)); if (n > 0.05 || t > now) p = Math.min(.97, Math.max(.03, p)); return { p, a: a.s, b: b.s }; };
+  const at = t => { const a = side(PA, t), b = side(PB, t), n = a.n + b.n; let p = phi((a.v - b.v) / Math.sqrt(54 * Math.max(n, 1) + 4)); if (n > 0.05 || t > now) p = Math.min(.97, Math.max(.03, p)); return { p, a: a.s, b: b.s }; };
   const ts = [], ps = [];
   for (let i = 0; i <= N; i++) { const t = t0 + (t1 - t0) * i / N; ts.push(t); ps.push(at(t).p); }
   const contrib = (P, t, win) => P.map(p => ({ p, d: acc(p, t) - acc(p, t - win) })).filter(x => x.d > 0.05 && x.p.n).sort((x, y) => y.d - x.d);
@@ -3556,6 +3566,7 @@ async function renderWeekTab() {
   WK_BUSY = true;
   try {
     if (!dataReady) { $('weekSub').textContent = 'Gathering the week…'; return; }
+    if (!box.innerHTML.trim()) { $('weekSub').textContent = 'Gathering the latest lineups and projections…'; }
     await Promise.all([loadPlayers(), loadProj()]);
     const gs = liveGames(liveWeek), pp = liveWeek > regEnd ? playoffPairs(liveWeek) : null;
     if (!gs.length) { $('weekSub').textContent = 'This week\'s matchups are not available yet.'; box.innerHTML = ''; return; }
@@ -3659,6 +3670,7 @@ function renderLive() {
 function tick() { document.querySelectorAll('[data-ts]').forEach(el => { const ms = Number(el.dataset.ts) - nowMs(); el.textContent = ms > 0 ? hms(ms) : 'now'; }); }
 
 async function refreshLive() {
+  STALE_HIT = 0;
   try {
     const state = await j('/state/nfl'), lg = await j('/league/' + LEAGUE_ID);
     const off = state.season_type === 'post' || state.season_type === 'off' || String(state.season) !== String(lg.season);
@@ -3676,7 +3688,9 @@ async function refreshLive() {
   } catch (e) { console.warn(e); }
 }
 function startLive() {
-  setInterval(() => { if (!document.hidden) refreshLive(); }, 60000);
+  let LAST_REFRESH = Date.now();
+  setInterval(() => { if (!document.hidden) { LAST_REFRESH = Date.now(); refreshLive(); } }, 300000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - LAST_REFRESH > 120000) { LAST_REFRESH = Date.now(); refreshLive(); } });
   setInterval(tick, 1000);
 }
 
@@ -3805,6 +3819,11 @@ const normAb = ab => ({ WSH: 'WAS', JAC: 'JAX' }[ab] || ab);
 const mlink = (a, b, txt) => `<button class="mlink" data-a="${a}" data-b="${b}">${txt}</button>`;
 const erf = x => { const sg_ = x < 0 ? -1 : 1; x = Math.abs(x); const t = 1 / (1 + 0.3275911 * x); return sg_ * (1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x)); };
 const phi = z => 0.5 * (1 + erf(z / Math.SQRT2));
+/* One win-chance formula for every game on the site: the gap between the two projected totals, against a swing of 54 points squared for each starter still to play (about 22 points a team over a full lineup, the same swing the playoff bracket uses). Capped at 3% and 97% until nobody is left to play. */
+function winChance(pa, pb, n) {
+  if (!(n > 0)) return pa > pb ? 1 : pa < pb ? 0 : .5;
+  return Math.min(.97, Math.max(.03, phi((pa - pb) / Math.sqrt(54 * n + 4))));
+}
 
 async function loadPlayers() {
   const need = new Set();
@@ -3952,7 +3971,7 @@ function renderDetail() {
   const wk = weeks[liveWeek] || [], ma = wk.find(x => x.roster_id === d.a);
   const real = ma && ma.matchup_id != null && wk.some(y => y.roster_id === d.b && y.matchup_id === ma.matchup_id);
   const n = A.rem + B.rem;
-  const pa = n === 0 ? (A.cur > B.cur ? 1 : A.cur < B.cur ? 0 : 0.5) : phi((A.proj - B.proj) / Math.sqrt(36 * n));
+  const pa = n === 0 ? (A.cur > B.cur ? 1 : A.cur < B.cur ? 0 : 0.5) : winChance(A.proj, B.proj, n);
   const pctA = n === 0 ? Math.round(pa * 100) : Math.min(99, Math.max(1, Math.round(pa * 100)));
   const winner = pa >= 0.5 ? d.a : d.b, wpct = pa >= 0.5 ? pctA : 100 - pctA;
   const verdict = n === 0 ? (pa === 0.5 ? 'Nobody is left to play. It is a tie.' : `Nobody is left to play. ${nm(winner)} ${real ? 'wins' : 'comes out ahead'}.`) : `Projected winner: ${nm(winner)}, ${wpct}% chance`;
@@ -4597,7 +4616,7 @@ function gandalfLive(a, b) {
     if (!PLAYERS || !PROJ.map) return '';
     const A = lineupFor(a), B = lineupFor(b), nmx = id => esc((teams[id] || {}).name || '?');
     if (!A || !B || A.proj <= 0 || B.proj <= 0) return '';
-    const n = A.rem + B.rem, pa = Math.round((n === 0 ? (A.cur > B.cur ? 1 : A.cur < B.cur ? 0 : .5) : phi((A.proj - B.proj) / (19 * Math.SQRT2))) * 100), lead = pa >= 50 ? a : b, pct = Math.max(pa, 100 - pa), started = (A.cur + B.cur) > 0;
+    const n = A.rem + B.rem, pa = Math.round(winChance(A.proj, B.proj, n) * 100), lead = pa >= 50 ? a : b, pct = Math.max(pa, 100 - pa), started = (A.cur + B.cur) > 0;
     return `<p class="liveline"><b>Live projection</b> (updates through the week; Gandalf's pick above stays as written): ${nmx(a)} ${A.proj.toFixed(1)} vs ${nmx(b)} ${B.proj.toFixed(1)}, ${nmx(lead)} ${pct}% to win${started ? `. Score right now: ${nmx(a)} ${A.cur.toFixed(1)}, ${nmx(b)} ${B.cur.toFixed(1)}` : ''}.</p>`;
   } catch (e) { return ''; }
 }
@@ -4651,7 +4670,7 @@ function pkSummary(f) {
     const LA = (PLAYERS && PROJ.map) ? lineupFor(f.a) : null, LB = (PLAYERS && PROJ.map) ? lineupFor(f.b) : null;
     let margin = null, fav = '', und = '';
     if (LA && LB && LA.proj > 0 && LB.proj > 0) {
-      const pa = Math.round(phi((LA.proj - LB.proj) / (19 * Math.SQRT2)) * 100); fav = pa >= 50 ? A : B; und = pa >= 50 ? B : A; margin = Math.abs(LA.proj - LB.proj);
+      const pa = Math.round(winChance(LA.proj, LB.proj, (LA.rem || 0) + (LB.rem || 0)) * 100); fav = pa >= 50 ? A : B; und = pa >= 50 ? B : A; margin = Math.abs(LA.proj - LB.proj);
       out.push(`Sleeper's projections put ${A} at ${LA.proj.toFixed(1)} and ${B} at ${LB.proj.toFixed(1)}, which makes ${fav} the ${Math.max(pa, 100 - pa)}% favorite with a projected margin of ${margin.toFixed(1)} points.`);
     } else out.push('The lineups are still taking shape, so the projections fill in as Sleeper posts them.');
     let wa = 0, wb = 0, n = 0;
