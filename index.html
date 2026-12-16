@@ -3368,7 +3368,9 @@ document.addEventListener('pointermove', e => {
 });
 $('p-week').onclick = e => { const b = e.target.closest('[data-wk]'); if (b) { const [x, y] = b.dataset.wk.split(',').map(Number); openMatchup(x, y); } };
 
-const SC = (inner) => `<div class="scene"><svg viewBox="0 0 600 150" role="img" aria-hidden="true" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2118"/><stop offset="1" stop-color="#6b3f1d"/></linearGradient></defs><rect width="600" height="150" fill="url(#sky)"/>${inner}</svg></div>`;
+/* Each picture gets its own gradient id: the front-page hero also uses id="sky", and once the banner art hides that hero a browser cannot draw a gradient defined inside a hidden SVG, which left these pictures blank. */
+let SC_N = 0;
+const SC = (inner) => { const g = 'scsky' + (++SC_N); return `<div class="scene"><svg viewBox="0 0 600 150" role="img" aria-hidden="true" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2118"/><stop offset="1" stop-color="#6b3f1d"/></linearGradient></defs><rect width="600" height="150" fill="url(#${g})"/>${inner}</svg></div>`; };
 const LOTR_SCENES = {
   eye: SC(`<ellipse cx="300" cy="62" rx="70" ry="30" fill="#c0392b" opacity=".9"/><ellipse cx="300" cy="62" rx="52" ry="22" fill="#f39c12"/><ellipse cx="300" cy="62" rx="9" ry="26" fill="#1a1109"/><path d="M0 150 L70 95 L130 125 L210 80 L280 130 L330 130 L400 85 L470 125 L540 90 L600 130 L600 150Z" fill="#120c07"/><rect x="288" y="92" width="24" height="58" fill="#120c07"/>`),
   ring: SC(`<circle cx="300" cy="75" r="42" fill="none" stroke="#e5b84b" stroke-width="14"/><circle cx="300" cy="75" r="42" fill="none" stroke="#fff3b0" stroke-width="3" opacity=".6"/><path d="M215 40 l6 14 14 6-14 6-6 14-6-14-14-6 14-6z M395 100 l5 11 11 5-11 5-5 11-5-11-11-5 11-5z" fill="#e5b84b" opacity=".8"/><path d="M0 150 L90 115 L170 135 L260 120 L340 140 L430 112 L520 132 L600 118 L600 150Z" fill="#120c07"/>`),
