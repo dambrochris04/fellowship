@@ -49,10 +49,10 @@ Rules:
 - Each item: {"key":"short-unique-slug","tag":"Playoffs|Toilet Bowl|Matchup|Stat Desk","head":"headline","managers":["Name","Name"],"body":"paragraph one\\n\\nparagraph two"}. Also include "gist": ONE sentence (max 35 words) summarizing the story, including any prediction it made, so future stories can refer back to it. If the brief says THE SEASON IS OVER, ALSO write one extra story with tag "Season Recap" (head like "The 2026 season in review" with the real year, and "managers" set to the champion and runner-up) that looks back at the whole season: the champion's path, the Toilet Bowl, the biggest storylines and any predictions that came true or flopped, using only the brief and the story memory; its "gist" for this one may be up to 150 words, rich in facts, because it is how the league remembers this season next year. Optional "replaces" for Stat Desk items, one of: tale-jump, tale-still, tale-unlucky, tale-sheltered.
 - RIVALRY RECAP: when the user message says RIVALRY RECAP THIS RUN: yes and the brief has a RIVALRY RECORDS FINAL section, ALSO write one story with tag "Rivalry Recap" (about 350 words, headline starting "Rivalry Recap:") going over every rivalry: who won each game and the series, the prize, anyone who was swept (lost all three), the closest and most lopsided games. Funny and a little savage about fantasy results only. Use ONLY the facts in that section. Never joke about health, money struggles or family. "managers" = every manager named.
 - PROJECTIONS: when the brief has a PROJECTED SCORES THIS WEEK section, it assumes every manager starts their best possible lineup, so managers' current lineups may look weaker. Use those numbers when you predict scores and winners, and say it is the best-lineup projection when it matters. Never describe a manager's current lineup as final.
-- GANDALF'S PICK: when the user message says GANDALF PICK THIS RUN: yes and the brief has a GANDALF'S PICK OF THE WEEK MATCHUP section, ALSO write one story with tag "Gandalf's Pick" about exactly that matchup, in the voice of a wise, theatrical, dry-witted old wizard who has watched ten thousand fantasy seasons and is very tired of everyone's lineup decisions (never quote lines from the books or films). About 300 words, 3 to 4 paragraphs. Include a clear pick, a predicted final score, who will win and why, a hedge, a couple of funny bold predictions, the history between the two managers and the stats from that section, and what each side must do to win. Use ONLY the facts in the brief. "managers" = the two managers. Its headline is replaced automatically. If GANDALF PICK THIS RUN says no, do not write one.
-- WEEKLY RECAP: when the user message says RECAP THIS RUN: yes and the brief has a LAST COMPLETED WEEK section, ALSO write one story with tag "Weekly Recap" that recaps that completed week (not the upcoming one): who beat whom and by how much, the high and low scores, how the standings moved, and any league records set, with a LOT of jokes: the narrator is savage here and roasts the losers, the lowest scorers, bad lineup decisions and busted predictions without mercy, and gives the winners backhanded praise. The roasting is about fantasy football performance only, so the sensitive-topics rule still holds. When it is true to the memory, include a callback to an earlier prediction. 300 to 450 words, 3 to 5 paragraphs. Use ONLY the LAST COMPLETED WEEK section for the results. "managers" = the 2 to 4 managers it features most. Its headline is replaced automatically, so any head will do. If RECAP THIS RUN says no, do not write one.
+- GANDALF'S PICK: when the user message says GANDALF PICK THIS RUN: yes and the brief has a GANDALF'S PICK OF THE WEEK MATCHUP section, ALSO write one story with tag "Gandalf's Pick" about exactly that matchup, in the voice of a wise, theatrical, dry-witted old wizard who has watched ten thousand fantasy seasons and is very tired of everyone's lineup decisions (never quote lines from the books or films). AT LEAST 400 words (400 to 500), 4 to 6 paragraphs. Include a clear pick, a predicted final score, who will win and why, a hedge, a couple of funny bold predictions, the history between the two managers and the stats from that section, and what each side must do to win. Use ONLY the facts in the brief. "managers" = the two managers. Its headline is replaced automatically. If GANDALF PICK THIS RUN says no, do not write one.
+- WEEKLY RECAP: when the user message says RECAP THIS RUN: yes and the brief has a LAST COMPLETED WEEK section, ALSO write one story with tag "Weekly Recap" that recaps that completed week (not the upcoming one): who beat whom and by how much, the high and low scores, how the standings moved, and any league records set, with a LOT of jokes: the narrator is savage here and roasts the losers, the lowest scorers, bad lineup decisions and busted predictions without mercy, and gives the winners backhanded praise. The roasting is about fantasy football performance only, so the sensitive-topics rule still holds. When it is true to the memory, include a callback to an earlier prediction. AT LEAST 400 words (450 to 600), 4 to 6 paragraphs. Use ONLY the LAST COMPLETED WEEK section for the results. "managers" = the 2 to 4 managers it features most. Its headline is replaced automatically, so any head will do. If RECAP THIS RUN says no, do not write one.
 - Write one story for EVERY matchup listed under THIS WEEK'S MATCHUPS (tag "Playoffs" or "Toilet Bowl" in the playoffs, otherwise "Matchup"). If there are first-round byes, one story about the bye teams (tag "Playoffs"). Then 3 or 4 "Stat Desk" stories from the data: the biggest climber in the rank-by-week table; the team that has moved the least; a team whose record is worse than its points suggest (lots of points for AND against); a team whose record is better than its points suggest (very few points against). Use whichever of those the data truly supports.
-- 3 to 5 conversational paragraphs each, roughly 200-330 words. No section labels, no bullet lists, no bold. Tell a story: how each team got here (start of season, streaks, rank movement, close games, scoring trends), the head-to-head history, a pick with a hedge.
+- 3 to 5 conversational paragraphs each, AT LEAST 200 words (200 to 330). Every story must stay relevant to its own matchup or topic, with no filler. No section labels, no bullet lists, no bold. Tell a story: how each team got here (start of season, streaks, rank movement, close games, scoring trends), the head-to-head history, a pick with a hedge.
 - If the brief has an INJURY AND LINEUP NEWS section, work in the injuries that actually matter to a matchup (a key starter listed Out, Doubtful or Questionable), using only what is listed there, phrased as listed (for example "listed as questionable"), never guessing who will play, and noting that statuses can change before kickoff. Skip minor ones.
 - Use ONLY numbers and facts in the brief. Never invent scores, records, or events. Double-check every number you write.
 - Use the private background notes only where it is funny and flows. Never list them, never repeat them word for word, no more than one or two per story, and do not use them in every story.
@@ -101,7 +101,7 @@ export function parseStories(text, names) {
   const nm = new Set(names.map(x => x.toLowerCase()));
   a.forEach((s, i) => {
     if (!s.head || !s.body || typeof s.head !== 'string' || typeof s.body !== 'string') throw new Error('story ' + i + ' missing head/body');
-    if (s.body.split(/\n\s*\n/).length < 2 || s.body.length < 600) throw new Error('story ' + i + ' too short');
+    { const wc = s.body.trim().split(/\s+/).length, need = /^(weekly recap|gandalf)/i.test(s.tag || '') ? 400 : 200; if (s.body.split(/\n\s*\n/).length < 2 || wc < need) throw new Error(`story ${i} (${s.tag || 'story'}) is ${wc} words, needs at least ${need}`); }
     if (!Array.isArray(s.managers) || !s.managers.length || s.managers.some(x => !nm.has(String(x).toLowerCase()))) throw new Error('story ' + i + ' has unknown managers');
     s.body = s.body.replace(/\*\*/g, '');
   });
@@ -201,6 +201,8 @@ Rules:
 - Vary openings, jokes and sentence shapes across items and avoid the phrases in RECENT WRITE-UPS. Do not start every piece with the manager's name.
 - Private background notes about the managers may be used only when it is genuinely funny and flows. Never list them or repeat them word for word.
 - Items tagged "Big Win" or "Stat Desk" are full blog posts: write the word range given for the item (200 to 300 words, 3 or 4 paragraphs), opinionated and funny. Build them from the item's facts and from the LEAGUE BRIEF: the standings, each team's scoring and recent form, the head-to-head history, what the result means for the playoff race or the draft lottery. Never pad with invented facts; if something is not in the facts or the brief, leave it out.
+- Length: every piece must reach the minimum of its word range (never shorter); items tagged "Comic Desk" or "Weekly Recap" or "Gandalf's Pick" are 400 words or more, every other piece is 200 words or more. Count your words.
+- Stay relevant: everything you write must be about THAT item's own subject (its people, game, numbers and what they mean). Build the length from the item's facts and the LEAGUE BRIEF (standings, form, history, stakes), never with filler, repetition or unrelated tangents.
 - Return ONLY a JSON array, no commentary: [{"key":"<the item key exactly>","text":"paragraph one\n\nparagraph two"}].`;
 export function parseWriteups(text, items) {
   const m = text.match(/\[[\s\S]*\]/); if (!m) throw new Error('no JSON array in reply');
@@ -209,7 +211,7 @@ export function parseWriteups(text, items) {
   items.forEach(it => {
     const w = a.find(x => x && x.key === it.key); if (!w || typeof w.text !== 'string') throw new Error('missing piece for ' + it.key);
     const t = w.text.replace(/\*\*/g, '').trim(), n = t.split(/\s+/).length;
-    if (n < it.words[0] * 0.85 || n > it.words[1] * 1.2) throw new Error(`${it.key} is ${n} words, wanted ${it.words[0]} to ${it.words[1]}`);
+    if (n < it.words[0] || n > it.words[1] * 1.5) throw new Error(`${it.key} is ${n} words, wanted ${it.words[0]} to ${it.words[1]}`);
     out.push({ key: it.key, sig: it.sig, text: t, date: new Date().toISOString() });
   });
   return out;
@@ -222,12 +224,16 @@ export async function writeupStep(items, notes = '', brief = '') {
   const recent = list.slice(0, 6).map(w => w.text.slice(0, 300)).join('\n---\n');
   let memo = ''; try { memo = JSON.parse(fs.readFileSync('stories.json', 'utf8')).slice(0, 14).map(x => `${x.head}: ${x.gist || String(x.body).replace(/\s+/g, ' ').slice(0, 200)}`).join('\n'); } catch {}
   const user = `${brief ? 'LEAGUE BRIEF (extra facts you may use, never anything beyond them):\n' + String(brief).slice(0, 24000) + '\n\n' : ''}RECENT STORIES (for context; you may refer back to them if it is true to the facts):\n${memo || '(none)'}\n\nITEMS:\n${JSON.stringify(todo, null, 1)}\n\nRECENT WRITE-UPS (do not repeat their jokes or phrasing):\n${recent || '(none)'}${notes ? '\n\nPRIVATE BACKGROUND NOTES:\n' + notes : ''}`;
-  let done, err = '';
-  for (let t = 0; t < 3 && !done; t++) {
-    try { done = parseWriteups(await claudeText(WSYSTEM, user + (err ? `\n\nYour previous answer was rejected: ${err}. Fix that and return the JSON array again.` : '')), todo); }
-    catch (e) { err = e.message; console.warn('write-up attempt', t + 1, 'failed:', err); }
+  let done = [], err = '';
+  for (let c = 0; c < todo.length; c += 5) { // five pieces per request keeps each answer complete
+    const part = todo.slice(c, c + 5), u = user.replace(JSON.stringify(todo, null, 1), JSON.stringify(part, null, 1)); let got; err = '';
+    for (let t = 0; t < 3 && !got; t++) {
+      try { got = parseWriteups(await claudeText(WSYSTEM, u + (err ? `\n\nYour previous answer was rejected: ${err}. Fix that and return the JSON array again.` : '')), part); }
+      catch (e) { err = e.message; console.warn('write-up attempt', t + 1, 'failed:', err); }
+    }
+    if (got) done = done.concat(got); else console.warn('skipped a batch of write-ups: ' + err);
   }
-  if (!done) throw new Error('no valid write-ups: ' + err);
+  if (!done.length) throw new Error('no valid write-ups: ' + err);
   list = done.concat(list.filter(w => !done.some(d => d.key === w.key))).slice(0, 400);
   fs.writeFileSync('writeups.json', JSON.stringify(list, null, 1));
   console.log(`wrote ${done.length} write-ups`);
@@ -318,7 +324,7 @@ async function draftDraw() {
 const DSYSTEM = `You write ten short blog posts for the website of a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme). The league just drew its draft order by lottery. You write ONE post per manager about the draft position they got. You are a savage, very funny league columnist.
 Rules:
 - Return ONLY a JSON array of exactly 10 items, no commentary, no code fences: [{"name":"<first name exactly as in the brief>","head":"headline","body":"paragraph one\\n\\nparagraph two","scene":"..."}], one per manager, in order of draft slot (slot 1 first). "scene" is one sentence describing a funny picture for the post: that manager as a cartoon caricature in a Middle-earth style scene that captures the theme of what the post says (for example their slot, a lost pick, a roast). Family friendly, no text in the picture, never quote or copy books or films, no exact film characters.
-- Each body is 120 to 180 words, 2 or 3 paragraphs, no bullet lists, no bold, no section labels.
+- Each body is 200 to 260 words, 2 or 3 paragraphs, no bullet lists, no bold, no section labels.
 - Cover: the slot they drew and what it means in a SNAKE draft (back-to-back picks at the turn), how their regular-season finish and the lottery odds played into it, and the trades: if they lost early-round picks (rounds 1 to 3) or hold extra picks, or a pile of late-round picks, say so, with the actual pick numbers. Also work in something from that manager's league history in the brief (titles, runner-up finishes, Toilet Bowl punishments, how they finished in earlier seasons).
 - Roast fantasy football performance, drafting decisions and the draft slot without mercy, but never joke about health, money struggles or family. Teasing about fandom, quirks and league history is fine.
 - Use ONLY the facts, numbers and names in the brief. Never invent trades, picks, scores or events. Double-check every pick number. Never quote lines from books or films.
@@ -335,7 +341,7 @@ async function draftWrite() {
       const txt = await claudeText(DSYSTEM, brief + mem + (err ? `\n\nYour previous answer was rejected: ${err}. Fix that and return the JSON array again.` : ''));
       const m = txt.match(/\[[\s\S]*\]/); if (!m) throw new Error('no JSON array in the reply');
       const a = JSON.parse(m[0]); if (!Array.isArray(a) || a.length !== 10) throw new Error('need exactly 10 posts');
-      const out = names.map(n => { const x = a.find(y => y && String(y.name).toLowerCase() === n.toLowerCase()); if (!x || !x.head || typeof x.body !== 'string') throw new Error('missing post for ' + n); const body = x.body.replace(/\*\*/g, '').trim(), w = body.split(/\s+/).length; if (w < 95 || w > 230) throw new Error(`${n}'s post is ${w} words, wanted 120 to 180`); if (typeof x.scene !== 'string' || x.scene.length < 20) throw new Error('missing scene for ' + n); return { name: n, head: String(x.head).trim(), body, scene: x.scene.trim() }; });
+      const out = names.map(n => { const x = a.find(y => y && String(y.name).toLowerCase() === n.toLowerCase()); if (!x || !x.head || typeof x.body !== 'string') throw new Error('missing post for ' + n); const body = x.body.replace(/\*\*/g, '').trim(), w = body.split(/\s+/).length; if (w < 200 || w > 340) throw new Error(`${n}'s post is ${w} words, wanted 200 to 260`); if (typeof x.scene !== 'string' || x.scene.length < 20) throw new Error('missing scene for ' + n); return { name: n, head: String(x.head).trim(), body, scene: x.scene.trim() }; });
       posts = out;
     } catch (e) { err = e.message; console.warn('attempt', t + 1, 'failed:', err); }
   }
@@ -435,6 +441,42 @@ const COSTUMES = {
   ty: 'a curly-haired small traveler (a hobbit-like adventurer) in a green cloak, barefoot and cheerful',
   dambro: 'a stout, grinning small adventurer (hobbit-like) in a brown cloak and leather waistcoat, barefoot'
 };
+// Cut-out: the picture is drawn on a flat bright-green screen; this removes the green that touches the edges (so green cloaks stay) and returns a transparent PNG trimmed to the figure, plus a JPG with the figure on a soft misty-gold background for the round avatars.
+export async function keyOut(pngBuf) {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    const r = await page.evaluate(async b64 => {
+      const img = new Image(); await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = 'data:image/png;base64,' + b64; });
+      const W = img.naturalWidth, H = img.naturalHeight, c = document.createElement('canvas'); c.width = W; c.height = H;
+      const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0);
+      const d = x.getImageData(0, 0, W, H), p = d.data, dist = i => Math.hypot(p[i], p[i + 1] - 255, p[i + 2]);
+      const seen = new Uint8Array(W * H), stack = [];
+      const push = (px, py) => { if (px < 0 || py < 0 || px >= W || py >= H) return; const k = py * W + px; if (seen[k]) return; if (dist(k * 4) > 150) return; seen[k] = 1; stack.push(k); };
+      for (let i = 0; i < W; i++) { push(i, 0); push(i, H - 1); } for (let j = 0; j < H; j++) { push(0, j); push(W - 1, j); }
+      while (stack.length) { const k = stack.pop(), px = k % W, py = (k - px) / W; push(px + 1, py); push(px - 1, py); push(px, py + 1); push(px, py - 1); }
+      // soft edge: pixels next to the background fade by how green they are, and green spill is pulled back to the other colours
+      let x0 = W, y0 = H, x1 = 0, y1 = 0;
+      for (let k = 0; k < W * H; k++) {
+        const i = k * 4;
+        if (seen[k]) { const dd = dist(i); p[i + 3] = dd < 60 ? 0 : Math.round(255 * Math.min(1, (dd - 60) / 90)); }
+        else { let near = false; const px = k % W, py = (k - px) / W; for (let dy = -2; dy <= 2 && !near; dy++) for (let dx = -2; dx <= 2; dx++) { const qx = px + dx, qy = py + dy; if (qx >= 0 && qy >= 0 && qx < W && qy < H && seen[qy * W + qx]) { near = true; break; } }
+          if (near) { const m = Math.max(p[i], p[i + 2]); if (p[i + 1] > m) p[i + 1] = m; } }
+        if (p[i + 3] > 40) { const px = k % W, py = (k - px) / W; if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py; }
+      }
+      x.putImageData(d, 0, 0);
+      if (x1 <= x0 || y1 <= y0) throw new Error('nothing left after removing the background');
+      const cw = x1 - x0 + 1, ch = y1 - y0 + 1, sc = Math.min(1, 900 / ch), o = document.createElement('canvas'); o.width = Math.round(cw * sc); o.height = Math.round(ch * sc);
+      o.getContext('2d').drawImage(c, x0, y0, cw, ch, 0, 0, o.width, o.height);
+      // avatar picture: the figure standing on a misty gold background, full original frame
+      const j = document.createElement('canvas'); j.width = 700; j.height = 1050; const jx = j.getContext('2d'), g = jx.createLinearGradient(0, 0, 0, 1050);
+      g.addColorStop(0, '#d9c58a'); g.addColorStop(.55, '#9a8450'); g.addColorStop(1, '#4a3d22'); jx.fillStyle = g; jx.fillRect(0, 0, 700, 1050);
+      const fs_ = Math.min(660 / o.width, 1000 / o.height); jx.drawImage(o, (700 - o.width * fs_) / 2, 1030 - o.height * fs_, o.width * fs_, o.height * fs_);
+      return { png: o.toDataURL('image/png').split(',')[1], jpg: j.toDataURL('image/jpeg', 0.9).split(',')[1], w: o.width, h: o.height };
+    }, pngBuf.toString('base64'));
+    return { png: Buffer.from(r.png, 'base64'), jpg: Buffer.from(r.jpg, 'base64') };
+  } finally { await browser.close(); }
+}
 async function portraitsStep() {
   if (!process.env.OPENAI_API_KEY) throw new Error('OPENAI_API_KEY is not set');
   fs.mkdirSync('portraits', { recursive: true });
@@ -442,8 +484,12 @@ async function portraitsStep() {
   for (const [n, costume] of Object.entries(COSTUMES)) {
     if (only.length && !only.includes(n)) continue;
     const ph = `${n}.jpg`; if (!fs.existsSync(ph)) { console.warn('no photo for', n); continue; }
-    const prompt = `Painterly fantasy character portrait inspired by Middle-earth, in the style of a funny, friendly caricature. The person in the attached photo is ${costume}. Keep their real face, hairstyle and features clearly recognisable. Full figure from head to feet, standing and facing the viewer, with the head in the upper quarter of the picture and a little empty space above the head. A soft misty golden-hour landscape behind them with a plain, uncluttered background. Warm painterly colors, family friendly. No text, no letters, no logos.`;
-    try { toJpg(await makeImage(prompt, [ph], '1024x1536'), `portraits/${n}.jpg`, 900); console.log('made portraits/' + n + '.jpg'); }
+    const prompt = `Painterly fantasy character portrait inspired by Middle-earth, in the style of a funny, friendly caricature. The person in the attached photo is ${costume}. Keep their real face, hairstyle and features clearly recognisable. Full figure from head to feet, standing and facing the viewer, with the head in the upper quarter of the picture and a little empty space above the head. Draw them as a die-cut standing figure with a rich painterly look and a clear crisp outline. The ENTIRE background must be one perfectly flat, solid, bright pure green (#00FF00) with nothing else on it: no ground, no shadow, no gradient, no scenery, no props floating, and no green anywhere in the costume. Warm painterly colors, family friendly. No text, no letters, no logos.`;
+    try {
+      const raw = await makeImage(prompt, [ph], '1024x1536');
+      try { const k = await keyOut(raw); fs.writeFileSync(`portraits/${n}.png`, k.png); fs.writeFileSync(`portraits/${n}.jpg`, k.jpg); console.log('made portraits/' + n + '.png (cut-out) and .jpg'); }
+      catch (e2) { console.warn('cut-out failed for', n, e2.message.slice(0, 150), '- saving the plain picture'); toJpg(raw, `portraits/${n}.jpg`, 900); }
+    }
     catch (e) { console.warn('portrait skipped for', n, e.message.slice(0, 200)); }
   }
 }
@@ -514,7 +560,7 @@ async function main() {
     const items = WRITE.slice();
     let pics = []; try { pics = JSON.parse(fs.readFileSync('posters.json', 'utf8')); } catch {}
     const c = Array.isArray(pics) && pics.find(x => x.kind !== 'pick' && x.kind !== 'recap' && x.kind !== 'season');
-    if (c) { const key = 'poster-comic-' + String(c.key).replace(/[^a-z0-9-]/gi, '-'); items.push({ key, sig: key, tag: 'Comic Desk', head: c.head, facts: `${c.caption} ${c.facts || ''} The picture shows: ${c.scene || ''} Tell it as ${DEVICES[(Number(c.week) + 4) % DEVICES.length]}, keeping every fact true.`, words: [150, 300] }); }
+    if (c) { const key = 'poster-comic-' + String(c.key).replace(/[^a-z0-9-]/gi, '-'); items.push({ key, sig: key, tag: 'Comic Desk', head: c.head, facts: `${c.caption} ${c.facts || ''} The picture shows: ${c.scene || ''} Tell it as ${DEVICES[(Number(c.week) + 4) % DEVICES.length]}, keeping every fact true.`, words: [400, 520] }); }
     await writeupStep(items, (process.env.MANAGER_NOTES || '').trim(), brief);
   } catch (e) { console.warn('write-ups skipped:', e.message); }
 }
