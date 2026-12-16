@@ -1742,7 +1742,7 @@ function renderManagers(refocus) {
     ['up', 'Highest score', hi ? hi.pts.toFixed(2) : '–', hi ? gameTxt(hi) : ''],
     ['down', 'Lowest score', lo ? lo.pts.toFixed(2) : '–', lo ? gameTxt(lo) : ''],
     ['swap', 'Avg trades per season', trS.length ? (trS.reduce((a, x) => a + x.trades, 0) / trS.length).toFixed(1) : '–', trS.length ? `${trS.reduce((a, x) => a + x.trades, 0)} trade${trS.reduce((a, x) => a + x.trades, 0) === 1 ? '' : 's'} over ${trS.length} season${trS.length === 1 ? '' : 's'}${trOpen ? ' (this season so far)' : ''}` : (window.TRADES_TRIED ? 'Trade data is unavailable right now' : 'Trade counts are loading')],
-    ['swap', 'Avg pickups per season', pkS.length ? (pkSum / pkS.length).toFixed(1) : '–', pkS.length ? `${pkSum} pickup${pkSum === 1 ? '' : 's'} over ${pkS.length} season${pkS.length === 1 ? '' : 's'}${pkOpen ? ' (this season so far)' : ''}, waivers and free agents` : (window.TRADES_TRIED ? 'Pickup data is unavailable right now' : 'Pickup counts are loading')],
+    ['swap', 'Avg pickups per season', pkS.length ? (pkSum / pkS.length).toFixed(1) : '–', pkS.length ? 'Includes waiver wire and free agent adds' : (window.TRADES_TRIED ? 'Pickup data is unavailable right now' : 'Pickup counts are loading')],
   ];
   $('mgrBody').innerHTML = `<div class="mhead">${t ? avatar(t) : ''}<h3>${esc(curMgr)}</h3></div>` +
     `<div class="rcards">${cards.map(([k, ti, v, n]) => `<div class="rcard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${RICON[k]}"/></svg><h4>${ti}</h4><div class="v">${esc(v)}</div>${n ? `<small>${esc(n)}</small>` : ''}</div>`).join('')}</div>` +
@@ -1849,14 +1849,16 @@ function seasonAccolades(r, open, season) {
   const hb = all.filter(g => g.pts < g.oppPts && g.week <= r.regEnd).sort((a, b) => b.pts - a.pts), hbTop = hb.length ? hb.filter(g => g.pts === hb[0].pts) : [];
   const hbCard = hbTop.length ? ['down', 'Heartbreak of the year', hbTop.map(g => nm(g.id)).join(' and '), `Scored ${f2(hbTop[0].pts)} in Week ${hbTop[0].week} and still lost to ${nm(hbTop[0].opp)} (${f2(hbTop[0].oppPts)})`] : ['down', 'Heartbreak of the year', '–', 'None yet'];
   const pkE = r.pickups ? Object.entries(r.pickups).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]) : [], pkTop = pkE.filter(x => x[1] === (pkE[0] || [0, 0])[1]);
-  const pkCard = pkE.length ? ['swap', 'Waiver Wire Pickups', pkTop.map(x => nm(+x[0])).join(' and '), `${pkE[0][1]} pickup${pkE[0][1] === 1 ? '' : 's'} (waivers and free agents combined)${open ? ', so far' : ''}`] : ['swap', 'Waiver Wire Pickups', '–', r.pickups ? 'None yet' : 'Pickup counts are loading'];
+  const pkCard = pkE.length ? ['swap', 'Waiver Wire Pickups', pkTop.map(x => nm(+x[0])).join(' and '), 'Includes waiver wire and free agent adds'] : ['swap', 'Waiver Wire Pickups', '–', r.pickups ? 'None yet' : 'Pickup counts are loading'];
+  const trE = r.trades ? Object.entries(r.trades).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]) : [], trTop = trE.filter(x => x[1] === (trE[0] || [0, 0])[1]);
+  const trCard = trE.length ? ['swap', 'Most trades', trTop.map(x => nm(+x[0])).join(' and '), `${trE[0][1]} trade${trE[0][1] === 1 ? '' : 's'}${trTop.length > 1 ? ' each' : ''}`] : ['swap', 'Most trades', '–', r.trades ? 'No trades this season' : 'Trade counts are loading'];
   const cards = [
     ['cup', 'Best record', nm(lead.id), `${recStr(lead)}${tieNote}, ${f2(lead.pf)} points`],
     ['coin', 'Most regular season points', nm(pt.id), `${f2(pt.pf)} points${p2 ? `, ${f2(pt.pf - p2.pf)} ahead of ${nm(p2.id)}` : ''}`],
     ['up', 'Best week', nm(bestWeek.id), `${f2(bestWeek.pts)} points in Week ${bestWeek.week} against ${nm(bestWeek.opp)} (${f2(bestWeek.oppPts)})`],
     ['sword', 'Biggest win', `${nm(bw.w)} over ${nm(bw.l)}`, `Won by ${f2(big.margin)} in Week ${big.week} (${f2(bw.wp)} to ${f2(bw.lp)})`],
     ['swap', 'Smallest win', `${nm(sw.w)} over ${nm(sw.l)}`, small.margin === 0 ? `A tie in Week ${small.week}` : `Won by ${f2(small.margin)} in Week ${small.week} (${f2(sw.wp)} to ${f2(sw.lp)})`],
-    overCard, streaks[0], streaks[1], hbCard, pkCard
+    overCard, streaks[0], streaks[1], hbCard, trCard, pkCard
   ].filter(Boolean);
   return `<h3>Season Quick Facts</h3>` + cardsHTML(cards);
 }
