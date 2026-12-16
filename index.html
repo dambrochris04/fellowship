@@ -4380,6 +4380,7 @@ function bracketModel(pm, res) {
     return fr.w != null ? src.w : src.l;
   });
   const play = x => { const wk = wkOf(x.m.r); return { wk, done: isFinal(wk) || x.m.w != null }; };
+  const pwc = {};
   for (let s_ = 0; s_ < N; s_++) {
     const sim = {};
     for (const x of all) {
@@ -4395,7 +4396,14 @@ function bracketModel(pm, res) {
         const rf = 1 - fr, useL = !done && wk === curWeek && remP[a] != null && remP[b] != null;
         const sa = useL ? pa + remP[a] + (remF[a] > 0 ? SDw * Math.sqrt(remF[a]) * gauss() : 0) : (done ? 0 : pa) + (done ? pa : (rf > 0 ? (wk > curWeek ? laterMu(a, wk) : mu[a]) * rf + SDw * Math.sqrt(rf) * gauss() : 0));
         const sb = useL ? pb + remP[b] + (remF[b] > 0 ? SDw * Math.sqrt(remF[b]) * gauss() : 0) : (done ? 0 : pb) + (done ? pb : (rf > 0 ? (wk > curWeek ? laterMu(b, wk) : mu[b]) * rf + SDw * Math.sqrt(rf) * gauss() : 0));
-        const aWins = x.br === 'l' ? sa < sb : sa >= sb;
+        /* This week's open games use the same win chance as the This Week tab and Gandalf's Pick; later rounds are simulated */
+        let pw_ = null;
+        if (!done && wk === curWeek && liveWeek === wk) {
+          const ck = a + '-' + b;
+          if (!(ck in pwc)) { let pv = null; try { if (PLAYERS) { const LA = lineupFor(a), LB = lineupFor(b); if (LA && LB && LA.proj > 0 && LB.proj > 0) pv = winChance(LA.proj, LB.proj, (LA.rem || 0) + (LB.rem || 0)); } } catch (e) {} pwc[ck] = pv; }
+          pw_ = pwc[ck];
+        }
+        const aWins = pw_ != null ? rnd() < (x.br === 'l' ? 1 - pw_ : pw_) : (x.br === 'l' ? sa < sb : sa >= sb);
         if (aWins) { w = a; l = b; } else { w = b; l = a; }
       }
       sim[x.k] = { w, l, a, b };
