@@ -798,6 +798,7 @@ footer p+p{bottom:42px}
   <p><button id="briefBtn" onclick="showBrief()" style="background:none;border:1px solid currentColor;color:inherit;opacity:.55;border-radius:6px;padding:4px 10px;font:inherit;font-size:.8rem;cursor:pointer">Copy story brief for Claude</button></p>
 </footer>
 
+<script src="picks-config.js"></script>
 <script>
 const LEAGUE_ID = '1397307791709831168';
 
@@ -4625,7 +4626,8 @@ $('ticker').onclick = e => { const t = e.target.closest('[data-a]'); if (t) open
 /* To share picks across the whole league, create a free Firebase Realtime Database,
    set its rules to allow read and write, and paste its address here, for example
    'https://your-project-default-rtdb.firebaseio.com'. Left empty, picks are saved on each device only. */
-const PICKS_DB = '';
+/* The address now lives in the small file picks-config.js, so it can be changed without touching this page. */
+const PICKS_DB = (typeof window.PICKS_DB_URL === 'string' ? window.PICKS_DB_URL : '').trim();
 const FEATURED_OVERRIDE = {};   // hand-pick a week's game, e.g. { 15: ['Dambro', 'Bryce'] }
 let PICKS = {}, PICK_ME = '', PK_ERR = false, curPk = 'season';
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
