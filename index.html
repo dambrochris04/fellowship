@@ -544,6 +544,15 @@ footer p+p{bottom:42px}
 @media(max-width:600px){.tbbox .tbtoilet{width:54px;left:4px}.tbbox .tbv,.tbbox .tbvolc{width:76px}.tbbox .tbv{right:4px;height:64px}.tbbox .vb{bottom:34px}}
 .tbbox:not(.royal){padding-bottom:30px}@media(max-width:600px){.tbbox:not(.royal){padding-bottom:62px}}
 @media(prefers-reduced-motion:reduce){.tbbox .tbtoilet,.tbbox .vb{animation:none}.tbbox .vb{display:none}}
+
+/* the standees pace back and forth: a few steps, turn around, walk back */
+.stand{animation:stroll 9s ease-in-out infinite}
+.tbbox .tbf:not(.tblead) .stand{animation-delay:-4s;animation-direction:reverse}
+@keyframes stroll{0%{transform:translateX(-26px) scaleX(1)}46%{transform:translateX(26px) scaleX(1)}50%{transform:translateX(26px) scaleX(-1)}96%{transform:translateX(-26px) scaleX(-1)}100%{transform:translateX(-26px) scaleX(1)}}
+.stand img.cut,.tbbox .tbf:not(.tblead) .stand img.cut{transform-origin:50% 100%;animation:stepbob .7s ease-in-out infinite}
+@keyframes stepbob{0%,100%{transform:translateY(0) rotate(-2.2deg)}25%{transform:translateY(-7px) rotate(0)}50%{transform:translateY(0) rotate(2.2deg)}75%{transform:translateY(-7px) rotate(0)}}
+.stand img.cut.flat{animation:stepbob .7s ease-in-out infinite;transform:none}
+@media(prefers-reduced-motion:reduce){.stand,.stand img.cut,.stand img.cut.flat{animation:none}}
 </style>
 </head>
 <body>
@@ -891,8 +900,9 @@ const artSrc = n => MANAGER_PHOTOS[n] ? 'portraits/' + MANAGER_PHOTOS[n] : '';
 const imgFall = i => { const l = (i.dataset.fb || '').split('|').filter(Boolean); if (!l.length) { i.onerror = null; return; } i.src = l.shift(); i.dataset.fb = l.join('|'); if (!l.length) { i.onerror = null; i.classList.remove('art'); } }; // portraits/x.jpg, then chars/x.jpg, then the real photo
 const artImg = (n, cls, alt) => `<img class="${cls} art" src="${esc(artSrc(n))}" alt="${esc(alt)}" data-fb="${esc('chars/' + MANAGER_PHOTOS[n] + '|' + MANAGER_PHOTOS[n])}" onerror="imgFall(this)">`;
 /* 3D standee: the costumed figure cut out of its background (portraits/x.png), with a white die-cut edge, a thick backing edge and a floor shadow. Falls back to the flat picture in a framed card until the cut-outs exist. */
-const cutFall = i => { const l = (i.dataset.fb || '').split('|').filter(Boolean); if (!l.length) { i.onerror = null; return; } i.src = l.shift(); i.dataset.fb = l.join('|'); i.classList.add('flat'); if (!l.length) i.onerror = null; };
-const cutImg = (n, alt, extra) => { const f = MANAGER_PHOTOS[n]; return f ? `<span class="stand ${extra || ''}"><img class="cut" src="${esc('portraits/' + f.replace(/\.jpe?g$/i, '.png'))}" alt="${esc(alt || n)}" data-fb="${esc('portraits/' + f + '|chars/' + f + '|' + f)}" onerror="cutFall(this)"></span>` : ''; };
+const cutFall = i => { const l = (i.dataset.fb || '').split('|').filter(Boolean); if (!l.length) { i.onerror = null; return; } i.src = l.shift(); i.dataset.fb = l.join('|'); if (!/\.png$/.test(i.src)) i.classList.add('flat'); if (!l.length) i.onerror = null; };
+const cutImg = (n, alt, extra) => { const f = MANAGER_PHOTOS[n]; if (!f) return ''; const png = f.replace(/\.jpe?g$/i, '.png'), dir = /gold/.test(extra || '') ? 'royal/' : /shame/.test(extra || '') ? 'rags/' : '', first = 'portraits/' + dir + png, fb = (dir ? ['portraits/' + png] : []).concat(['portraits/' + f, 'chars/' + f, f]);
+  return `<span class="stand ${extra || ''}"><img class="cut" src="${esc(first)}" alt="${esc(alt || n)}" data-fb="${esc(fb.join('|'))}" data-png="${dir ? 1 : 0}" onerror="cutFall(this)"></span>`; };
 const avatar = t => MANAGER_PHOTOS[t.name] ? artImg(t.name, 'av', t.name) : t.avatar ? `<img class="av" src="${t.avatar}" alt="" onerror="this.style.visibility='hidden'">` : '<span class="av"></span>';
 
 let ST_SORT = null, ST_ARGS = null; // ST_SORT: { k: 'pf' | 'pa', dir: 1 (most to least) | -1 }
@@ -4144,6 +4154,7 @@ function renderBracket(pm, res, opts) {
     return `<div class="card ${cls}">${crown ? '' : dec}<div class="tx">${crown ? dec : ''}<small>${lab}</small><b>${nm(line[0])}</b><span>${done ? 'Official' : P(line[1]) + ' chance'}</span><em class="rg">${flav}</em></div>${fig}</div>`; };
   if (!only) $('raceTable').className = 'brk';
   const rows = bm.ids.map(id => ({ id, t: bm.title[id] / bm.N, f: bm.final[id] / bm.N, y: bm.pay[id] / bm.N }));
+  try { window.FIG_NEED = { royal: rows.filter(r => r.t > 0.001).map(r => nm(r.id)), rags: rows.filter(r => r.y > 0.001).map(r => nm(r.id)) }; } catch (e) {}
   CROWN_TOP = rows.filter(r => r.t > 0).sort((x, y) => y.t - x.t).slice(0, 2).map(r => ({ id: r.id, p: r.t })); CROWN_DONE = crownDone ? ((teams[bm.finalW.w] || {}).name || '') : '';
   TB_TOP = rows.filter(r => r.y > 0).sort((x, y) => y.y - x.y).slice(0, 2).map(r => ({ id: r.id, p: r.y })); try { renderPunish(TB_HOLDER); } catch (e) {}
   const inW = new Set(); bm.nodesW.forEach(m => { if (m.t1 != null) inW.add(m.t1); if (m.t2 != null) inW.add(m.t2); });

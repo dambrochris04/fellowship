@@ -477,6 +477,45 @@ export async function keyOut(pngBuf) {
     return { png: Buffer.from(r.png, 'base64'), jpg: Buffer.from(r.jpg, 'base64') };
   } finally { await browser.close(); }
 }
+// Riches and rags: for the playoff bracket boxes each manager gets two extra 3D-style standees: a lavish royal one (champion box) and a tattered, slimy one (Toilet Bowl box). Only the managers still in the running are made (the page says who), and files that exist are skipped, so reruns are cheap. ONLY=name redoes one.
+async function figureNeeds() {
+  const html = fs.readFileSync('index.html');
+  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|posters|writeups|draft-order|draftposts)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
+  await new Promise(ok => srv.listen(0, ok));
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(`http://localhost:${srv.address().port}/`);
+    await page.waitForFunction(() => typeof SEASON_RESULTS !== 'undefined' && SEASON_RESULTS[SEASON] && liveWeek > 0, null, { timeout: 120000 });
+    await page.waitForTimeout(6000);
+    return await page.evaluate(() => (typeof FIG_NEED !== 'undefined' ? FIG_NEED : null));
+  } finally { await browser.close(); srv.close(); }
+}
+async function standeesStep() {
+  if (!process.env.OPENAI_API_KEY) throw new Error('OPENAI_API_KEY is not set');
+  const only = (process.env.ONLY || '').toLowerCase().split(/[\s,]+/).filter(Boolean);
+  let need = null; if (!only.length) { try { need = await figureNeeds(); } catch (e) { console.warn('could not ask the page who is in the running:', e.message.slice(0, 120)); } }
+  const all = Object.keys(COSTUMES), pick = k => only.length ? all.filter(n => only.includes(n)) : need && need[k] && need[k].length ? need[k].map(x => String(x).toLowerCase()).filter(n => all.includes(n)) : all;
+  const jobs = [['royal', pick('royal')], ['rags', pick('rags')]];
+  const oldQ = process.env.IMAGE_QUALITY; process.env.IMAGE_QUALITY = process.env.STANDEE_QUALITY || 'high'; // these few pictures are worth the better quality
+  try {
+    for (const [kind, names] of jobs) {
+      fs.mkdirSync('portraits/' + kind, { recursive: true });
+      for (const n of names) {
+        const ph = `${n}.jpg`, out = `portraits/${kind}/${n}.png`;
+        if (!fs.existsSync(ph)) { console.warn('no photo for', n); continue; }
+        if (fs.existsSync(out) && !only.length) { console.log('already have', out); continue; }
+        const base = `High-quality, highly detailed stylized 3D-rendered collectible character figure (glossy animated-movie look, soft studio lighting, rich materials and textures), inspired by Middle-earth, a funny friendly caricature. The person in the attached photo is ${COSTUMES[n]}. Keep their real face, hairstyle and features clearly recognisable. Full figure from head to feet, in a lively mid-stride walking pose, head in the upper quarter of the picture with a little space above it. `;
+        const look = kind === 'royal'
+          ? `RICHES: this character has become fabulously wealthy and royal. Upgrade the costume into lavish regal finery: a jeweled golden crown or circlet, deep purple and crimson velvet, gold embroidery and trim, a flowing ermine-trimmed cape, glittering rings and gold chains, polished gold armor details, a proud triumphant smile, maybe holding a gold goblet or a gleaming scepter. Everything gleams and sparkles.`
+          : `RAGS: this character has hit rock bottom and is the Toilet Bowl loser. Make the costume pitiful and gross: torn, patched, muddy rags, bare dirty feet, green slime dripping from the clothes and hair, a battered cap, a soggy dejected expression, holding a toilet plunger like a walking staff. Comically disgusting but family friendly.`;
+        const prompt = base + look + ' The ENTIRE background must be one perfectly flat, solid, bright pure green (#00FF00) with nothing else on it: no ground, no shadow, no gradient, no scenery, no props floating, and no green in the costume except slime in the rags version. No text, no letters, no logos.';
+        try { const raw = await makeImage(prompt, [ph], '1024x1536'); const k = await keyOut(raw); fs.writeFileSync(out, k.png); console.log('made', out); }
+        catch (e) { console.warn('standee skipped for', kind, n, e.message.slice(0, 200)); }
+      }
+    }
+  } finally { if (oldQ === undefined) delete process.env.IMAGE_QUALITY; else process.env.IMAGE_QUALITY = oldQ; }
+}
 async function portraitsStep() {
   if (!process.env.OPENAI_API_KEY) throw new Error('OPENAI_API_KEY is not set');
   fs.mkdirSync('portraits', { recursive: true });
@@ -495,6 +534,7 @@ async function portraitsStep() {
 }
 async function main() {
   if (process.env.DRAFT_MODE === 'portraits') return portraitsStep();
+  if (process.env.DRAFT_MODE === 'standees') return standeesStep();
   if (process.env.DRAFT_MODE === 'art') return artStep();
   if (process.env.DRAFT_MODE === 'chars') return charsStep();
   if (process.env.DRAFT_MODE === 'draw') return draftDraw();
