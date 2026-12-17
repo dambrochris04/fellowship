@@ -431,7 +431,7 @@ async function themesStep() {
       const file = `themes/${name}-${i + 1}.jpg`;
       if (only.length ? !only.some(o => name.includes(o)) : fs.existsSync(file)) continue;
       try {
-        const prompt = `A wide painterly fantasy banner: ${scenes[i]}. Rich storybook illustration style with a medieval high-fantasy mood. The composition is wide and horizontal with the main detail near the edges and a calmer middle, soft and not extravagant. No text, no letters, no numbers, no people, no faces, no logos, no named movie characters, no sports equipment.`;
+        const prompt = `A wide painterly fantasy banner: ${scenes[i]}. Rich storybook illustration style with a medieval high-fantasy mood. The composition is wide and horizontal with the main detail near the edges and a calmer middle, bright, vivid, luminous and sunlit with rich colors, simple and not extravagant. No text, no letters, no numbers, no people, no faces, no logos, no named movie characters, no sports equipment.`;
         toJpg(await makeImage(prompt, [], '1536x1024'), file, 1200); console.log('wrote', file);
       } catch (e) { console.warn('theme picture skipped for', file, e.message.slice(0, 160)); }
     }
