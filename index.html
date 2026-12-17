@@ -252,7 +252,7 @@ article.hl:hover .hook{color:var(--ember)}
 .pwm{display:block;font-size:15px;color:var(--mute)}
 .pwh{margin:6px 0 4px}
 .nflpost{padding:14px 4px;border-top:1px solid rgba(0,0,0,.18)}
-.nflpost.prime{border:2px solid var(--gold);border-radius:8px;padding:12px 14px;background:rgba(184,134,11,.10)}
+.nflpost.prime{border:2px solid var(--gold);border-radius:8px;padding:12px 14px;background:rgba(184,134,11,.10)}.nflpost.prime.hol-on{background:linear-gradient(rgba(14,17,10,.52),rgba(14,17,10,.74)),var(--hbg) center/cover no-repeat;color:#f6eed6;padding:16px 16px}.nflpost.prime.hol-on *{color:#f6eed6;text-shadow:0 1px 3px rgba(0,0,0,.7)}.nflpost.prime.hol-on .ptag{color:#f0cf7a}
 .nflpost h3.nfhead{font-family:'Cinzel',serif;font-size:clamp(20px,3.4vw,28px);margin:6px 0}
 .nfsc{font-family:'Cinzel',serif;font-size:clamp(22px,4vw,32px);margin:4px 0}
 .nfmeta{color:var(--mute);font-size:16px;margin-bottom:6px}
@@ -3206,7 +3206,8 @@ function buildPosts() {
     primes.forEach((g, k) => {
       const dt = g.date.getTime() - now, isLive = g.state === 'in';
       const sc = isLive ? `<div class="nfsc">${esc(g.away.ab)} ${g.away.score} &ndash; ${esc(g.home.ab)} ${g.home.score}</div><div class="nfmeta">${esc(g.detail)}${g.tv ? ' · ' + esc(g.tv) : ''}</div>` : `<div class="nfsc">${esc(g.away.name)} at ${esc(g.home.name)}</div><div class="nfmeta">Kickoff ${esc(when(g.date))}${dt > 0 ? ` (in <span class="cd-num" data-ts="${g.date.getTime()}">${hms(dt)}</span>)` : ''}${g.tv ? ' · ' + esc(g.tv) : ''}${g.odds ? ' · ' + esc(g.odds) : ''}</div>`;
-      add('Primetime', 'nfl', `${holiday(g) && etHour(g.date) < 19 ? holiday(g) : 'Primetime'}: ${esc(g.away.name)} at ${esc(g.home.name)}`, sc + lineup([g]), 112 - k);
+      add('Primetime', 'nfl', `${esc(g.away.name)} at ${esc(g.home.name)}`, sc + lineup([g]), 112 - k);
+      { const hd = holiday(g); P[P.length - 1].tagLabel = hd ? 'Primetime · ' + hd : 'Primetime'; if (hd) P[P.length - 1].hslug = hd.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, ''); }
     });
     const todayD = etDay(new Date(now)), today = nfl.filter(e => etDay(e.date) === todayD).sort((a, b) => a.date - b.date);
     if (fin.length) {
@@ -3759,7 +3760,8 @@ function renderLive() {
   $('liveBadge').innerHTML = live ? '<span class="livebadge on"><i></i>Live now</span>' : `<span class="livebadge off"><i></i>Updated ${new Date(now).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>`;
   const cls = p => p.kind === 'nfl' ? ' nfl' : p.kind === 'cd' ? ' cd' : '';
   $('liveLead').innerHTML = '';
-  $('livePosts').innerHTML = P.map((p, i) => p.kind === 'nfl' || p.kind === 'cd' ? `<article class="post nflpost${p.tag === 'Primetime' ? ' prime' : ''}"><span class="ptag nfl">${esc(p.tag)}</span><h3 class="nfhead">${p.head}</h3>${p.ts && p.tag !== 'Primetime' ? `<div class="pdt">${esc(fmtPostTime(p.ts))}</div>` : ''}${p.body}</article>` : `<article class="post hl${i === 0 ? ' top' : ''} click" data-s="${esc(p.key)}" tabindex="0" role="button"><span class="ptag${cls(p)}">${esc(p.tag)}</span><h3 class="hook">${p.hook || p.head}</h3>${p.hook && p.hook !== p.head ? `<p class="deck">${p.head}</p>` : ''}${p.img ? `<div class="himg">${p.img}</div>` : ''}${p.ts ? `<div class="pdt">${esc(fmtPostTime(p.ts))}</div>` : ''}<p class="more">Read the story ›</p><button class="sharebtn" data-share="${esc(p.key)}" aria-label="Share this post">${SHARE_ICON} Share</button></article>`).join('');
+  $('livePosts').innerHTML = P.map((p, i) => p.kind === 'nfl' || p.kind === 'cd' ? `<article class="post nflpost${p.tag === 'Primetime' ? ' prime' : ''}${p.hslug ? ' hol' : ''}"${p.hslug ? ` data-hol="${esc(p.hslug)}"` : ''}><span class="ptag nfl">${esc(p.tagLabel || p.tag)}</span><h3 class="nfhead">${p.head}</h3>${p.ts && p.tag !== 'Primetime' ? `<div class="pdt">${esc(fmtPostTime(p.ts))}</div>` : ''}${p.body}</article>` : `<article class="post hl${i === 0 ? ' top' : ''} click" data-s="${esc(p.key)}" tabindex="0" role="button"><span class="ptag${cls(p)}">${esc(p.tag)}</span><h3 class="hook">${p.hook || p.head}</h3>${p.hook && p.hook !== p.head ? `<p class="deck">${p.head}</p>` : ''}${p.img ? `<div class="himg">${p.img}</div>` : ''}${p.ts ? `<div class="pdt">${esc(fmtPostTime(p.ts))}</div>` : ''}<p class="more">Read the story ›</p><button class="sharebtn" data-share="${esc(p.key)}" aria-label="Share this post">${SHARE_ICON} Share</button></article>`).join('');
+  document.querySelectorAll('#livePosts .hol[data-hol]').forEach(el => { const u = 'holiday/' + el.dataset.hol + '.jpg', im = new Image(); im.onload = () => { el.style.setProperty('--hbg', `url('${u}')`); el.classList.add('hol-on'); }; im.src = u; }); // AI holiday decorations (made once by the job: draft = holidays); the card looks normal until a picture exists
   $('liveFeed').hidden = !!liveDetail; $('liveDetail').hidden = !liveDetail;
   if (liveDetail) { if (liveDetail.s) renderStory(); else renderDetail(); }
   $('liveFoot').textContent = (NFL_ERR ? 'NFL game updates are unavailable right now, so only league news is shown. ' : '') + 'This page refreshes on its own every minute, and a new week starts a fresh edition.';
@@ -4606,9 +4608,9 @@ function renderBracket(pm, res, opts) {
       const act = bm.ptsOf(wk, cand);
       if (m.w != null || done) { pts = act ? act.toFixed(2) : '–'; if (m.w != null) cls = m.w === cand ? 'w' : 'l'; }
       else {
-        const fr = act > 0 && wk === curWeek ? (nflFrac() != null ? nflFrac() : Math.min(.95, act / bm.mu[cand])) : 0;
-        const pr = (bm.remP && bm.remP[cand] != null && wk === curWeek) ? act + bm.remP[cand] : act + bm.mu[cand] * (1 - fr);
-        pts = (act > 0 ? act.toFixed(2) + ' ▸ ' : '') + pr.toFixed(1);
+        /* the projected score is Sleeper's own projection for the players in this manager's set lineup (points so far plus each unplayed starter's projection), never an estimate */
+        let pr = null; try { if (wk === curWeek && PROJ.map) { const L = lineupFor(cand); if (L) pr = L.projSet; } } catch (e) {}
+        pts = pr == null ? (act > 0 ? act.toFixed(2) : '–') : (act > 0 ? act.toFixed(2) + ' ▸ ' : '') + pr.toFixed(1);
         if (known && o != null) { const wins = (bm.win[x.k][id] || 0) / bm.N; pc = P(wins); }
         else if (cand != null) pc = '';
       }

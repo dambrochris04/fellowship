@@ -390,6 +390,28 @@ function toJpg(png, file, width) {
   try { execFileSync('convert', [file + '.tmp', '-resize', width + 'x>', '-quality', '82', file]); fs.unlinkSync(file + '.tmp'); }
   catch { fs.renameSync(file + '.tmp', file); console.warn('ImageMagick not available: saved the full-size picture as is'); }
 }
+// ---- Holiday decorations for the Primetime card: one wide picture per holiday, made once (Run workflow > draft = holidays; "only" can name a few to redo, such as thanksgiving). Saved as holiday/<name>.jpg. ----
+const HOLIDAY_ART = {
+  'thanksgiving': 'warm autumn Thanksgiving decorations: a cornucopia overflowing with pumpkins, gourds, apples and corn, falling red, orange and golden leaves, wheat sheaves, candles',
+  'black-friday': 'bold Black Friday sale decorations: black and gold shopping bags, glittering price tags with no writing, ribbons, balloons and sparkling confetti',
+  'christmas-eve': 'cozy Christmas Eve decorations: glowing string lights, a snowy pine garland, hanging stockings by a fireplace, candles in the window, gentle falling snow, ornaments',
+  'christmas-day': 'joyful Christmas Day decorations: a decorated Christmas tree with ornaments, wrapped presents with bows, a holly wreath, red and gold baubles, candy canes, falling snow',
+  'new-years-eve': 'glamorous New Year\'s Eve decorations: bursting fireworks, gold and silver confetti, streamers, party hats, sparkling stars, a festive midnight sky',
+  'new-years-day': 'fresh New Year\'s Day decorations: golden fireworks at dawn, confetti, streamers, balloons, sparkling stars and a bright hopeful sunrise glow',
+};
+async function holidaysStep() {
+  if (!process.env.OPENAI_API_KEY) throw new Error('OPENAI_API_KEY is not set');
+  const only = (process.env.ONLY || '').toLowerCase().split(/[\s,]+/).filter(Boolean);
+  fs.mkdirSync('holiday', { recursive: true });
+  for (const [slug, art] of Object.entries(HOLIDAY_ART)) {
+    const file = `holiday/${slug}.jpg`;
+    if (only.length ? !only.some(o => slug.includes(o)) : fs.existsSync(file)) continue;
+    try {
+      const prompt = `A wide festive banner of ${art}. The decorations frame the left, right, top and bottom edges, and the middle is calm, softly out of focus and a little darker so white text can be read on top of it. Rich, warm, painterly storybook style. No text, no letters, no numbers, no people, no faces, no logos, no sports equipment.`;
+      toJpg(await makeImage(prompt, [], '1536x1024'), file, 1400); console.log('wrote', file);
+    } catch (e) { console.warn('holiday picture skipped for', slug, e.message.slice(0, 160)); }
+  }
+}
 async function artStep() {
   if (!process.env.OPENAI_API_KEY) throw new Error('OPENAI_API_KEY is not set');
   const photos = ['tadhg', 'chandler', 'hailey', 'bryce', 'david', 'jason', 'llorente', 'jp', 'ty', 'dambro'].map(n => `${n}.jpg`).filter(f => fs.existsSync(f));
@@ -788,6 +810,7 @@ async function main() {
   if (process.env.DRAFT_MODE === 'portraits') return portraitsStep();
   if (process.env.DRAFT_MODE === 'standees') return standeesStep();
   if (process.env.DRAFT_MODE === 'art') return artStep();
+  if (process.env.DRAFT_MODE === 'holidays') return holidaysStep();
   if (process.env.DRAFT_MODE === 'chars') return charsStep();
   if (process.env.DRAFT_MODE === 'draw') return draftDraw();
   if (process.env.DRAFT_MODE === 'posts') return draftWrite();
@@ -883,7 +906,7 @@ Rules:
 - Finish with a line "Full story: link in bio" and then one line with 3 or 4 hashtags, including #FantasyFootball and #TheReturnOfTheFellowship.`;
 async function igCaptions() {
   if (!process.env.ANTHROPIC_API_KEY && !process.env.API_URL) return;
-  if (['portraits', 'standees', 'art', 'chars', 'draw'].includes(process.env.DRAFT_MODE || '')) return;
+  if (['portraits', 'standees', 'art', 'chars', 'draw', 'holidays'].includes(process.env.DRAFT_MODE || '')) return;
   const want = (/^(weekly recap|champion|draft order)$/i);
   const one = async e => { try { const c = String(await claudeText(IGSYSTEM, `POST TITLE: ${e.head}\n\n${e.body}`)).trim().replace(/^["']|["']$/g, ''); if (c.length >= 120 && c.length <= 1500 && /link in bio/i.test(c)) { e.ig = c; return true; } console.warn('caption rejected for', e.key); } catch (err) { console.warn('caption skipped for', e.key, err.message.slice(0, 120)); } return false; };
   for (const [file, list] of [['stories.json', null], ['draftposts.json', null]]) {
@@ -902,7 +925,7 @@ Rules:
 - Funny and inviting, in the voice of the post. Never joke about health, money struggles or family. No emoji.`;
 async function teasers() {
   if (!process.env.ANTHROPIC_API_KEY && !process.env.API_URL) return;
-  if (['portraits', 'standees', 'art', 'chars', 'draw'].includes(process.env.DRAFT_MODE || '')) return;
+  if (['portraits', 'standees', 'art', 'chars', 'draw', 'holidays'].includes(process.env.DRAFT_MODE || '')) return;
   const one = async e => { try { const c = String(await claudeText(TSYSTEM, `POST TITLE: ${e.head}\n\n${e.body}`)).trim().replace(/^["']|["']$/g, '').replace(/\s+/g, ' '); const n = (c.match(/[.!?](\s|$)/g) || []).length, w = c.split(/\s+/).length; if (n >= 2 && n <= 3 && w >= 20 && w <= 70) { e.teaser = c; return true; } console.warn('teaser rejected for', e.key); } catch (err) { console.warn('teaser skipped for', e.key, err.message.slice(0, 120)); } return false; };
   for (const file of ['stories.json', 'draftposts.json', 'draftextra.json']) {
     try {
@@ -921,7 +944,7 @@ Rules:
 - Do NOT predict the winner. Roast fantasy football performance lightly, but never joke about health, money struggles or family. Never quote books or films. No emoji.`;
 async function matchupNotes() {
   if (!process.env.ANTHROPIC_API_KEY && !process.env.API_URL) return;
-  if (['portraits', 'standees', 'art', 'chars', 'draw', 'posts', 'preview', 'review'].includes(process.env.DRAFT_MODE || '')) return;
+  if (['portraits', 'standees', 'art', 'chars', 'draw', 'holidays', 'posts', 'preview', 'review'].includes(process.env.DRAFT_MODE || '')) return;
   try {
     const games = await withPage(page => page.evaluate(() => {
       const wk = weeks[liveWeek] || [], by = {}; wk.forEach(m => { if (m.matchup_id != null) (by[m.matchup_id] = by[m.matchup_id] || []).push(m.roster_id); });
