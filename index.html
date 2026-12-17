@@ -3697,7 +3697,7 @@ async function renderWeekTab() {
           `<p style="margin:6px 0 0;text-align:center"><button class="mlink" data-wk="${a.roster_id},${b.roster_id}">Open lineups and who is left to play</button></p></article>`;
     }).join('');
     WK_T = { t0, t1 };
-    $('weekNote').textContent = '';
+    $('weekNote').textContent = "Win chance compares each manager's projected final score, with more doubt the more starters still have to play.";
   } finally { WK_BUSY = false; }
 }
 let WK_T = null;
@@ -4056,7 +4056,8 @@ function lineupFor(rid) {
 }
 function renderDetail() {
   const box = $('liveDetail'), d = liveDetail, nm = id => esc(teams[id] ? teams[id].name : '?');
-  const back = `<button class="back" id="liveBack">${d.from ? '← Back to the story' : '← Back to the Gazette'}</button>`;
+  const tabName = d.tab ? ((document.querySelector(`nav button[data-tab="${d.tab}"]`) || {}).textContent || '').trim() : '';
+  const back = `<button class="back" id="liveBack">${tabName ? '← Back to ' + esc(tabName) : d.from ? '← Back to the story' : '← Back to the Gazette'}</button>`;
   const A = lineupFor(d.a), B = lineupFor(d.b);
   if (!A || !B) { box.innerHTML = back + `<h3>${nm(d.a)} vs ${nm(d.b)}</h3><p class="sub">Lineups are not posted yet. Check back closer to kickoff.</p>`; return; }
   const wk = weeks[liveWeek] || [], ma = wk.find(x => x.roster_id === d.a);
@@ -4087,7 +4088,8 @@ function renderDetail() {
     `<p class="sub" style="margin-top:14px">${esc(notes.join(' '))}</p>`;
 }
 async function openMatchup(a, b) {
-  liveDetail = { a, b, from: liveDetail && liveDetail.s ? liveDetail.s : null };
+  let tab = null; try { const cur = (document.querySelector('nav button[aria-selected=true]') || {}).dataset.tab; if (cur && cur !== 'live') tab = cur; } catch (e) {}
+  liveDetail = { a, b, from: liveDetail && liveDetail.s ? liveDetail.s : null, tab };
   showTab('live'); renderLive();
   try { window.scrollTo(0, 0); } catch (e) {}
   await Promise.all([loadPlayers(), loadProj()]);
@@ -4130,7 +4132,7 @@ function liveAct(t) {
 }
 $('p-live').onclick = e => {
   { const sb = e.target.closest('[data-share]'); if (sb) { e.stopPropagation(); sharePost(sb.dataset.share, sb); return; } }
-  if (e.target.closest('#liveBack')) { liveDetail = liveDetail && liveDetail.from ? { s: liveDetail.from } : null; renderLive(); try { window.scrollTo(0, 0); } catch (x) {} return; }
+  if (e.target.closest('#liveBack')) { if (liveDetail && liveDetail.tab) { const tb = liveDetail.tab; liveDetail = null; renderLive(); showTab(tb); try { window.scrollTo(0, 0); } catch (x) {} return; } liveDetail = liveDetail && liveDetail.from ? { s: liveDetail.from } : null; renderLive(); try { window.scrollTo(0, 0); } catch (x) {} return; }
   const t = e.target.closest('[data-a],[data-s],[data-go]');
   if (t) liveAct(t);
 };
