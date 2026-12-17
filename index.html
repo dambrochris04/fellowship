@@ -241,6 +241,11 @@ article.hl:hover .hook{color:var(--ember)}
 .duel .av{width:190px;height:190px}
 @media(max-width:600px){.pics .av{width:100px;height:100px}.duel .av{width:128px;height:128px}}
 .wkproj{margin:6px 0;padding:8px 12px;border:1px dashed var(--ember);border-radius:6px;background:rgba(138,43,28,.08);font-size:16px}
+.wkg{position:relative}.wkg::before,.wkg::after{content:'';position:absolute;width:16px;height:16px;border:2px solid var(--gold);pointer-events:none;opacity:.8}.wkg::before{top:4px;left:4px;border-right:0;border-bottom:0;border-top-left-radius:6px}.wkg::after{bottom:4px;right:4px;border-left:0;border-top:0;border-bottom-right-radius:6px}
+.wkdeco{display:flex;align-items:center;gap:8px;margin:0 22px 6px}.wkdeco i{flex:1;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.85}.wkdeco svg{width:34px;height:34px;flex:none;stroke:var(--gold);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.wkdeco small{font-family:'Cinzel',serif;font-size:11px;letter-spacing:.12em;color:var(--mute);text-transform:uppercase;white-space:nowrap}
+.wkg.th-champ{background:linear-gradient(rgba(184,134,11,.22),rgba(255,255,255,.25));border-color:var(--gold);border-width:2px}.wkg.th-play{background:linear-gradient(rgba(184,134,11,.10),rgba(255,255,255,.25))}
+.wkg.th-tb{background:linear-gradient(rgba(120,40,20,.18),rgba(60,40,30,.08));border-color:#7a2e1a}.wkg.th-tb::before,.wkg.th-tb::after{border-color:#b5441f}.wkg.th-tb .wkdeco i{background:linear-gradient(90deg,transparent,#b5441f,transparent)}.wkg.th-tb .wkdeco svg{stroke:#b5441f}
+.wkg.th-riv{background:linear-gradient(rgba(150,30,20,.12),rgba(255,255,255,.25))}.wkg.th-riv .wkdeco svg{stroke:#9b2c1c}
 .wktag{font-family:'Cinzel',serif;font-size:13px;letter-spacing:.06em;color:var(--ember);text-align:center;margin-bottom:4px;text-transform:uppercase}.wktag.tb{color:var(--mute)}
 .pdt{font-size:14px;color:var(--mute);margin:2px 0 4px;letter-spacing:.02em}
 .pwgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:10px 0 18px}
@@ -318,7 +323,7 @@ p.lore{font-style:italic;border-left:3px solid #b8860b;padding-left:12px;margin:
 .more{font-style:italic;color:var(--ember);margin:8px 0 0}
 .back{all:unset;cursor:pointer;font-family:'Cinzel',serif;font-weight:700;color:var(--ember);margin-bottom:12px;display:inline-block}
 .mvs{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;text-align:center;margin:12px 0}
-.mname{font-family:'Cinzel',serif;font-weight:700;font-size:clamp(17px,3.5vw,24px)}
+.mname{font-family:'Cinzel',serif;font-weight:700;font-size:clamp(17px,3.5vw,24px)}.side1 .srow{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:4px}.side1 .snum{text-align:center}.side1 .av.hs{width:64px;height:64px;object-fit:cover;object-position:50% 6%}@media(max-width:600px){.side1 .av.hs{width:46px;height:46px}.side1 .srow{gap:6px}}
 .mpts{font-family:'Cinzel Decorative','Cinzel',serif;font-weight:700;font-size:clamp(30px,8vw,52px);line-height:1.1}
 .mproj,.mleft{color:var(--mute);font-style:italic}
 .mmid{font-family:'Cinzel',serif;color:var(--mute)}
@@ -3701,7 +3706,10 @@ async function renderWeekTab() {
       const tagTxt = r.g.br ? `<div class="wktag${r.g.br === 'l' ? ' tb' : ''}">${r.g.br === 'l' ? 'Toilet Bowl' : pp && r.g.r === pp.maxR ? 'Championship' : pp && r.g.r === pp.maxR - 1 ? 'Semifinal' : 'Playoffs'} · Round ${r.g.r}${pp && pp.projected ? ' · Projected' : ''}</div>` : '';
       const pj = rid => { try { const L = lineupFor(rid); return L && L.projSet > 0 ? L.projSet.toFixed(1) : '–'; } catch (e) { return '–'; } };
       const pbox = (rid, pts) => `<div class="wkpp"><span>Projected <b>${pj(rid)}</b></span><span>Actual <b>${(pts || 0).toFixed(2)}</b></span></div>`;
-      return `<article class="wkg">${tagTxt}<div class="wkh"><div class="t">${nA}</div><div><div class="sc"><span class="vs">vs</span></div></div><div class="t">${nB}</div></div>` +
+      const ICON = { swords: '<path d="M5 4l14 14M19 4L5 18M3 6l3-3M21 6l-3-3M7 21l-2-2M17 21l2-2"/>', ring: '<circle cx="12" cy="13" r="7"/><circle cx="12" cy="13" r="4"/><path d="M10 4h4l-1 2h-2z"/>', crown: '<path d="M3 18h18M4 18L3 8l5 4 4-7 4 7 5-4-1 10"/><circle cx="3" cy="7" r="1"/><circle cx="12" cy="4" r="1"/><circle cx="21" cy="7" r="1"/>', tree: '<path d="M12 22V10M12 16l-4-3M12 14l4-3M12 10C8 10 5 8 5 5c3 0 5 1 7 3 2-2 4-3 7-3 0 3-3 5-7 5z"/><path d="M5 22h14"/>', eye: '<path d="M2 12c4-6 16-6 20 0-4 6-16 6-20 0z"/><ellipse cx="12" cy="12" rx="1.6" ry="4"/><path d="M12 2v3M6 4l1.5 2.5M18 4l-1.5 2.5"/>' };
+      const th = r.g.br === 'l' ? ['th-tb', 'eye', 'The Eye is watching'] : r.g.br ? (pp && r.g.r === pp.maxR ? ['th-champ', 'crown', 'For the throne of Gondor'] : ['th-play', 'tree', 'The White Tree']) : RIVALRY_WEEKS.includes(liveWeek) ? ['th-riv', 'swords', 'Rivals meet'] : ['th-reg', 'ring', 'One ring to rule the week'];
+      const deco = `<div class="wkdeco"><i></i><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[th[1]]}</svg><small>${th[2]}</small><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:scaleX(-1)">${ICON[th[1]]}</svg><i></i></div>`;
+      return `<article class="wkg ${th[0]}">${deco}${tagTxt}<div class="wkh"><div class="t">${nA}</div><div><div class="sc"><span class="vs">vs</span></div></div><div class="t">${nB}</div></div>` +
         `<div class="wkh wkfigs"><div class="wkfig l">${cutImg((teams[a.roster_id] || {}).name, nA, 'wk')}</div><div></div><div class="wkfig r">${cutImg((teams[b.roster_id] || {}).name, nB, 'wk')}</div></div>` +
         (() => { let pa = null, pb = null; try { const LA = lineupFor(a.roster_id), LB = lineupFor(b.roster_id); if (LA && PROJ.map) pa = LA.projSet; if (LB && PROJ.map) pb = LB.projSet; } catch (e) {} const pr = v => v == null ? '-' : v.toFixed(1);
           return `<div class="wkh wkpts"><div><small>Projected</small><b>${pr(pa)}</b></div><div></div><div><small>Projected</small><b>${pr(pb)}</b></div></div><div class="wkh wkpts wkrun"><div><small>Total</small><b>${(a.points || 0).toFixed(2)}</b></div><div></div><div><small>Total</small><b>${(b.points || 0).toFixed(2)}</b></div></div>`; })() +
@@ -4112,7 +4120,7 @@ function renderDetail(box0, d0) {
   const pctA = n === 0 ? Math.round(pa * 100) : Math.min(99, Math.max(1, Math.round(pa * 100)));
   const winner = pa >= 0.5 ? d.a : d.b, wpct = pa >= 0.5 ? pctA : 100 - pctA;
   const verdict = n === 0 ? (pa === 0.5 ? 'Nobody is left to play. It is a tie.' : `Nobody is left to play. ${nm(winner)} ${real ? 'wins' : 'comes out ahead'}.`) : `Projected winner: ${nm(winner)}, ${wpct}% chance`;
-  const side = (id, L) => `<div class="side1"><div class="mname">${nm(id)}</div><div class="mpts">${L.cur.toFixed(2)}</div><div class="mproj">Projected ${L.projSet.toFixed(2)}</div><div class="mleft">${L.left.length ? L.left.length + ' left to play' : 'Nobody left to play'}</div></div>`;
+  const side = (id, L, right) => { const hs = teams[id] && MANAGER_PHOTOS[teams[id].name] ? artImg(teams[id].name, 'av hs', teams[id].name) : '', nums = `<div class="snum"><div class="mpts">${L.cur.toFixed(2)}</div><div class="mproj">Projected ${L.projSet.toFixed(2)}</div><div class="mleft">${L.left.length ? L.left.length + ' left to play' : 'Nobody left to play'}</div></div>`; return `<div class="side1"><div class="mname">${nm(id)}</div><div class="srow">${right ? nums + hs : hs + nums}</div></div>`; };
   const who = (r, right) => !r ? '<td></td>' : `<td class="${right ? 'rr' : 'll'}"><b>${esc(r.name)}</b><br><span class="st st-${r.k}">${esc(r.label)}</span>${r.pos || r.team ? ` <small>${esc([r.pos, r.team].filter(Boolean).join(' · '))}</small>` : ''}</td>`;
   const nums = r => !r ? '<td class="nm"></td>' : `<td class="nm"><b>${r.pts.toFixed(2)}</b><br><small>proj ${r.sproj == null ? '-' : r.sproj.toFixed(1)}</small></td>`;
   const sbs = () => { const n = Math.max(A.rows.length, B.rows.length); let h = ''; for (let i = 0; i < n; i++) { const x = A.rows[i], y = B.rows[i]; h += `<tr>${who(x, false)}${nums(x)}<td class="sl">${esc((x || y).slot)}</td>${nums(y)}${who(y, true)}</tr>`; } return `<table class="sbs sbs5"><colgroup><col style="width:27%"><col style="width:17%"><col style="width:12%"><col style="width:17%"><col style="width:27%"></colgroup><thead><tr><th class="ll" colspan="2">${nm(d.a)}</th><th></th><th class="rr" colspan="2">${nm(d.b)}</th></tr><tr class="sub2"><th class="ll">Player</th><th class="nm">Total / proj</th><th></th><th class="nm">Total / proj</th><th class="rr">Player</th></tr></thead><tbody>${h}</tbody></table>`; };
@@ -4125,7 +4133,7 @@ function renderDetail(box0, d0) {
   box.innerHTML = back +
     `<h3 style="margin-top:0">${nm(d.a)} vs ${nm(d.b)}</h3>` +
     (real ? '' : `<p class="sub" style="text-align:left">${nm(d.a)} and ${nm(d.b)} do not play each other this week. This is a head to head comparison of their lineups.</p>`) +
-    `<div class="mvs">${side(d.a, A)}<div class="mmid">vs</div>${side(d.b, B)}</div>` +
+    `<div class="mvs">${side(d.a, A, false)}<div class="mmid">vs</div>${side(d.b, B, true)}</div>` +
     (n === 0 ? `<div class="verdict">${verdict}</div>` : '') + leftTxt(d.a, A) + leftTxt(d.b, B) +
     `<div class="scroll">${sbs()}</div>` +
     `<h4 style="margin:16px 0 4px">Matchup history</h4><p class="synop">${esc((MNOTES[mnKey(d.a, d.b)] || {}).text || matchupSynopsis(d.a, d.b))}</p>` +
@@ -4599,7 +4607,7 @@ function renderBracket(pm, res, opts) {
     else {
       const fr = m['t' + (i + 1) + '_from'], tp = bm.top(bm.occ[x.k][i]);
       label = fr ? `${fr.w != null ? 'Winner' : 'Loser'} of game ${(fr.w != null ? fr.w : fr.l) % 100}` : 'To be decided';
-      if (tp.length && (wk === curWeek || done)) sub = ` <small>likely ${nm(tp[0].id)} ${P(tp[0].p)}</small>`;
+      if (tp.length && (wk === curWeek || done)) sub = ` <small>likely ${nm(tp[0].id)}</small>`;
     }
     const cand = known ? id : (bm.top(bm.occ[x.k][i])[0] || {}).id, oc = (known ? o : (bm.top(bm.occ[x.k][1 - i])[0] || {}).id);
     let pts = '–', pc = '', cls = '';
@@ -4611,8 +4619,6 @@ function renderBracket(pm, res, opts) {
         /* the projected score is Sleeper's own projection for the players in this manager's set lineup (points so far plus each unplayed starter's projection), never an estimate */
         let pr = null; try { if (wk === curWeek && PROJ.map) { const L = lineupFor(cand); if (L) pr = L.projSet; } } catch (e) {}
         pts = pr == null ? (act > 0 ? act.toFixed(2) : '–') : (act > 0 ? act.toFixed(2) + ' ▸ ' : '') + pr.toFixed(1);
-        if (known && o != null) { const wins = (bm.win[x.k][id] || 0) / bm.N; pc = P(wins); }
-        else if (cand != null) pc = '';
       }
     }
     const sd = known && bm.seedOf[id] ? bm.seedOf[id] : '';
