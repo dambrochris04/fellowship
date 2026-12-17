@@ -120,7 +120,7 @@ h3{font-family:'Cinzel',serif;font-size:19px;margin:26px 0 8px}
 .wkh .t{font-family:'Cinzel',serif;font-weight:700;font-size:18px;line-height:1.2}
 .wkh .t small{display:block;font-family:'EB Garamond',serif;font-weight:400;font-size:14px;color:var(--mute)}
 .wkh .sc{font-variant-numeric:tabular-nums;font-size:22px;font-weight:700}
-.wkh .vs{font-size:13px;color:var(--mute);font-family:'Cinzel',serif}
+.wkfigs{margin-top:4px;align-items:end}.wkfig{display:flex;align-items:flex-end}.wkfig.l{justify-content:flex-end}.wkfig.r{justify-content:flex-start}.stand.wk img.cut{height:170px;max-width:40vw;animation:none;transform:none}.wkfig.r .stand.wk img.cut{transform:scaleX(-1)}.stand.wk img.cut.flat{height:150px;transform:none}.wkh .vs{font-size:13px;color:var(--mute);font-family:'Cinzel',serif}
 .wkch svg{width:100%;height:auto;display:block;touch-action:pan-y}
 .wkread{font-size:15px;color:var(--mute);min-height:22px;margin-top:2px;text-align:center}
 .wkread b{color:var(--ink)}
@@ -3684,8 +3684,8 @@ async function renderWeekTab() {
       const tagTxt = r.g.br ? `<div class="wktag${r.g.br === 'l' ? ' tb' : ''}">${r.g.br === 'l' ? 'Toilet Bowl' : pp && r.g.r === pp.maxR ? 'Championship' : pp && r.g.r === pp.maxR - 1 ? 'Semifinal' : 'Playoffs'} · Round ${r.g.r}${pp && pp.projected ? ' · Projected' : ''}</div>` : '';
       const pj = rid => { try { const L = lineupFor(rid); return L && L.proj > 0 ? L.proj.toFixed(1) : '–'; } catch (e) { return '–'; } };
       const pbox = (rid, pts) => `<div class="wkpp"><span>Projected <b>${pj(rid)}</b></span><span>Actual <b>${(pts || 0).toFixed(2)}</b></span></div>`;
-      return `<article class="wkg">${tagTxt}<div class="wkh"><div class="t">${nA}</div><div><div class="sc">${(a.points || 0).toFixed(2)} <span class="vs">vs</span> ${(b.points || 0).toFixed(2)}</div></div><div class="t">${nB}</div></div>` +
-        `<div class="wkh" style="margin-top:2px">${pbox(a.roster_id, a.points)}<div></div>${pbox(b.roster_id, b.points)}</div>` +
+      return `<article class="wkg">${tagTxt}<div class="wkh"><div class="t">${nA}</div><div><div class="sc"><span class="vs">vs</span></div></div><div class="t">${nB}</div></div>` +
+        `<div class="wkh wkfigs"><div class="wkfig l">${cutImg((teams[a.roster_id] || {}).name, nA, 'wk')}</div><div></div><div class="wkfig r">${cutImg((teams[b.roster_id] || {}).name, nB, 'wk')}</div></div>` +
         `<div class="wkh" style="margin-top:2px"><div><span class="chip">${Math.round((wkStarted ? pn : pe) * 100)}% ${wkStarted ? 'to win' : 'projected'}</span></div><div></div><div><span class="chip">${100 - Math.round((wkStarted ? pn : pe) * 100)}% ${wkStarted ? 'to win' : 'projected'}</span></div></div>` +
           `<p style="margin:6px 0 0;text-align:center"><button class="mlink" data-wk="${a.roster_id},${b.roster_id}">Open lineups and who is left to play</button></p></article>`;
     }).join('');
