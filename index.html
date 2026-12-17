@@ -3668,7 +3668,7 @@ async function renderWeekTab() {
     const nmW = id => esc((teams[id] || {}).name || '?');
     const proj = pp && pp.projected ? `<p class="wkproj"><b>Projected schedule.</b> Sleeper finalizes Week ${regEnd} on Wednesday at 1 am PST (4 am ET) after stat corrections, so seeds and matchups can still change until then.</p>` : '';
     const byeNote = pp && pp.byes.length ? `<p class="wkproj">First-round byes: ${pp.byes.map(nmW).join(' and ')}.</p>` : '';
-    $('weekSub').textContent = '';
+    $('weekSub').textContent = "Win chance compares each manager's projected final score, with more doubt the more starters still have to play.";
     let noteTxt = `All ${rows.length} games for ${liveWeek > regEnd ? 'Playoff Week ' + (liveWeek - regEnd) : 'Week ' + liveWeek}, closest first. Each manager's chance to win updates as the games are played.`;
     if (!wkStarted) noteTxt = `All ${rows.length} games for Week ${liveWeek}${liveWeek > regEnd ? ' (playoffs)' : ''}, closest first. The week has not started, so the percentages are projections from each manager's lineup.`;
     box.innerHTML = proj + byeNote + rows.map((r, i) => {
@@ -3698,7 +3698,7 @@ async function renderWeekTab() {
           `<p style="margin:6px 0 0;text-align:center"><button class="mlink" data-wk="${a.roster_id},${b.roster_id}">Open lineups and who is left to play</button></p></article>`;
     }).join('');
     WK_T = { t0, t1 };
-    $('weekNote').textContent = noteTxt;
+    $('weekNote').textContent = '';
   } finally { WK_BUSY = false; }
 }
 let WK_T = null;
