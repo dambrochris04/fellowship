@@ -15,7 +15,7 @@ on:
       draft:
         description: 'Draft reveal (leave on none for the normal weekly run)'
         type: choice
-        options: [none, draw, posts, preview, review, art, chars, portraits, standees, holidays]
+        options: [none, draw, posts, preview, review, art, chars, portraits, standees, holidays, themes]
         default: none
       only:
         description: 'Only with draft = portraits or standees: redo just these managers (for example ty or ty, jp). Leave empty for all ten.'
@@ -85,4 +85,5 @@ jobs:
           [ -f freeze.json ] && git add freeze.json || true
           [ -d posters ] && git add posters || true
           [ -d holiday ] && git add holiday || true
+          [ -d themes ] && git add themes || true
           git diff --cached --quiet || (git commit -m "New weekly stories" && git push)
