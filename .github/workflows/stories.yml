@@ -81,6 +81,7 @@ jobs:
           [ -f writeups.json ] && git add writeups.json || true
           [ -f predictions.json ] && git add predictions.json || true
           [ -f injuries.json ] && git add injuries.json || true
+          [ -f matchup-notes.json ] && git add matchup-notes.json || true
           [ -f freeze.json ] && git add freeze.json || true
           [ -d posters ] && git add posters || true
           git diff --cached --quiet || (git commit -m "New weekly stories" && git push)
