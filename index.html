@@ -466,7 +466,7 @@ footer p+p{bottom:42px}
 @media(max-width:700px){.pklines{grid-template-columns:1fr}}
 .liveline{border-left:3px solid var(--ember);padding:4px 10px;margin-top:10px;font-size:15px;color:var(--mute)}
 .gnote{margin-top:14px;padding:12px 14px;border:1px solid var(--gold);border-radius:6px;background:rgba(255,255,255,.25)}.gnote b{font-family:'Cinzel',serif}.gnote p{margin:6px 0}
-.mlink{color:inherit;text-decoration:none;cursor:pointer}.mlink:hover{color:var(--ember)}
+.mnl,.mnl:hover,.mnl:visited{color:inherit;text-decoration:none;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}.mlink{color:inherit;text-decoration:none;cursor:pointer}.mlink:hover{color:var(--ember)}
 .prize .hold{display:block;font-family:'Cinzel',serif;font-weight:700;font-size:19px;line-height:1.25;color:#2a2014;margin:3px 0 2px}
 #mgrBody .mhead .av{width:160px;height:160px;border-width:3px}
 .av.art,.pface.art{object-position:50% 0}
@@ -1408,7 +1408,7 @@ function tbShowHTML() {
   const VOLCANO = '<svg class="tbvolc" viewBox="0 0 120 100" aria-hidden="true"><path d="M2 100L40 34Q60 20 80 34L118 100Z" fill="#3b2d1a" stroke="#1d150a" stroke-width="2" stroke-linejoin="round"/><path d="M40 34Q60 24 80 34L74 44Q60 38 46 44Z" fill="#8cae1c"/><path d="M52 40Q50 62 44 78Q58 70 56 100H64Q62 72 76 82Q68 62 68 40Z" fill="#8cae1c" opacity=".92"/><path d="M60 34Q60 26 60 26" stroke="#c9e05a" stroke-width="3" stroke-linecap="round"/><ellipse cx="60" cy="33" rx="22" ry="5" fill="#a6c42a"/><path d="M22 70L36 60M90 62L102 74M30 86L44 80" stroke="#251a0b" stroke-width="2" stroke-linecap="round"/></svg>';
   const blobs = [[-6, 30, 0], [4, 40, .5], [-14, 26, 1.1], [12, 34, 1.7], [0, 46, 2.3], [-9, 38, 2.8]].map(b => `<i class="vb" style="--dx:${b[0]}px;--h:${b[1]}px;animation-delay:${b[2]}s"></i>`).join('');
   const deco = `<div class="tbdeco" aria-hidden="true">${TOILET}<div class="tbv">${blobs}${VOLCANO}</div></div><span class="fl" style="left:20%;top:90px;animation-delay:.4s">🪰</span><span class="fl" style="left:78%;top:120px;animation-delay:1.6s">🪰</span>`;
-  const head = `${TB_DRIP}${bubs}${deco}<small class="tbk">TOILET BOWL CHAMPION</small><span class="tbamt">${esc(PUNISHMENT_TEXT)}</span>`;
+  const head = `${TB_DRIP}${bubs}<small class="tbk">TOILET BOWL CHAMPION</small><span class="tbamt">${esc(PUNISHMENT_TEXT)}</span>`;
   const holderTeam = holder ? Object.values(teams).find(t => t.name === holder) : null;
   let body;
   if (holder) body = `<div class="tbvs one"><div class="tbf tblead">${fig(holder, 'shame')}<b>${esc(holder)}</b><span>Official</span></div></div><em class="tbrg">Wades the Dead Marshes of shame</em>`;
@@ -3668,8 +3668,9 @@ async function renderWeekTab() {
     const nmW = id => esc((teams[id] || {}).name || '?');
     const proj = pp && pp.projected ? `<p class="wkproj"><b>Projected schedule.</b> Sleeper finalizes Week ${regEnd} on Wednesday at 1 am PST (4 am ET) after stat corrections, so seeds and matchups can still change until then.</p>` : '';
     const byeNote = pp && pp.byes.length ? `<p class="wkproj">First-round byes: ${pp.byes.map(nmW).join(' and ')}.</p>` : '';
-    $('weekSub').textContent = `All ${rows.length} games for ${liveWeek > regEnd ? 'Playoff Week ' + (liveWeek - regEnd) : 'Week ' + liveWeek}, closest first. Each manager's chance to win updates as the games are played.`;
-    if (!wkStarted) $('weekSub').textContent = `All ${rows.length} games for Week ${liveWeek}${liveWeek > regEnd ? ' (playoffs)' : ''}, closest first. The week has not started, so the percentages are projections from each manager's lineup.`;
+    $('weekSub').textContent = '';
+    let noteTxt = `All ${rows.length} games for ${liveWeek > regEnd ? 'Playoff Week ' + (liveWeek - regEnd) : 'Week ' + liveWeek}, closest first. Each manager's chance to win updates as the games are played.`;
+    if (!wkStarted) noteTxt = `All ${rows.length} games for Week ${liveWeek}${liveWeek > regEnd ? ' (playoffs)' : ''}, closest first. The week has not started, so the percentages are projections from each manager's lineup.`;
     box.innerHTML = proj + byeNote + rows.map((r, i) => {
       const a = r.g.a, b = r.g.b, nA = esc((teams[a.roster_id] || {}).name || '?'), nB = esc((teams[b.roster_id] || {}).name || '?'), c = r.c;
       WK_DATA[i] = { c, nA, nB, sw: null };
@@ -3697,7 +3698,7 @@ async function renderWeekTab() {
           `<p style="margin:6px 0 0;text-align:center"><button class="mlink" data-wk="${a.roster_id},${b.roster_id}">Open lineups and who is left to play</button></p></article>`;
     }).join('');
     WK_T = { t0, t1 };
-    $('weekNote').textContent = "Win chance compares each manager's projected final score, with more doubt the more starters still have to play.";
+    $('weekNote').textContent = noteTxt;
   } finally { WK_BUSY = false; }
 }
 let WK_T = null;
@@ -4980,6 +4981,38 @@ $('rTabs').onclick = e => {
   ['general', 'scoring', 'keeper', 'draft', 'winnings'].forEach(k => { $('r-' + k).hidden = k !== b.dataset.k; });
   [...$('rTabs').children].forEach(x => x.setAttribute('aria-pressed', x === b));
 };
+/* Every manager's name written out anywhere on the site is a link to that manager on the Managers tab. It looks like ordinary text: same color, no underline. */
+const MN_SKIP = 'a,button,input,select,textarea,script,style,nav,svg,th,option,label,.tabs,.back,#mgrBody .mhead,[contenteditable]';
+let MN_BUSY = false;
+function linkNames(root) {
+  try {
+    if (!root || MN_BUSY || typeof teams === 'undefined') return;
+    const names = Object.values(teams).map(t => t && t.name).filter(Boolean).sort((a, b) => b.length - a.length);
+    if (!names.length) return;
+    const src = '\\b(' + names.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\b', test = new RegExp(src);
+    const base = root.nodeType === 3 ? root.parentElement : root; if (!base) return;
+    const hit = [], w = document.createTreeWalker(base, NodeFilter.SHOW_TEXT, { acceptNode: n => { const p = n.parentElement; return p && !p.closest(MN_SKIP) && test.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT; } });
+    while (w.nextNode()) hit.push(w.currentNode);
+    if (!hit.length) return;
+    MN_BUSY = true;
+    hit.forEach(n => {
+      const frag = document.createDocumentFragment(), re = new RegExp(src, 'g'), t = n.nodeValue; let last = 0, m;
+      while ((m = re.exec(t))) { if (m.index > last) frag.appendChild(document.createTextNode(t.slice(last, m.index))); const a = document.createElement('a'); a.className = 'mnl'; a.dataset.m = m[1]; a.href = '#mgr=' + encodeURIComponent(m[1]); a.textContent = m[1]; frag.appendChild(a); last = m.index + m[1].length; }
+      if (last < t.length) frag.appendChild(document.createTextNode(t.slice(last)));
+      n.parentNode.replaceChild(frag, n);
+    });
+  } catch (e) { console.warn(e); } finally { MN_BUSY = false; }
+}
+(function () {
+  try {
+    const q = new Set(); let timer = 0;
+    const run = () => { timer = 0; const items = Array.from(q); q.clear(); items.forEach(n => { if (n.isConnected) linkNames(n); }); try { mnObs.takeRecords(); } catch (e) {} };
+    const mnObs = new MutationObserver(recs => { if (MN_BUSY) return; recs.forEach(r => r.addedNodes.forEach(n => { if (n.nodeType === 1 || n.nodeType === 3) q.add(n.nodeType === 3 ? n.parentElement : n); })); q.delete(null); if (!timer) timer = setTimeout(run, 60); });
+    mnObs.observe(document.body, { childList: true, subtree: true });
+    window.linkAllNames = () => linkNames(document.body);
+  } catch (e) { console.warn(e); }
+})();
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a.mnl'); if (!a) return; e.preventDefault(); e.stopPropagation(); curMgr = a.dataset.m; showTab('managers'); try { renderManagers(false); } catch (x) { console.warn(x); } try { window.scrollTo(0, 0); } catch (x) {} }, true);
 document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a.mlink'); if (!a) return; e.preventDefault(); curMgr = a.dataset.m; showTab('managers'); try { renderManagers(false); } catch (x) { console.warn(x); } window.scrollTo(0, 0); });
 $('mgrTabs').onclick = e => { const b = e.target.closest('button'); if (b) { curMgr = b.dataset.k; renderManagers(true); } };
 
@@ -5154,7 +5187,7 @@ async function init() {
     console.error(e);
   }
 }
-init();
+init().finally(() => { try { linkAllNames(); } catch (e) {} });
 </script>
 </body>
 </html>
