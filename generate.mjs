@@ -894,4 +894,22 @@ async function igCaptions() {
     } catch (e) { if (e.code !== 'ENOENT') console.warn('Instagram captions skipped for', file, e.message.slice(0, 120)); }
   }
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) main().then(() => igCaptions()).catch(e => { console.error(e); process.exit(1); });
+// ---- Teasers: two sentences under each post on the Live tab, written by Claude to make people want to read the whole post. ----
+const TSYSTEM = `You write the short teaser shown under a post's headline on a fantasy football league website ("The Return of the Fellowship", Lord of the Rings theme). The request gives the full post. Write EXACTLY two sentences, 30 to 50 words in all, that make a reader want to click and read the rest.
+Rules:
+- Return ONLY the two sentences, no quotes, no label.
+- Tease the most intriguing storyline or a question the post answers, using only facts in the post. Do NOT give away the result, the punchline or the winner. Do not copy sentences from the post.
+- Funny and inviting, in the voice of the post. Never joke about health, money struggles or family. No emoji.`;
+async function teasers() {
+  if (!process.env.ANTHROPIC_API_KEY && !process.env.API_URL) return;
+  if (['portraits', 'standees', 'art', 'chars', 'draw'].includes(process.env.DRAFT_MODE || '')) return;
+  const one = async e => { try { const c = String(await claudeText(TSYSTEM, `POST TITLE: ${e.head}\n\n${e.body}`)).trim().replace(/^["']|["']$/g, '').replace(/\s+/g, ' '); const n = (c.match(/[.!?](\s|$)/g) || []).length, w = c.split(/\s+/).length; if (n >= 2 && n <= 3 && w >= 20 && w <= 70) { e.teaser = c; return true; } console.warn('teaser rejected for', e.key); } catch (err) { console.warn('teaser skipped for', e.key, err.message.slice(0, 120)); } return false; };
+  for (const file of ['stories.json', 'draftposts.json', 'draftextra.json']) {
+    try {
+      const a = JSON.parse(fs.readFileSync(file, 'utf8')), arr = Array.isArray(a) ? a : (a.stories || []); let n = 0, changed = false;
+      for (const e of arr) { if (n >= 16) break; if (!e || e.teaser || !e.body || String(e.body).split(/\s+/).length < 150) continue; n++; if (await one(e)) changed = true; }
+      if (changed) { fs.writeFileSync(file, JSON.stringify(Array.isArray(a) ? arr : { ...a, stories: arr }, null, 1) + '\n'); console.log('wrote teasers into', file); }
+    } catch (e) { if (e.code !== 'ENOENT') console.warn('teasers skipped for', file, e.message.slice(0, 120)); }
+  }
+}
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) main().then(() => igCaptions()).then(() => teasers()).catch(e => { console.error(e); process.exit(1); });

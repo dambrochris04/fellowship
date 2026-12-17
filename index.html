@@ -120,7 +120,7 @@ h3{font-family:'Cinzel',serif;font-size:19px;margin:26px 0 8px}
 .wkh .t{font-family:'Cinzel',serif;font-weight:700;font-size:18px;line-height:1.2}
 .wkh .t small{display:block;font-family:'EB Garamond',serif;font-weight:400;font-size:14px;color:var(--mute)}
 .wkh .sc{font-variant-numeric:tabular-nums;font-size:22px;font-weight:700}
-.mdm{position:fixed;inset:0;z-index:200;background:rgba(6,9,4,.72);display:flex;align-items:flex-start;justify-content:center;padding:3vh 10px;overflow:auto}.mdm[hidden]{display:none}.mdbox{position:relative;background:var(--vellum);color:var(--ink);border:2px solid var(--gold);border-radius:10px;width:100%;max-width:760px;padding:16px 14px 20px;box-shadow:0 12px 40px rgba(0,0,0,.6)}.mdx{position:absolute;top:6px;right:8px;width:38px;height:38px;border-radius:50%;border:1px solid var(--ink);background:transparent;color:var(--ink);font-size:26px;line-height:1;cursor:pointer}.mdbox h3{padding-right:40px}.sbs .pj small{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}.sbs .pj .dot{margin:0 2px}.wkpts{margin-top:4px}.wkpts small{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.wkpts b{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}.wkrun{margin-top:2px}.wkfigs{margin-top:4px;align-items:end}.wkfig{display:flex;align-items:flex-end}.wkfig.l{justify-content:flex-end}.wkfig.r{justify-content:flex-start}.stand.wk img.cut{height:170px;max-width:40vw;animation:none!important;transform:none!important}.wkfig.r .stand.wk img.cut{transform:scaleX(-1)!important}.stand.wk img.cut.flat{height:150px;transform:none}.wkh .vs{font-size:13px;color:var(--mute);font-family:'Cinzel',serif}
+.mdm{position:fixed;inset:0;z-index:200;background:rgba(6,9,4,.72);display:flex;align-items:flex-start;justify-content:center;padding:3vh 10px;overflow:auto}.mdm[hidden]{display:none}.mdbox{position:relative;background:var(--vellum);color:var(--ink);border:2px solid var(--gold);border-radius:10px;width:100%;max-width:760px;padding:16px 14px 20px;box-shadow:0 12px 40px rgba(0,0,0,.6)}.mdx{position:absolute;top:6px;right:8px;width:38px;height:38px;border-radius:50%;border:1px solid var(--ink);background:transparent;color:var(--ink);font-size:26px;line-height:1;cursor:pointer}.mdbox h3{padding-right:40px}.sbs5 td.nm,.sbs5 th.nm{text-align:center;font-variant-numeric:tabular-nums;vertical-align:middle;font-size:13px}.sbs5 th.nm,.sbs5 .sub2 th{font-size:10px;font-weight:400;letter-spacing:.03em;color:var(--mute);border-bottom:1px solid var(--ink)}.sbs5 td.nm small{font-size:11px;color:var(--mute)}.synop{margin:0;line-height:1.5}.sbs .pj small{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}.sbs .pj .dot{margin:0 2px}.wkpts{margin-top:4px}.wkpts small{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.wkpts b{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}.wkrun{margin-top:2px}.wkfigs{margin-top:4px;align-items:end}.wkfig{display:flex;align-items:flex-end}.wkfig.l{justify-content:flex-end}.wkfig.r{justify-content:flex-start}.stand.wk img.cut{height:170px;max-width:40vw;animation:none!important;transform:none!important}.wkfig.r .stand.wk img.cut{transform:scaleX(-1)!important}.stand.wk img.cut.flat{height:150px;transform:none}.wkh .vs{font-size:13px;color:var(--mute);font-family:'Cinzel',serif}
 .wkch svg{width:100%;height:auto;display:block;touch-action:pan-y}
 .wkread{font-size:15px;color:var(--mute);min-height:22px;margin-top:2px;text-align:center}
 .wkread b{color:var(--ink)}
@@ -1354,6 +1354,8 @@ function rdFinish(quiet) {
   <h3>Every pick, round by round</h3><p class="sub">The draft is a snake, so the order reverses every round. Orange picks were traded; the owner is shown, with the original owner underneath. The number is the overall pick.</p><div class="rdbw"><table class="rdbd"><thead>${head}</thead><tbody>${brd}</tbody></table></div>
   <p class="sub rdseed">Fair draw: seed ${esc(String(O.seed))}. ${esc(O.method || '')} The draw code is public in this site's repository.</p>`;
 }
+/* The short teaser under a post on the Live tab: two sentences. The job writes it; until it has, the first two sentences are used. */
+function twoSent(t) { const m = String(t || '').trim().match(/[^.!?]+[.!?]+(\s|$)/g); let o = m ? m.slice(0, 2).join('').trim() : String(t || '').trim(); if (o.length > 260) o = o.slice(0, 257).replace(/\s+\S*$/, '') + '...'; return o; }
 /* Draft Day post (that morning) and the ten draft reviews (the day after): they replace everything else on the Live tab until the first NFL game day at 6 am */
 function draftExtraList(now) {
   if (!DRAFT_ORDER || !DRAFT_EXTRA.length) return [];
@@ -1364,7 +1366,7 @@ function draftExtraList(now) {
   const use = rev.length ? rev : pre; if (!use.length) return [];
   const fmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b class="k">$1</b>');
   return use.map((e, i) => {
-    const paras = String(e.body).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean), deck = paras[0].length > 230 ? paras[0].slice(0, 227).replace(/\s+\S*$/, '') + '...' : paras[0];
+    const paras = String(e.body).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean), deck = e.teaser ? String(e.teaser) : twoSent(paras[0]);
     const id = Object.keys(teams).map(Number).find(x => String(teams[x].name).toLowerCase() === String((e.managers || [])[0] || '').toLowerCase()), t = Date.parse(e.date) || now;
     return { tag: e.tag || (e.kind === 'review' ? 'Draft Review' : 'Draft Day'), kind: 'league', head: esc(e.head), body: `<p>${fmt(deck)}</p>`, pri: 200 - i, m: id != null ? [id] : null, story: paras.map(x => `<p>${fmt(x)}</p>`).join(''), key: e.key, lore: 'done', hook: e.head, ts: Math.min(t, now - 60000) - i * 60000, poster: !!e.file, img: e.file ? `<div class="comic"><img src="${esc(e.file)}" alt="${esc(e.head)}" loading="lazy"></div>` : null };
   });
@@ -1375,7 +1377,7 @@ function draftPostList(now) {
   const dp = draftPostsOn(); if (!dp.length) return [];
   const fmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b class="k">$1</b>');
   return dp.slice().sort((a, b) => a.pick - b.pick).map((e, i) => {
-    const paras = String(e.body).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean), deck = paras[0].length > 230 ? paras[0].slice(0, 227).replace(/\s+\S*$/, '') + '...' : paras[0];
+    const paras = String(e.body).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean), deck = e.teaser ? String(e.teaser) : twoSent(paras[0]);
     const id = Object.keys(teams).map(Number).find(x => String(teams[x].name).toLowerCase() === String((e.managers || [])[0] || '').toLowerCase()), t = Date.parse(e.date) || now;
     return { tag: 'Draft Order', kind: 'league', head: esc(e.head), body: `<p>${fmt(deck)}</p>`, pri: 100 - i, m: id != null ? [id] : null, story: paras.map(x => `<p>${fmt(x)}</p>`).join(''), key: 'draft-' + e.year + '-' + e.pick, ig: e.ig || '', lore: 'done', hook: e.head, ts: Math.min(t, now - 60000) - i * 60000, poster: !!e.file, img: e.file ? `<div class="comic"><img src="${esc(e.file)}" alt="${esc(e.head)}" loading="lazy"></div>` : null };
   });
@@ -2814,7 +2816,7 @@ function buildPosts() {
     { const tt = Date.parse(e.date); if ((isG(e) || /^weekly recap$/i.test(e.tag || '')) && (!liveWin(isG(e)) || (tt && now - tt > 6 * 864e5))) return; }
     const want = (e.managers || []).map(x => String(x).toLowerCase()), ids = Object.keys(res.scores).map(Number).filter(id => want.includes(String(res.name(id)).toLowerCase()));
     const fmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b class="k">$1</b>'), paras = tSplit(String(e.body).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean)), paraHtml = x => /^(\*\*)?teacher/i.test(x) ? `<p class="tcom">${fmt(x)}</p>` : `<p>${fmt(x)}</p>`;
-    const deck = paras[0].length > 230 ? paras[0].slice(0, 227).replace(/\s+\S*$/, '') + '...' : paras[0];
+    const deck = e.teaser ? String(e.teaser) : twoSent(paras[0]);
     add(e.tag || 'Story', 'league', esc(e.head), `<p>${fmt(deck)}</p>`, 96, ids.length ? ids : null, paras.map(paraHtml).join(''), 'x-' + (e.key || i)); P[P.length - 1].ig = e.ig || '';
     const p = P[P.length - 1]; p.lore = 'done'; p.hook = e.head; const t = Date.parse(e.date); if (t) p.ts = Math.min(t, now - 60000);
     if (/^rivalry recap$/i.test(e.tag || '')) p.pri = 40;
@@ -3690,11 +3692,11 @@ async function renderWeekTab() {
         swing = `${wkTime(sw.t)}: ${aUp ? nA : nB}'s win chance jumped ${Math.round(Math.abs(sw.d) * 100)} points` + (topQ ? ` as ${esc(topQ.p.n)} (${esc([topQ.p.pos, topQ.p.tm].filter(Boolean).join(', '))}) scored ${topQ.d.toFixed(1)} points${gT}.` : '.');
       }
       const tagTxt = r.g.br ? `<div class="wktag${r.g.br === 'l' ? ' tb' : ''}">${r.g.br === 'l' ? 'Toilet Bowl' : pp && r.g.r === pp.maxR ? 'Championship' : pp && r.g.r === pp.maxR - 1 ? 'Semifinal' : 'Playoffs'} · Round ${r.g.r}${pp && pp.projected ? ' · Projected' : ''}</div>` : '';
-      const pj = rid => { try { const L = lineupFor(rid); return L && L.proj > 0 ? L.proj.toFixed(1) : '–'; } catch (e) { return '–'; } };
+      const pj = rid => { try { const L = lineupFor(rid); return L && L.projSet > 0 ? L.projSet.toFixed(1) : '–'; } catch (e) { return '–'; } };
       const pbox = (rid, pts) => `<div class="wkpp"><span>Projected <b>${pj(rid)}</b></span><span>Actual <b>${(pts || 0).toFixed(2)}</b></span></div>`;
       return `<article class="wkg">${tagTxt}<div class="wkh"><div class="t">${nA}</div><div><div class="sc"><span class="vs">vs</span></div></div><div class="t">${nB}</div></div>` +
         `<div class="wkh wkfigs"><div class="wkfig l">${cutImg((teams[a.roster_id] || {}).name, nA, 'wk')}</div><div></div><div class="wkfig r">${cutImg((teams[b.roster_id] || {}).name, nB, 'wk')}</div></div>` +
-        (() => { let pa = null, pb = null; try { const LA = lineupFor(a.roster_id), LB = lineupFor(b.roster_id); if (LA) pa = LA.proj; if (LB) pb = LB.proj; } catch (e) {} const pr = v => v == null ? '-' : v.toFixed(1);
+        (() => { let pa = null, pb = null; try { const LA = lineupFor(a.roster_id), LB = lineupFor(b.roster_id); if (LA && PROJ.map) pa = LA.projSet; if (LB && PROJ.map) pb = LB.projSet; } catch (e) {} const pr = v => v == null ? '-' : v.toFixed(1);
           return `<div class="wkh wkpts"><div><small>Projected</small><b>${pr(pa)}</b></div><div></div><div><small>Projected</small><b>${pr(pb)}</b></div></div><div class="wkh wkpts wkrun"><div><small>Total</small><b>${(a.points || 0).toFixed(2)}</b></div><div></div><div><small>Total</small><b>${(b.points || 0).toFixed(2)}</b></div></div>`; })() +
           `<p style="margin:6px 0 0;text-align:center"><button class="mlink" data-wk="${a.roster_id},${b.roster_id}">Open lineups and who is left to play</button></p></article>`;
     }).join('');
@@ -4030,7 +4032,7 @@ function lineupFor(rid) {
   if (!m || !m.starters || !m.starters.length) return null;
   const G = {};
   (NFL || []).forEach(e => { G[normAb(e.home.ab)] = e; G[normAb(e.away.ab)] = e; });
-  let est = false, rem = 0, delta = 0; const lockedExp = {};
+  let est = false, rem = 0, delta = 0, sdelta = 0, miss = 0; const lockedExp = {};
   const rows = m.starters.map((pid, i) => {
     const empty = pid === '0' || pid == null;
     const pl = empty ? { n: 'Empty slot', p: '', t: '' } : (PLAYERS && PLAYERS[pid]) || { n: 'Player ' + pid, p: '', t: '' };
@@ -4046,16 +4048,48 @@ function lineupFor(rid) {
       else { k = 'pre'; label = when(e.date); }
     }
     const pr = empty ? { v: 0, est: false } : projOf(pid, pl);
+    const sp = !empty && PROJ.map && PROJ.map[pid] != null ? PROJ.map[pid] : null; /* Sleeper's own projection for this player, never an estimate */
     if (pr.est && (k === 'pre' || k === 'in' || k === 'unk')) est = true;
     const exp = k === 'post' || k === 'bye' ? pts : k === 'in' ? Math.max(pts, pr.v) : k === 'pre' ? pr.v : (pts ? Math.max(pts, pr.v) : pr.v);
     delta += exp - pts; if (k === 'post' || k === 'in') lockedExp[i] = { exp };
+    { const sv = sp || 0, sexp = k === 'post' || k === 'bye' ? pts : k === 'in' ? Math.max(pts, sv) : k === 'pre' ? sv : (pts ? Math.max(pts, sv) : sv); sdelta += sexp - pts; if (sp == null && !empty && (k === 'pre' || k === 'in' || k === 'unk')) miss++; }
     rem += k === 'pre' ? 1 : k === 'in' ? 0.5 : k === 'unk' && !pts ? 1 : 0;
-    return { slot: SLOT[ROSTER_POS[i]] || ROSTER_POS[i] || '', name: pl.n, pos: pl.p, team: pl.t, k, label, pts, proj: pr.v };
+    return { slot: SLOT[ROSTER_POS[i]] || ROSTER_POS[i] || '', name: pl.n, pos: pl.p, team: pl.t, k, label, pts, proj: pr.v, sproj: sp };
   });
   const cur = m.points || 0;
   let proj = cur + delta, swaps = [], remX = rem;
   try { const b = bestFor(m, rows, lockedExp); if (b && b.proj > 0) { proj = b.proj; swaps = b.swaps; remX = b.rem; } } catch (e) { console.warn(e); }
-  return { rows, cur, proj, projAsSet: cur + delta, swaps, rem: remX, est, left: rows.filter(r => r.k === 'pre' || r.k === 'in') };
+  return { rows, cur, proj, projSet: cur + sdelta, projMiss: miss, projAsSet: cur + delta, swaps, rem: remX, est, left: rows.filter(r => r.k === 'pre' || r.k === 'in') };
+}
+/* About 100 words on the history of two managers, built from the league record: this season first, then the all-time series. */
+function matchupSynopsis(aid, bid) {
+  try {
+    const res = SEASON_RESULTS[SEASON]; if (!res) return '';
+    const A = teams[aid].name, B = teams[bid].name, p2 = v => v.toFixed(2), s1 = [];
+    const lab = g => String(g.season) === String(SEASON) ? `Week ${g.week}` : `${g.season} Week ${g.week}`;
+    const ss = id => { const l = (res.scores[id] || []).filter(g => g.pts != null && g.oppPts != null && (g.pts || g.oppPts)); let w = 0, lo = 0, t = 0, pf = 0; l.forEach(g => { if (g.pts > g.oppPts) w++; else if (g.pts < g.oppPts) lo++; else t++; pf += g.pts; }); return { n: l.length, w, l: lo, t, ppg: l.length ? pf / l.length : 0 }; };
+    const sa = ss(aid), sb = ss(bid), ids = Object.keys(res.scores).map(Number), ranks = id => { const all = ids.map(i => [i, ss(i).ppg]).sort((x, y) => y[1] - x[1]); return all.findIndex(x => x[0] === id) + 1; };
+    const rec = s => `${s.w}-${s.l}${s.t ? '-' + s.t : ''}`, ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) ? 0 : Math.min(n % 10, 4) % 4] || 'th');
+    const h = h2hSum(res, aid, bid), list = h.list;
+    if (!h.n) {
+      s1.push(`${A} and ${B} have never met in the record books, so this is a first.`);
+    } else {
+      const lead = h.aw === h.bw ? `The all-time series between ${A} and ${B} is tied ${h.aw}-${h.bw}${h.t ? '-' + h.t : ''}` : `${h.aw > h.bw ? A : B} leads the all-time series ${Math.max(h.aw, h.bw)}-${Math.min(h.aw, h.bw)}${h.t ? '-' + h.t : ''}`;
+      s1.push(`${lead} over ${h.n} meeting${h.n === 1 ? '' : 's'}.`);
+      const last = list[list.length - 1];
+      s1.push(last.a === last.b ? `They last met in ${lab(last)} and tied at ${p2(last.a)}.` : `They last met in ${lab(last)}, when ${last.a > last.b ? A : B} won ${p2(Math.max(last.a, last.b))} to ${p2(Math.min(last.a, last.b))}.`);
+      const mine = list.filter(g => String(g.season) === String(SEASON));
+      if (mine.length) { const ws = mine.map(g => g.a === g.b ? 'tie' : g.a > g.b ? A : B); s1.push(mine.length > 1 && ws.every(x => x === ws[0] && x !== 'tie') ? `This season ${ws[0]} won both meetings (${mine.map(lab).join(' and ')}).` : `This season: ${mine.map((g, i) => ws[i] === 'tie' ? `${lab(g)} was a tie` : `${ws[i]} won in ${lab(g)}`).join(', ')}.`); }
+      if (list.length > 1) { const big = list.reduce((m, g) => Math.abs(g.a - g.b) > Math.abs(m.a - m.b) ? g : m, list[0]); s1.push(`The widest margin was ${p2(Math.abs(big.a - big.b))} points in ${lab(big)}.`); }
+      if (list.length > 1) { const cl = list.reduce((m, g) => Math.abs(g.a - g.b) < Math.abs(m.a - m.b) ? g : m, list[0]); s1.push(`The closest game came down to ${p2(Math.abs(cl.a - cl.b))} points in ${lab(cl)}.`); }
+      let st = 0, sw = null; for (let i = list.length - 1; i >= 0; i--) { const g = list[i], w = g.a > g.b ? A : g.a < g.b ? B : null; if (!w || (sw && w !== sw)) break; sw = w; st++; } if (st >= 2) s1.push(`${sw} has won the last ${st} meetings in a row.`);
+      s1.push(`Total points in the series: ${A} ${p2(h.aPts)}, ${B} ${p2(h.bPts)}, an average of ${((h.aPts + h.bPts) / h.n).toFixed(1)} combined per meeting.`);
+    }
+    if (sa.n && sb.n) s1.push(`This season ${A} is ${rec(sa)} and averages ${sa.ppg.toFixed(1)} points a game (${ord(ranks(aid))} in the league), while ${B} is ${rec(sb)} averaging ${sb.ppg.toFixed(1)} (${ord(ranks(bid))}).`);
+    if (sa.n && sb.n) { const gap = Math.abs(sa.ppg - sb.ppg); s1.push(gap < 1 ? 'On scoring they are basically even, so expect a coin flip.' : `${sa.ppg > sb.ppg ? A : B} owns the scoring edge, ${gap.toFixed(1)} points a game.`); }
+    const out = []; let words = 0; for (const t of s1) { if (words >= 96) break; out.push(t); words += t.split(/\s+/).length; }
+    return out.join(' ');
+  } catch (e) { return ''; }
 }
 function renderDetail(box0, d0) {
   const box = box0 || $('liveDetail'), d = d0 || liveDetail, nm = id => esc(teams[id] ? teams[id].name : '?');
@@ -4070,24 +4104,23 @@ function renderDetail(box0, d0) {
   const pctA = n === 0 ? Math.round(pa * 100) : Math.min(99, Math.max(1, Math.round(pa * 100)));
   const winner = pa >= 0.5 ? d.a : d.b, wpct = pa >= 0.5 ? pctA : 100 - pctA;
   const verdict = n === 0 ? (pa === 0.5 ? 'Nobody is left to play. It is a tie.' : `Nobody is left to play. ${nm(winner)} ${real ? 'wins' : 'comes out ahead'}.`) : `Projected winner: ${nm(winner)}, ${wpct}% chance`;
-  const side = (id, L) => `<div class="side1"><div class="mname">${nm(id)}</div><div class="mpts">${L.cur.toFixed(2)}</div><div class="mproj">Projected ${L.proj.toFixed(2)}</div><div class="mleft">${L.left.length ? L.left.length + ' left to play' : 'Nobody left to play'}</div></div>`;
-  const cell = (r, right) => !r ? '<td></td>' : `<td class="${right ? 'rr' : 'll'}"><b>${esc(r.name)}</b><br><span class="st st-${r.k}">${esc(r.label)}</span>${r.pos || r.team ? ` <small>${esc([r.pos, r.team].filter(Boolean).join(' · '))}</small>` : ''}<br><span class="pj"><small>Proj</small> ${(r.proj || 0).toFixed(1)} <small class="dot">·</small> <small>Total</small> <b>${r.pts.toFixed(2)}</b></span></td>`;
-  const sbs = () => { const n = Math.max(A.rows.length, B.rows.length); let h = ''; for (let i = 0; i < n; i++) { const x = A.rows[i], y = B.rows[i]; h += `<tr>${cell(x, false)}<td class="sl">${esc((x || y).slot)}</td>${cell(y, true)}</tr>`; } return `<table class="sbs"><thead><tr><th class="ll">${nm(d.a)}</th><th></th><th class="rr">${nm(d.b)}</th></tr></thead><tbody>${h}</tbody></table>`; };
+  const side = (id, L) => `<div class="side1"><div class="mname">${nm(id)}</div><div class="mpts">${L.cur.toFixed(2)}</div><div class="mproj">Projected ${L.projSet.toFixed(2)}</div><div class="mleft">${L.left.length ? L.left.length + ' left to play' : 'Nobody left to play'}</div></div>`;
+  const who = (r, right) => !r ? '<td></td>' : `<td class="${right ? 'rr' : 'll'}"><b>${esc(r.name)}</b><br><span class="st st-${r.k}">${esc(r.label)}</span>${r.pos || r.team ? ` <small>${esc([r.pos, r.team].filter(Boolean).join(' · '))}</small>` : ''}</td>`;
+  const nums = r => !r ? '<td class="nm"></td>' : `<td class="nm"><b>${r.pts.toFixed(2)}</b><br><small>proj ${r.sproj == null ? '-' : r.sproj.toFixed(1)}</small></td>`;
+  const sbs = () => { const n = Math.max(A.rows.length, B.rows.length); let h = ''; for (let i = 0; i < n; i++) { const x = A.rows[i], y = B.rows[i]; h += `<tr>${who(x, false)}${nums(x)}<td class="sl">${esc((x || y).slot)}</td>${nums(y)}${who(y, true)}</tr>`; } return `<table class="sbs sbs5"><colgroup><col style="width:27%"><col style="width:17%"><col style="width:12%"><col style="width:17%"><col style="width:27%"></colgroup><thead><tr><th class="ll" colspan="2">${nm(d.a)}</th><th></th><th class="rr" colspan="2">${nm(d.b)}</th></tr><tr class="sub2"><th class="ll">Player</th><th class="nm">Total / proj</th><th></th><th class="nm">Total / proj</th><th class="rr">Player</th></tr></thead><tbody>${h}</tbody></table>`; };
   const leftTxt = (id, L) => !L.left.length || L.left.length > 3 ? '' : `<p><b>${nm(id)} still to play:</b> ${L.left.length ? L.left.map(r => `${esc(r.name)} (${esc(r.k === 'in' ? 'playing now' : r.label)})`).join(', ') : 'nobody'}.</p>`;
-  const tbl = L => `<div class="scroll"><table style="min-width:280px"><thead><tr><th class="l">Slot</th><th class="l">Player</th><th>Pts</th><th>Proj</th></tr></thead><tbody>${L.rows.map(r => `<tr><td class="l">${esc(r.slot)}</td><td class="l">${esc(r.name)}<br><span class="st st-${r.k}">${esc(r.label)}</span>${r.pos || r.team ? ` <small>${esc([r.pos, r.team].filter(Boolean).join(' · '))}</small>` : ''}</td><td>${r.pts.toFixed(2)}</td><td>${r.k === 'pre' || r.k === 'in' ? r.proj.toFixed(1) : '–'}</td></tr>`).join('')}</tbody></table></div>`;
+  const tbl = L => `<div class="scroll"><table style="min-width:280px"><thead><tr><th class="l">Slot</th><th class="l">Player</th><th>Pts</th><th>Proj</th></tr></thead><tbody>${L.rows.map(r => `<tr><td class="l">${esc(r.slot)}</td><td class="l">${esc(r.name)}<br><span class="st st-${r.k}">${esc(r.label)}</span>${r.pos || r.team ? ` <small>${esc([r.pos, r.team].filter(Boolean).join(' · '))}</small>` : ''}</td><td>${r.pts.toFixed(2)}</td><td>${(r.k === 'pre' || r.k === 'in') && r.sproj != null ? r.sproj.toFixed(1) : '–'}</td></tr>`).join('')}</tbody></table></div>`;
   const notes = [];
-  notes.push(PROJ.map ? "Projections come from Sleeper's weekly player projections." : "Sleeper's projections could not be loaded, so remaining players are estimated from their season scoring averages.");
-  notes.push('The win chance is a rough estimate and shifts as games finish.');
-  notes.push('Projections assume each manager starts their highest-projected healthy players in the right spots, even if their lineup is not set that way yet.');
+  notes.push(PROJ.map ? "Projected points are Sleeper's own projections for the players in each manager's set lineup. Players Sleeper has no projection for count as 0." : "Sleeper's projections could not be loaded right now.");
   if (!NFL) notes.push('NFL game times are unavailable, so who has played is not shown.');
   if (PLAYERS_ERR) notes.push('Player names could not be loaded.');
   box.innerHTML = back +
     `<h3 style="margin-top:0">${nm(d.a)} vs ${nm(d.b)}</h3>` +
     (real ? '' : `<p class="sub" style="text-align:left">${nm(d.a)} and ${nm(d.b)} do not play each other this week. This is a head to head comparison of their lineups.</p>`) +
     `<div class="mvs">${side(d.a, A)}<div class="mmid">vs</div>${side(d.b, B)}</div>` +
-    `<div class="wp" role="img" aria-label="Win chance, ${pctA} percent ${esc(teams[d.a] ? teams[d.a].name : '')}"><div style="width:${pctA}%"></div></div><div class="wpl"><span>${pctA}%</span><span>${100 - pctA}%</span></div>` +
-    `<div class="verdict">${verdict}</div>` + leftTxt(d.a, A) + leftTxt(d.b, B) +
+    (n === 0 ? `<div class="verdict">${verdict}</div>` : '') + leftTxt(d.a, A) + leftTxt(d.b, B) +
     `<div class="scroll">${sbs()}</div>` +
+    `<h4 style="margin:16px 0 4px">Matchup history</h4><p class="synop">${esc(matchupSynopsis(d.a, d.b))}</p>` +
     `<p class="sub" style="margin-top:14px">${esc(notes.join(' '))}</p>`;
 }
 let MD = null;
@@ -4774,9 +4807,8 @@ function gandalfLive(a, b) {
   try {
     if (!PLAYERS || !PROJ.map) return '';
     const A = lineupFor(a), B = lineupFor(b), nmx = id => esc((teams[id] || {}).name || '?');
-    if (!A || !B || A.proj <= 0 || B.proj <= 0) return '';
-    const n = A.rem + B.rem, pa = Math.round(winChance(A.proj, B.proj, n) * 100), lead = pa >= 50 ? a : b, pct = Math.max(pa, 100 - pa), started = (A.cur + B.cur) > 0;
-    return `<p class="liveline"><b>Live projection</b> (updates through the week; Gandalf's pick above stays as written): ${nmx(a)} ${A.proj.toFixed(1)} vs ${nmx(b)} ${B.proj.toFixed(1)}, ${nmx(lead)} ${pct}% to win${started ? `. Score right now: ${nmx(a)} ${A.cur.toFixed(1)}, ${nmx(b)} ${B.cur.toFixed(1)}` : ''}.</p>`;
+    if (!A || !B || !PROJ.map) return '';
+    return `<p class="liveline"><b>Live tracking</b> (Gandalf's pick above is locked in and stays as written; these are Sleeper's projections for each set lineup): ${nmx(a)} projected ${A.projSet.toFixed(1)}, scored ${A.cur.toFixed(1)}. ${nmx(b)} projected ${B.projSet.toFixed(1)}, scored ${B.cur.toFixed(1)}.</p>`;
   } catch (e) { return ''; }
 }
 function featuredGame() {
@@ -4843,11 +4875,11 @@ function pkLineups(f) {
   try {
     const A = lineupFor(f.a), B = lineupFor(f.b), nmx = id => esc((teams[id] || {}).name || '?');
     if (!A || !B) return `<p class="sub" style="text-align:center">Lineups are not set yet.</p>`;
-    const stat = r => r.k === 'post' || r.k === 'in' ? `<b>${r.pts.toFixed(1)}</b>${r.k === 'in' ? ' live' : ''}` : r.k === 'bye' ? '<span class="st st-bye">no game</span>' : `proj ${r.proj.toFixed(1)}`;
+    const stat = r => r.k === 'post' || r.k === 'in' ? `<b>${r.pts.toFixed(1)}</b>${r.k === 'in' ? ' live' : ''}` : r.k === 'bye' ? '<span class="st st-bye">no game</span>' : `proj ${r.sproj == null ? '-' : r.sproj.toFixed(1)}`;
     const cell = (r, right) => !r ? '<td></td>' : `<td class="${right ? 'rr' : 'll'}"><b>${esc(r.name)}</b>${r.pos || r.team ? `<br><small>${esc([r.pos, r.team].filter(Boolean).join(', '))}</small>` : ''}<br><span class="pj">${stat(r)}</span></td>`;
     const n = Math.max(A.rows.length, B.rows.length); let h = '';
     for (let i = 0; i < n; i++) { const x = A.rows[i], y = B.rows[i]; h += `<tr>${cell(x, false)}<td class="sl">${esc((x || y).slot)}</td>${cell(y, true)}</tr>`; }
-    const tot = (L) => `${L.cur > 0 ? `Scored ${L.cur.toFixed(1)}. ` : ''}Projected ${L.proj.toFixed(1)}`;
+    const tot = (L) => `${L.cur > 0 ? `Scored ${L.cur.toFixed(1)}. ` : ''}Projected ${L.projSet.toFixed(1)}`;
     return `<div class="scroll sbsw"><table class="sbs" style="min-width:560px"><thead><tr><th class="ll">${nmx(f.a)}</th><th></th><th class="rr">${nmx(f.b)}</th></tr></thead><tbody>${h}</tbody><tfoot><tr><td class="ll"><small>${tot(A)}</small></td><td></td><td class="rr"><small>${tot(B)}</small></td></tr></tfoot></table></div>`;
   } catch (e) { return ''; }
 }
@@ -4981,7 +5013,7 @@ function renderPicks() {
     const cntA = Object.values(votes).filter(v => v === f.an).length, cntB = Object.values(votes).filter(v => v === f.bn).length, tot = cntA + cntB;
     const show = locked || !!mine;
     const out = pickOutcome(SEASON, liveWeek, f.an, f.bn);
-    const projTxt = id => { let v = null; try { const L = lineupFor(id); if (L && L.proj != null) v = L.proj; } catch (e) {} return `<span class="wkpts"><small>Projected</small><b>${v == null ? '-' : v.toFixed(1)}</b></span>`; }; // the same number as the This Week cards: the manager's set lineup, projected by Sleeper
+    const projTxt = id => { let v = null; try { const L = lineupFor(id); if (L && PROJ.map) v = L.projSet; } catch (e) {} return `<span class="wkpts"><small>Projected</small><b>${v == null ? '-' : v.toFixed(1)}</b></span>`; }; // the same number as the This Week cards: the manager's set lineup, projected by Sleeper
     const gnP = (() => { try { const gn = gandalfNow(); return gn && liveWin(true) && ((f.a === gn.a && f.b === gn.b) || (f.a === gn.b && f.b === gn.a)) ? gandalfPickId(gn) : null; } catch (e) { return null; } })();
     const btn = (id, nmx, cnt) => `<button class="pbtn${out === nmx ? ' win' : ''}" data-pick="${esc(nmx)}" aria-pressed="${mine === nmx}"${locked || !PICK_ME ? ' disabled' : ''}>${gnP != null && gnP === id ? GANDALF_BADGE : ''}<b>${esc(nmx)}</b>${cutImg(nmx, nmx, 'wk')}${projTxt(id)}<small>${esc(info(id))}</small>${show && tot ? `<small>${cnt} pick${cnt === 1 ? '' : 's'} (${Math.round(cnt / tot * 100)}%)</small>` : ''}</button>`;
     const wk = weeks[liveWeek] || [], ma = wk.find(x => x.roster_id === f.a), mb = wk.find(x => x.roster_id === f.b);
