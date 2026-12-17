@@ -12,11 +12,11 @@ const sched = (process.env.SCHEDULE || '').trim(), want = /\* \* 3$/.test(sched)
 if (want != null) {
   const t = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: 'numeric', hour12: false, timeZone: 'America/New_York' }).formatToParts(new Date());
   const h = Number(t.find(x => x.type === 'hour').value) % 24, mins = h * 60 + Number(t.find(x => x.type === 'minute').value);
-  const ok = want === 'wed' ? mins >= 8 * 60 && mins <= 9 * 60 + 15 : h === want; // Wednesday: 8:00 to 9:15 Eastern (GitHub can start a scheduled job a little late)
+  const ok = want === 'wed' ? mins >= 7 * 60 && mins <= 8 * 60 + 15 : h === want; // Wednesday: 7:00 to 8:15 Eastern, so the 7:30 am entry runs even if GitHub starts it a little late (the other entry lands at 6:30 or 8:30 and is skipped)
   if (!ok) { frozen = true; console.log(`It is ${h}:xx Eastern, so this schedule entry is skipped.`); }
 }
 // The April 12th draw and April 13th draft posts run even during the off-season freeze.
-const draftRun = /^(0 0 13 4|40 13 13 4) \*$/.test(sched);
+const draftRun = /^(0 0 13 4|40 13 13 4|30 8 31 8|30 8 1-6 9|40 13 1-7 9) \*$/.test(sched); // April 12 draw, April 13 posts, and the draft week runs (the script itself only acts on draft day and the day after)
 if (draftRun) console.log('Draft reveal run: the off-season freeze does not apply.');
 if (!frozen && !draftRun && d && d.since && d.resume) {
   const start = Date.parse(d.since) + 7 * 864e5, resume = Date.parse(d.resume);

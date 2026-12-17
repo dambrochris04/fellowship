@@ -1,0 +1,86 @@
+name: Write weekly stories
+on:
+  schedule:
+    - cron: '30 11 * * 3'   # Wednesday 7:30 am Eastern in summer (EDT), done by about 8:30, well before the 9:30 posts. Sleeper finalizes the week at 4 am.
+    - cron: '30 12 * * 3'   # Wednesday 7:30 am Eastern in winter (EST). freeze.mjs skips whichever entry is not between 7:00 and 8:15 Eastern.
+    - cron: '15 16 * * 0'   # Sunday: two entries so it lands at 12:15 pm Eastern in both summer (EDT) and winter (EST)
+    - cron: '15 17 * * 0'   # (freeze.mjs skips whichever one is not 12 pm Eastern)
+    - cron: '0 0 13 4 *'    # April 12th, 8:00 pm Eastern (that is 00:00 UTC on the 13th; April is always daylight time): draw the draft order
+    - cron: '40 13 13 4 *'  # April 13th, 9:40 am Eastern: write the ten draft posts
+    - cron: '30 8 31 8 *'   # Draft week: runs every day it could be draft day (the Sunday before Labor Day, anywhere from Aug 31 to Sep 6) at 4:30 am Eastern. The script only acts on the real draft day: the Draft Day post
+    - cron: '30 8 1-6 9 *'
+    - cron: '40 13 1-7 9 *' # The day after the draft (Labor Day) at 9:40 am Eastern: the ten draft reviews, once Sleeper says the draft is complete. The script only acts on Labor Day
+  workflow_dispatch:         # lets you run it by hand from the Actions tab
+    inputs:
+      draft:
+        description: 'Draft reveal (leave on none for the normal weekly run)'
+        type: choice
+        options: [none, draw, posts, preview, review, art, chars, portraits, standees]
+        default: none
+      only:
+        description: 'Only with draft = portraits or standees: redo just these managers (for example ty or ty, jp). Leave empty for all ten.'
+        type: string
+        default: ''
+      redraw:
+        description: 'Draw again even if this year was already drawn (only with draft = draw)'
+        type: choice
+        options: ['no', 'yes']
+        default: 'no'
+permissions:
+  contents: write
+jobs:
+  stories:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Off-season check
+        id: fz
+        run: node freeze.mjs
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+      - name: Keep the schedule alive during the freeze
+        if: steps.fz.outputs.frozen == 'true'
+        run: |
+          git config user.name "fellowship-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add freeze.json
+          git diff --cached --quiet || (git commit -m "Off-season check" && git push)
+      - uses: actions/setup-node@v4
+        if: steps.fz.outputs.frozen != 'true'
+        with:
+          node-version: 20
+      - if: steps.fz.outputs.frozen != 'true'
+        run: npm install playwright@1.49.1 --no-save
+      - if: steps.fz.outputs.frozen != 'true'
+        run: npx playwright install --with-deps chromium
+      - if: steps.fz.outputs.frozen != 'true'
+        run: node generate.mjs
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MANAGER_NOTES: ${{ secrets.MANAGER_NOTES }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          DRAFT_MODE: ${{ (github.event.schedule == '0 0 13 4 *' && 'draw') || (github.event.schedule == '40 13 13 4 *' && 'posts') || (startsWith(github.event.schedule, '30 8 ') && 'preview') || (github.event.schedule == '40 13 1-7 9 *' && 'review') || (github.event.inputs.draft != 'none' && github.event.inputs.draft) || '' }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          ONLY: ${{ github.event.inputs.only }}
+          DRAFT_FORCE: ${{ github.event.inputs.redraw }}
+          RECAP: ${{ contains(github.event.schedule, '* * 0') && 'no' || 'yes' }}
+      - name: Publish
+        if: steps.fz.outputs.frozen != 'true'
+        run: |
+          git config user.name "fellowship-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add stories.json snapshots.json
+          [ -f banner.jpg ] && git add banner.jpg || true
+          [ -d chars ] && git add chars || true
+          [ -d portraits ] && git add portraits || true
+          [ -f backdrop.jpg ] && git add backdrop.jpg || true
+          [ -f draft-order.json ] && git add draft-order.json || true
+          [ -f draftposts.json ] && git add draftposts.json || true
+          [ -f draftextra.json ] && git add draftextra.json || true
+          [ -f posters.json ] && git add posters.json || true
+          [ -f writeups.json ] && git add writeups.json || true
+          [ -f predictions.json ] && git add predictions.json || true
+          [ -f injuries.json ] && git add injuries.json || true
+          [ -f freeze.json ] && git add freeze.json || true
+          [ -d posters ] && git add posters || true
+          git diff --cached --quiet || (git commit -m "New weekly stories" && git push)

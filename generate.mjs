@@ -24,7 +24,7 @@ let SNAP = null; // today's Toilet Bowl odds, saved to snapshots.json so the pag
 async function getBrief() {
   if (process.env.BRIEF_FILE) return fs.readFileSync(process.env.BRIEF_FILE, 'utf8');
   const html = fs.readFileSync('index.html');
-  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|predictions|injuries|posters|writeups|draft-order|draftposts)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
+  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|predictions|injuries|posters|writeups|draft-order|draftposts|draftextra)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
   await new Promise(ok => srv.listen(0, ok));
   const browser = await chromium.launch();
   try {
@@ -256,6 +256,7 @@ export async function recapStep(r, now = Date.now()) {
   fs.writeFileSync('posters.json', JSON.stringify(list.slice(0, 400), null, 1));
   console.log('made recap picture', file);
 }
+const costumeRef = n => { const k = String(n).toLowerCase(); return [`portraits/${k}.jpg`, `chars/${k}.jpg`, `${k}.jpg`].find(f => fs.existsSync(f)) || null; }; // the costumed character first, the real photo only as a last fallback
 // Season Recap picture: one scene with the whole league (all ten photos): the champion crowned, the Toilet Bowl loser with the caddy bag, everyone else celebrating or suffering.
 export async function seasonStep(brief, season, now = Date.now()) {
   if (!process.env.OPENAI_API_KEY || !/THE SEASON IS OVER/.test(brief || '')) return;
@@ -264,8 +265,8 @@ export async function seasonStep(brief, season, now = Date.now()) {
   if (list.some(x => x.key === key)) { console.log('season picture already made for', key); return; }
   const g = re => ((brief.match(re) || [])[1] || '').trim();
   const champ = g(/Champion: ([^.]+)\./), second = g(/Runner-up: ([^.]+)\./), punished = g(/who takes the punishment: ([^.\n]+)/);
-  const names = ['Tadhg', 'Chandler', 'Hailey', 'Bryce', 'David', 'Jason', 'Llorente', 'JP', 'TY', 'Dambro'], photos = names.filter(n => fs.existsSync(`${n.toLowerCase()}.jpg`)).map(n => `${n.toLowerCase()}.jpg`);
-  const who = n => { const i = photos.indexOf(`${n.toLowerCase()}.jpg`); return i >= 0 ? `${n} (the person in attached photo ${i + 1})` : n; };
+  const names = ['Tadhg', 'Chandler', 'Hailey', 'Bryce', 'David', 'Jason', 'Llorente', 'JP', 'TY', 'Dambro'], refs = names.map(n => [n, costumeRef(n)]).filter(x => x[1]), photos = refs.map(x => x[1]);
+  const who = n => { const i = refs.findIndex(x => x[0].toLowerCase() === n.toLowerCase()); return i >= 0 ? `${n} (the costumed character in attached picture ${i + 1})` : n; };
   const rest = names.filter(n => ![champ, second, punished].some(x => x.toLowerCase() === n.toLowerCase())).map(who).join(', ');
   const scene = `A grand end-of-season celebration in a Middle-earth style great hall and courtyard, one big crowded scene with all ${photos.length} league members as funny friendly cartoon caricatures. ${champ ? `${who(champ)} is crowned the champion on a high stone throne, raising a glowing golden ring-shaped trophy while cheering.` : ''} ${second ? `${who(second)} stands beside the throne, a good sport but clearly gutted.` : ''} ${punished ? `${who(punished)} trudges across the front of the scene dragging a huge golf bag and clubs, exhausted but laughing, the loser who must caddy 18 holes.` : ''} ${rest ? `Everyone else (${rest}) is feasting, cheering, groaning or laughing around the hall.` : ''} Keep each person's real face recognisable. Do not copy any film characters.`;
   fs.mkdirSync('posters', { recursive: true });
@@ -305,7 +306,7 @@ export async function comicStep(comics, week, now = Date.now()) {
 // ---- April draft reveal: DRAFT_MODE=draw (April 12th) writes draft-order.json; DRAFT_MODE=posts (April 13th) writes draftposts.json ----
 async function withPage(fn) {
   const html = fs.readFileSync('index.html');
-  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|predictions|injuries|posters|writeups|draft-order|draftposts)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
+  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|predictions|injuries|posters|writeups|draft-order|draftposts|draftextra)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
   await new Promise(ok => srv.listen(0, ok));
   const browser = await chromium.launch();
   try {
@@ -378,7 +379,7 @@ async function draftWrite() {
     console.log(`wrote ${n}'s post: ${final.body.split(/\s+/).length} words`);
   }
   const date = new Date().toISOString();
-  if (process.env.OPENAI_API_KEY) { fs.mkdirSync('posters', { recursive: true }); for (let i = 0; i < posts.length; i++) { const p = posts[i], ph = `${p.name.toLowerCase()}.jpg`; try { const png = await makeImage(p.scene + ' ' + styleFor(i + 1, 5), fs.existsSync(ph) ? [ph] : []), f = `posters/draft-${o.year}-${i + 1}.png`; fs.writeFileSync(f, png); p.file = f; console.log('made', f); } catch (e) { console.warn('picture skipped for', p.name, e.message.slice(0, 150)); } } }
+  if (process.env.OPENAI_API_KEY) { fs.mkdirSync('posters', { recursive: true }); for (let i = 0; i < posts.length; i++) { const p = posts[i], ph = costumeRef(p.name); try { const png = await makeImage(p.scene + (ph ? ` ${p.name} is drawn as the costumed character in the attached picture.` : '') + ' ' + styleFor(i + 1, 5), ph ? [ph] : []), f = `posters/draft-${o.year}-${i + 1}.png`; fs.writeFileSync(f, png); p.file = f; console.log('made', f); } catch (e) { console.warn('picture skipped for', p.name, e.message.slice(0, 150)); } } }
   fs.writeFileSync('draftposts.json', JSON.stringify(posts.map((p, i) => ({ key: `draft-${o.year}-${i + 1}`, year: String(o.year), tag: 'Draft Order', pick: i + 1, managers: [p.name], head: p.head, body: p.body, scene: p.scene, file: p.file || '', date })), null, 1) + '\n');
   console.log('wrote 10 draft posts for ' + o.year);
 }
@@ -444,12 +445,12 @@ async function discordSend(text, imgFile) {
   }
   return chunks.length;
 }
-export async function discordStep(story) {
+export async function discordStep(story, kind = 'recap') {
   if (!process.env.DISCORD_WEBHOOK || !story || process.env.RECAP === 'no') return;
   const site = siteUrl();
-  const text = `**${story.head}**\n\n${String(story.body).replace(/\*\*/g, '').trim()}${site ? `\n\nRead it on the site: ${site}#recap` : ''}`;
-  let imgFile = null; try { const l = JSON.parse(fs.readFileSync('posters.json', 'utf8')), r = Array.isArray(l) && l.find(x => x.kind === 'recap'); if (r) imgFile = r.file; } catch {}
-  console.log(`sent the recap to Discord in ${await discordSend(text, imgFile)} message(s)`);
+  const text = `**${story.head}**\n\n${String(story.body).replace(/\*\*/g, '').trim()}${site ? `\n\nRead it on the site: ${site}#${kind === 'champion' ? 'champion' : 'recap'}` : ''}`;
+  let imgFile = null; try { const l = JSON.parse(fs.readFileSync('posters.json', 'utf8')), r = Array.isArray(l) && l.find(x => x.kind === kind); if (r) imgFile = r.file; } catch {}
+  console.log(`sent the ${kind === 'champion' ? 'champion post' : 'recap'} to Discord in ${await discordSend(text, imgFile)} message(s)`);
 }
 // The Comic Desk picture, with a link straight to its post. Only sent when a new picture was made this run.
 export async function discordComicStep(c) {
@@ -511,7 +512,7 @@ export async function keyOut(pngBuf) {
 // Riches and rags: for the playoff bracket boxes each manager gets two extra 3D-style standees: a lavish royal one (champion box) and a tattered, slimy one (Toilet Bowl box). Only the managers still in the running are made (the page says who), and files that exist are skipped, so reruns are cheap. ONLY=name redoes one.
 async function figureNeeds() {
   const html = fs.readFileSync('index.html');
-  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|predictions|injuries|posters|writeups|draft-order|draftposts)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
+  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|predictions|injuries|posters|writeups|draft-order|draftposts|draftextra)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
   await new Promise(ok => srv.listen(0, ok));
   const browser = await chromium.launch();
   try {
@@ -563,6 +564,226 @@ async function portraitsStep() {
     catch (e) { console.warn('portrait skipped for', n, e.message.slice(0, 200)); }
   }
 }
+// ---- After the championship: only two posts, a Champion tribute and the Season Recap, both written by Claude, fact-checked by a second pass, and each with its own picture ----
+const CSYSTEM = `You write ONE tribute post for the website of a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme): a celebration of the league champion of the season that just ended.
+Rules:
+- Return ONLY one JSON object, no commentary, no code fences: {"head":"headline","body":"paragraph one\\n\\nparagraph two","scene":"..."}.
+- The body is 620 to 720 words, 6 to 8 paragraphs, no bullet lists, no bold, no section labels. Never write fewer than 600 words.
+- Nothing but great praise for the champion: grand, warm, joyful and epic, like a legend being told. No roasting, no teasing, no backhanded compliments, no jokes at the champion's expense, no jokes about health, money struggles or family. Praise their skill, nerve and decisions.
+- Cover, using ONLY the facts in the brief: the regular-season finish and record, the points scored, the road through the playoffs (seed, any bye, each opponent beaten and the scores where the brief has them), the championship game, what the title means in the league's history (say so if this is the league's first season, and the first title), and the runner-up they beat, treated with respect. Never invent scores, plays, trades or events. Double-check every number.
+- Never quote lines from books or films. No emoji.
+- The private background notes may be used only as a gentle, kind touch, only where it flows, never listed or repeated word for word. Leave them out if unsure.
+- "scene" is one or two sentences describing a picture that celebrates the champion: ONLY the champion, alone, as a heroic, joyful cartoon caricature in a Middle-earth style scene of triumph, raising a golden ring-shaped trophy. No other people, no crowd faces, no text or lettering, no exact film characters.`;
+const SRSYSTEM = `You write the end-of-season review for the website of a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme). It looks back at the WHOLE season for the WHOLE league, and every one of the ten managers gets at least a line.
+Rules:
+- Return ONLY one JSON object, no commentary, no code fences: {"head":"The <real year> season in review","body":"paragraph one\\n\\nparagraph two","gist":"..."}.
+- The body is 620 to 720 words, 7 to 9 paragraphs, no bullet lists, no bold, no section labels. Never write fewer than 560 words.
+- Cover, using ONLY the facts in the brief and the league memory: how the season unfolded, the champion's path and the runner-up, third place, the regular-season winner, the most points, the Toilet Bowl and who takes the punishment, the best and worst weeks, streaks, the biggest storylines, predictions from earlier stories that came true or flopped, and a line on every manager.
+- Funny, warm and affectionate. Roasting fantasy performance is fine; never joke about health, money struggles or family. Never invent scores, trades or events. Never quote lines from books or films. No emoji.
+- The private background notes may be used only as a light quip, only where it is funny and flows, never listed or repeated word for word.
+- "gist": up to 150 words, rich in facts, because it is how the league remembers this season next year.`;
+const finalReviewSystem = kind => `You are the fact-checking editor for the blog of a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme). You get the LEAGUE BRIEF (the only source of facts) and a draft ${kind === 'champion' ? 'tribute post for the league champion' : 'end-of-season review of the whole league'}. Check it and return the final version.
+Check and fix:
+1. Every name, number, score, record, seed, opponent and history claim must be in the brief or league memory and correct. Fix or remove anything wrong or unsupported. Never add a fact that is not in the brief.
+2. No jokes about health, money struggles or family. No quotes from books or films. Private background notes may appear only as a light touch, never word for word.
+3. ${kind === 'champion' ? 'It must be nothing but great praise for the champion: remove any teasing, roasting or backhanded compliment. Make it grand, warm and vivid.' : 'It must be funny, warm and affectionate, and cover the whole league: every one of the ten managers gets at least a line. Fix flat, repetitive or confusing writing.'}
+4. Length: ${kind === 'champion' ? 'between 620 and 720 words (never under 600)' : 'between 600 and 720 words (never under 560)'}, plain text, paragraphs separated by a blank line, no bullets, no bold.
+${kind === 'champion' ? '5. Rewrite "scene" as one or two sentences describing a picture of ONLY the champion, alone, as a heroic joyful cartoon in a Middle-earth style scene of triumph that matches the final post, raising a golden ring-shaped trophy. No other people, no text, no exact film characters.' : '5. Keep "gist" accurate and up to 150 words, rich in facts.'}
+Return ONLY one JSON object, no commentary, no code fences: ${kind === 'champion' ? '{"head":"headline","body":"paragraphs separated by a blank line","scene":"...","changes":"one sentence on what you fixed, or none"}' : '{"head":"headline","body":"paragraphs separated by a blank line","gist":"...","changes":"one sentence on what you fixed, or none"}'}`;
+const finalCheck = (x, kind) => {
+  if (!x || !x.head || typeof x.body !== 'string') throw new Error('missing head or body');
+  const body = x.body.replace(/\*\*/g, '').trim(), w = body.split(/\s+/).length, min = kind === 'champion' ? 600 : 560;
+  if (w < min || w > 900) throw new Error(`the post is ${w} words, wanted ${kind === 'champion' ? '620 to 720' : '600 to 720'} (never under ${min})`);
+  if (body.split(/\n\s*\n/).length < 4) throw new Error('needs more paragraphs, separated by blank lines');
+  const out = { head: String(x.head).trim(), body };
+  if (kind === 'champion') { if (typeof x.scene !== 'string' || x.scene.length < 20) throw new Error('missing scene'); out.scene = x.scene.trim(); }
+  else { if (typeof x.gist !== 'string' || x.gist.length < 40) throw new Error('missing gist'); out.gist = x.gist.trim().split(/\s+/).slice(0, 150).join(' '); }
+  return out;
+};
+async function finalPost(kind, system, ask, brief) { // 1. write, 2. a second pass checks the facts, tone and length (the draft is kept if the check fails)
+  let draft = null, err = '';
+  for (let t = 0; t < 3 && !draft; t++) {
+    try { draft = finalCheck(jsonObj(await claudeText(system, ask + (err ? `\n\nYour previous answer was rejected: ${err}. Fix that and return the JSON object again.` : ''))), kind); }
+    catch (e) { err = e.message; console.warn(`${kind} draft attempt ${t + 1} failed:`, err); }
+  }
+  if (!draft) throw new Error(`no valid ${kind} post after 3 attempts: ${err}`);
+  err = '';
+  for (let t = 0; t < 2; t++) {
+    try {
+      const r = jsonObj(await claudeText(finalReviewSystem(kind), `LEAGUE BRIEF:\n${brief}\n\nDRAFT:\nHeadline: ${draft.head}\n\n${draft.body}\n\n${kind === 'champion' ? 'Current scene idea: ' + draft.scene : 'Current gist: ' + draft.gist}` + (err ? `\n\nYour previous answer was rejected: ${err}. Fix that and return the JSON object again.` : '')));
+      const fin = finalCheck(r, kind); console.log(`reviewed the ${kind} post: ${String(r.changes || 'none').slice(0, 200)}`); return fin;
+    } catch (e) { err = e.message; console.warn(`${kind} review attempt ${t + 1} failed:`, err); }
+  }
+  console.warn(`the ${kind} review failed twice: keeping the first draft`);
+  return draft;
+}
+export async function championStep(brief, season, champ, post, now = Date.now()) { // the champion's picture: only the champion
+  if (!process.env.OPENAI_API_KEY) { console.log('OPENAI_API_KEY not set: skipping the champion picture'); return; }
+  const key = `s${season}-champion`;
+  let list = []; try { list = JSON.parse(fs.readFileSync('posters.json', 'utf8')); if (!Array.isArray(list)) list = []; } catch {}
+  if (list.some(x => x.key === key)) { console.log('champion picture already made for', key); return; }
+  const ph = costumeRef(champ), photos = ph ? [ph] : [];
+  fs.mkdirSync('posters', { recursive: true });
+  const scene = `${post.scene} The only person in the picture is ${champ}${photos.length ? ', drawn as the costumed character in the attached picture' : ''}.`;
+  const png = await makeImage(scene + ' ' + styleFor(41, 3), photos), file = `posters/${key}.png`;
+  fs.writeFileSync(file, png);
+  list.unshift({ key, kind: 'champion', season, date: new Date(now).toISOString(), head: post.head, caption: '', facts: '', scene, file, managers: [champ] });
+  fs.writeFileSync('posters.json', JSON.stringify(list.slice(0, 400), null, 1));
+  console.log('made champion picture', file);
+}
+async function finalStep(brief, season, week) {
+  const g = re => ((brief.match(re) || [])[1] || '').trim();
+  const champ = g(/Champion: ([^.]+)\./), second = g(/Runner-up: ([^.]+)\./);
+  if (!champ) { console.log('Season is over but no champion name in the brief: nothing to write.'); return; }
+  let old = []; try { old = JSON.parse(fs.readFileSync('stories.json', 'utf8')); if (!Array.isArray(old)) old = old.stories || []; } catch {}
+  const kc = `s${season}-champion`, ks = `s${season}-season-recap`, have = k => old.some(s => s.key === k && !s.retired && s.body);
+  let mem = ''; try { mem = '\n\nLEAGUE MEMORY (gists of earlier stories, for callbacks):\n' + old.filter(s => /recap|season|playoffs|toilet/i.test(s.tag || '')).slice(0, 24).map(s => `${s.head}: ${s.gist || String(s.body).slice(0, 260)}`).join('\n'); } catch {}
+  const fresh = [], now = Date.now();
+  if (!have(kc)) {
+    const p = await finalPost('champion', CSYSTEM, `Write the tribute post for the champion, ${champ}.\n\n${brief}${mem}`, brief + mem);
+    fresh.push({ key: kc, tag: 'Champion', head: p.head, managers: [champ], body: p.body, gist: `${champ} won the ${season} league championship. ` + p.body.split(/\s+/).slice(0, 40).join(' '), date: new Date(now - 60000).toISOString() });
+    try { await championStep(brief, season, champ, p); } catch (e) { console.warn('champion picture skipped:', e.message); }
+    RECAP_STORY = fresh[fresh.length - 1];
+  } else console.log('The champion post is already written.');
+  if (!have(ks)) {
+    const p = await finalPost('season', SRSYSTEM, `Write the ${season} season review.\n\n${brief}${mem}`, brief + mem);
+    fresh.push({ key: ks, tag: 'Season Recap', head: p.head, managers: [champ, second].filter(Boolean), body: p.body, gist: p.gist, date: new Date(now - 120000).toISOString() });
+    try { await seasonStep(brief, season); } catch (e) { console.warn('season picture skipped:', e.message); }
+  } else console.log('The season recap is already written.');
+  if (fresh.length) {
+    const keys = new Set(fresh.map(x => x.key));
+    fs.writeFileSync('stories.json', JSON.stringify(fresh.concat(old.filter(s => !keys.has(s.key))).sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, KEEP), null, 1));
+    console.log(`wrote ${fresh.length} end-of-season post(s): ` + fresh.map(x => x.tag).join(', '));
+    try { await discordStep(fresh.find(x => x.tag === 'Champion') || null, 'champion'); } catch (e) { console.warn('Discord post skipped:', e.message); }
+  }
+  try { await writeupStep(WRITE.filter(x => x.key === 'poster-records'), (process.env.MANAGER_NOTES || '').trim(), brief); } catch (e) { console.warn('write-ups skipped:', e.message); } // the records poster stays
+}
+// ---- Draft day (the morning of the draft): one predictions post. The day after: ten reviews, one per manager. Both written by Claude, fact-checked by a second pass, each with its own picture. ----
+const PREVSYSTEM = `You write ONE post for the website of a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme). It goes up on the morning of the league's draft and makes the league's predictions: who wins the draft, who loses it, who has the best picks and the worst. You are a savage, very funny league columnist.
+Rules:
+- Return ONLY one JSON object, no commentary, no code fences: {"head":"headline","body":"paragraph one\\n\\nparagraph two","scene":"..."}.
+- The body is 1,000 to 1,100 words (never under 950), 9 to 12 paragraphs, no bullet lists, no bold, no section labels.
+- Make bold, specific predictions, each backed by facts in the brief (the slot, the snake position and back-to-back picks at the turn, the picks held in rounds 1 to 3, extra or missing picks from trades, how they finished last season, league history): who wins the draft, who loses it, who holds the best set of picks and who the worst, the best and worst draft slot, who will reach, who will panic, who will fall asleep at the wheel. Every one of the ten managers gets at least a few sentences.
+- Nobody has drafted yet. Do NOT name real NFL players, predict which players are taken, or claim anything about player stats, injuries or rankings: you do not know this year's player pool. Predict from the slots, the pick ownership, the trades, the league history and each manager's habits as shown in the brief.
+- Roast fantasy football performance, drafting decisions and the draft slot without mercy, but never joke about health, money struggles or family. Teasing about fandom, quirks and league history is fine.
+- Use ONLY the facts, numbers and names in the brief. Never invent trades, picks, scores or events. Double-check every pick number. Never quote lines from books or films. No emoji.
+- The private background notes may be used only as a light quip, only where it is funny and flows, never listed or repeated word for word.
+- "scene" is one or two sentences describing a funny picture for this post: a grand Middle-earth style hall with a giant draft board, the league's managers gathered tensely around a huge round table just before the draft begins. Family friendly, no text or lettering, no exact film characters.`;
+const REVSYSTEM = `You write ONE post for the website of a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme): a review of ONE manager's draft, now that the whole draft is finished. The request names the manager and gives every pick of the draft. You are a savage, very funny league columnist.
+Rules:
+- Return ONLY one JSON object, no commentary, no code fences: {"head":"headline","body":"paragraph one\\n\\nparagraph two","scene":"..."}.
+- The body is 700 to 770 words (never under 660), 6 to 8 paragraphs, no bullet lists, no bold, no section labels.
+- Review the draft: give a letter grade (for example B-), walk through their early picks round by round, then the middle and the late rounds, any keepers, which positions they took and when (a kicker early, waiting on a quarterback), how that compares with the other managers' drafts on the board, what the slot and the traded picks did for them, and how it matched or broke the predictions about them in the request.
+- Use ONLY the players, positions, teams, rounds and pick numbers in the data. Do NOT claim anything about how good a player is, stats, injuries, age or rankings beyond what the data shows. Judge WHEN they took a position and WHAT strategy they ran. Never invent a pick. Double-check every pick number.
+- Roast fantasy football decisions without mercy but fairly, and never joke about health, money struggles or family. Teasing about fandom, quirks and league history is fine. Never quote lines from books or films. No emoji.
+- The private background notes may be used only as a light quip, only where it is funny and flows, never listed or repeated word for word.
+- Do not reuse the jokes, openings or sentence shapes of the reviews already written (listed in the request). Do not start with the manager's name.
+- "scene" is one or two sentences describing a funny picture of THIS manager reacting to the main theme of their draft (a big early gamble, a pile of late-round kickers, a steal, a disaster), in a Middle-earth style scene. Family friendly, no text or lettering, no exact film characters.`;
+const draftReviewSystem = kind => `You are the fact-checking editor for the blog of a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme). You get the FACTS (the only source of truth) and a draft ${kind === 'preview' ? 'predictions post written on the morning of the draft, before any pick was made' : "review of one manager's finished draft"}. Check it and return the final version.
+Check and fix:
+1. Every name, slot, round, pick number, trade and history claim must be in the facts and correct. Fix or remove anything wrong or unsupported. Never add a fact that is not in the facts.
+2. ${kind === 'preview' ? 'No real NFL player names and no claims about player stats, injuries or rankings: remove them. Predictions must rest on slots, pick ownership, trades and league history.' : 'Nothing about how good a player is, stats, injuries, age or rankings beyond what the data shows: remove it. Judgments are about WHEN and WHAT position was taken, and strategy.'}
+3. No jokes about health, money struggles or family. No quotes from books or films. Private background notes may appear only as a light quip, never word for word.
+4. It must stay savage and very funny about fantasy football decisions, and ${kind === 'preview' ? 'give every one of the ten managers a few sentences' : 'include a letter grade'}. Tighten flat, repetitive or confusing writing.
+5. Length: ${kind === 'preview' ? 'between 1,000 and 1,100 words (never under 950)' : 'between 700 and 770 words (never under 660)'}, plain text, paragraphs separated by a blank line, no bullets, no bold.
+6. Rewrite "scene" as one or two sentences describing a funny picture that matches the final post's main theme: ${kind === 'preview' ? 'a grand Middle-earth style hall with a giant draft board and the managers around a round table before the draft' : 'this manager reacting to the main theme of their draft'}. Family friendly, no text or lettering, no exact film characters.
+Return ONLY one JSON object, no commentary, no code fences: {"head":"headline","body":"paragraphs separated by a blank line","scene":"...","changes":"one sentence on what you fixed, or none"}`;
+async function draftAiPost({ label, system, kind, ask, facts, lo, hi, minParas }) {
+  const check = x => {
+    if (!x || !x.head || typeof x.body !== 'string') throw new Error('missing head or body');
+    const body = x.body.replace(/\*\*/g, '').trim(), w = body.split(/\s+/).length;
+    if (w < lo || w > hi) throw new Error(`the post is ${w} words, wanted ${kind === 'preview' ? '1,000 to 1,100' : '700 to 770'} (never under ${lo})`);
+    if (body.split(/\n\s*\n/).length < minParas) throw new Error('needs more paragraphs, separated by blank lines');
+    if (typeof x.scene !== 'string' || x.scene.length < 20) throw new Error('missing scene');
+    return { head: String(x.head).trim(), body, scene: x.scene.trim() };
+  };
+  let draft = null, err = '';
+  for (let t = 0; t < 3 && !draft; t++) {
+    try { draft = check(jsonObj(await claudeText(system, ask + (err ? `\n\nYour previous answer was rejected: ${err}. Fix that and return the JSON object again.` : '')))); }
+    catch (e) { err = e.message; console.warn(`${label} draft attempt ${t + 1} failed:`, err); }
+  }
+  if (!draft) throw new Error(`no valid ${label} after 3 attempts: ${err}`);
+  err = '';
+  for (let t = 0; t < 2; t++) {
+    try {
+      const r = jsonObj(await claudeText(draftReviewSystem(kind), `FACTS:\n${facts}\n\nDRAFT POST (${label}):\nHeadline: ${draft.head}\n\n${draft.body}\n\nCurrent scene idea: ${draft.scene}` + (err ? `\n\nYour previous answer was rejected: ${err}. Fix that and return the JSON object again.` : '')));
+      const fin = check(r); console.log(`reviewed ${label}: ${String(r.changes || 'none').slice(0, 200)}`); return fin;
+    } catch (e) { err = e.message; console.warn(`${label} review attempt ${t + 1} failed:`, err); }
+  }
+  console.warn(`the ${label} review failed twice: keeping the first draft`);
+  return draft;
+}
+const MANAGER_NAMES = ['Tadhg', 'Chandler', 'Hailey', 'Bryce', 'David', 'Jason', 'Llorente', 'JP', 'TY', 'Dambro'];
+function saveDraftExtra(entries) {
+  let a = []; try { a = JSON.parse(fs.readFileSync('draftextra.json', 'utf8')); if (!Array.isArray(a)) a = []; } catch {}
+  const keys = new Set(entries.map(x => x.key));
+  fs.writeFileSync('draftextra.json', JSON.stringify(entries.concat(a.filter(x => !keys.has(x.key))), null, 1) + '\n');
+}
+// the schedule runs every day of the possible draft week; only the real draft day (the Sunday before Labor Day) and the day after do anything
+function draftWeekCheck(mode) {
+  if (process.env.GITHUB_EVENT_NAME !== 'schedule') return true; // a run started by hand always goes ahead
+  const et = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' })), y = et.getFullYear();
+  const d = new Date(Date.UTC(y, 8, 1)); while (d.getUTCDay() !== 1) d.setUTCDate(d.getUTCDate() + 1); // Labor Day
+  const labor = new Date(y, 8, d.getUTCDate()), draft = new Date(y, 8, d.getUTCDate() - 1), today = new Date(y, et.getMonth(), et.getDate());
+  const ok = mode === 'preview' ? today.getTime() === draft.getTime() : today.getTime() === labor.getTime();
+  if (!ok) console.log(`Today is not ${mode === 'preview' ? 'draft day' : 'the day after the draft'}: nothing to do.`);
+  return ok;
+}
+async function draftDayWrite() {
+  if (!draftWeekCheck('preview')) return;
+  let o; try { o = JSON.parse(fs.readFileSync('draft-order.json', 'utf8')); } catch { throw new Error('draft-order.json is missing: the April draw has to happen first'); }
+  let brief = await withPage(async page => { await page.evaluate(x => { DRAFT_ORDER = x; }, o); return page.evaluate(() => draftBrief()); });
+  if (process.env.MANAGER_NOTES) brief += '\n\n' + process.env.MANAGER_NOTES.trim();
+  let mem = ''; try { const all = JSON.parse(fs.readFileSync('stories.json', 'utf8')); mem = '\n\nLEAGUE MEMORY (gists of earlier stories, for callbacks):\n' + all.filter(s => /recap|season|champion/i.test(s.tag || '')).slice(0, 14).map(s => `${s.head}: ${s.gist || String(s.body).slice(0, 260)}`).join('\n'); } catch {}
+  const post = await draftAiPost({ label: 'the Draft Day post', system: PREVSYSTEM, kind: 'preview', ask: `Write the Draft Day predictions post.\n\n${brief}${mem}`, facts: brief + mem, lo: 950, hi: 1300, minParas: 8 });
+  let file = '';
+  if (process.env.OPENAI_API_KEY) {
+    try {
+      const refs = MANAGER_NAMES.map(n => [n, costumeRef(n)]).filter(x => x[1]);
+      const scene = post.scene + (refs.length ? ' The managers shown are ' + refs.map((x, i) => `${x[0]} (the costumed character in attached picture ${i + 1})`).join(', ') + '.' : '');
+      const png = await makeImage(scene + ' ' + styleFor(42, 3), refs.map(x => x[1]));
+      fs.mkdirSync('posters', { recursive: true }); file = `posters/draft-day-${o.year}.png`; fs.writeFileSync(file, png); console.log('made', file);
+    } catch (e) { console.warn('Draft Day picture skipped:', e.message.slice(0, 150)); }
+  }
+  saveDraftExtra([{ key: `draftday-${o.year}`, year: String(o.year), kind: 'preview', tag: 'Draft Day', pick: 0, managers: [], head: post.head, body: post.body, scene: post.scene, file, date: new Date(Date.now() - 60000).toISOString() }]);
+  console.log('wrote the Draft Day post for ' + o.year);
+}
+async function draftReviewWrite() {
+  if (!draftWeekCheck('review')) return;
+  let o; try { o = JSON.parse(fs.readFileSync('draft-order.json', 'utf8')); } catch { throw new Error('draft-order.json is missing'); }
+  const info = await withPage(page => page.evaluate(() => ({ lid: LEAGUE_ID, teams: Object.fromEntries(Object.entries(teams).map(([id, t]) => [id, t.name])) })));
+  const get = async u => { const r = await fetch('https://api.sleeper.app/v1' + u); if (!r.ok) throw new Error('Sleeper said ' + r.status + ' for ' + u); return r.json(); };
+  const drafts = (await get(`/league/${info.lid}/drafts`)).sort((a, b) => (b.start_time || 0) - (a.start_time || 0));
+  const d = drafts[0]; if (!d) throw new Error('Sleeper shows no draft for this league (is the league ID the new season?)');
+  if (d.status !== 'complete') { console.log(`The Sleeper draft is "${d.status}", not complete yet: no reviews written. Run draft = review by hand once it is done.`); return; }
+  const picks = (await get(`/draft/${d.draft_id}/picks`)).filter(p => info.teams[p.roster_id]);
+  if (picks.length < 50) throw new Error('only ' + picks.length + ' picks found');
+  const nm = p => info.teams[p.roster_id], pl = p => { const m = p.metadata || {}; return `${[m.first_name, m.last_name].filter(Boolean).join(' ') || 'unknown player'} (${m.position || '?'}, ${m.team || '?'})`; };
+  const line = p => `R${p.round} #${p.pick_no}: ${pl(p)}${p.is_keeper ? ' [keeper]' : ''}`;
+  const board = 'THE WHOLE DRAFT, pick by pick (round, overall pick, player, position, NFL team, and who took him):\n' + picks.slice().sort((a, b) => a.pick_no - b.pick_no).map(p => `${line(p)} - ${nm(p)}`).join('\n');
+  let brief = await withPage(async page => { await page.evaluate(x => { DRAFT_ORDER = x; }, o); return page.evaluate(() => draftBrief()); });
+  if (process.env.MANAGER_NOTES) brief += '\n\n' + process.env.MANAGER_NOTES.trim();
+  let pre = ''; try { const a = JSON.parse(fs.readFileSync('draftextra.json', 'utf8')); const p = a.find(x => x.kind === 'preview' && String(x.year) === String(o.year)); if (p) pre = `\n\nTHE PRE-DRAFT PREDICTIONS the league site published on draft morning (compare with what really happened):\n${p.body}`; } catch {}
+  const out = []; const names = o.order.map(x => x.name);
+  for (let i = 0; i < names.length; i++) {
+    const n = names[i], mine = picks.filter(p => nm(p) === n).sort((a, b) => a.pick_no - b.pick_no);
+    if (!mine.length) { console.warn('no picks found for', n); continue; }
+    const facts = `${brief}${pre}\n\n${board}\n\nTHE PICKS OF ${n} (slot ${i + 1}):\n${mine.map(line).join('\n')}`;
+    const prior = out.length ? '\n\nREVIEWS ALREADY WRITTEN (do not reuse their jokes, openings or sentence shapes):\n' + out.map(p => `- ${p.head} / opens: ${p.body.split(/\s+/).slice(0, 14).join(' ')}...`).join('\n') : '';
+    const post = await draftAiPost({ label: `${n}'s draft review`, system: REVSYSTEM, kind: 'review', ask: `Write the draft review for ${n}, who drew slot ${i + 1} of 10.\n\n${facts}${prior}`, facts, lo: 660, hi: 900, minParas: 5 });
+    let file = '';
+    if (process.env.OPENAI_API_KEY) {
+      try {
+        const ph = costumeRef(n), png = await makeImage(post.scene + (ph ? ` ${n} is drawn as the costumed character in the attached picture.` : '') + ' ' + styleFor(i + 7, 5), ph ? [ph] : []);
+        fs.mkdirSync('posters', { recursive: true }); file = `posters/draft-review-${o.year}-${i + 1}.png`; fs.writeFileSync(file, png); console.log('made', file);
+      } catch (e) { console.warn('picture skipped for', n, e.message.slice(0, 150)); }
+    }
+    out.push({ key: `draftreview-${o.year}-${i + 1}`, year: String(o.year), kind: 'review', tag: 'Draft Review', pick: i + 1, managers: [n], head: post.head, body: post.body, scene: post.scene, file, date: new Date(Date.now() - (i + 1) * 60000).toISOString() });
+    console.log(`wrote ${n}'s draft review: ${post.body.split(/\s+/).length} words`);
+  }
+  if (out.length) saveDraftExtra(out);
+  console.log(`wrote ${out.length} draft reviews for ${o.year}`);
+}
 async function main() {
   if (process.env.DRAFT_MODE === 'portraits') return portraitsStep();
   if (process.env.DRAFT_MODE === 'standees') return standeesStep();
@@ -570,6 +791,8 @@ async function main() {
   if (process.env.DRAFT_MODE === 'chars') return charsStep();
   if (process.env.DRAFT_MODE === 'draw') return draftDraw();
   if (process.env.DRAFT_MODE === 'posts') return draftWrite();
+  if (process.env.DRAFT_MODE === 'preview') return draftDayWrite();
+  if (process.env.DRAFT_MODE === 'review') return draftReviewWrite();
   if (!process.env.ANTHROPIC_API_KEY && !process.env.API_URL) throw new Error('ANTHROPIC_API_KEY is not set');
   let brief = await getBrief();
   // the champion is decided: start the off-season clock (runs stop 7 days later and come back on the next September 6)
@@ -605,6 +828,7 @@ async function main() {
   const names = [...brief.matchAll(/^\d+\. (\w+),/gm)].map(x => x[1]);
   const week = (brief.match(/Current week: (\d+)/) || [])[1] || '0', season = (brief.match(/Season: (\d{4})/) || [])[1] || '';
   if (names.length < 4) throw new Error('could not read standings from the brief');
+  if (OVER) { await finalStep(brief, season, week); return; } // after the championship: only the Champion post and the Season Recap (no weekly recap, pick, Comic Desk, matchup or stat posts)
   let stories, err = '';
   for (let t = 0; t < 3 && !stories; t++) {
     try { stories = parseStories(await ask(brief, err ? `\nYour previous answer was rejected: ${err}. Fix that and return the JSON array again.` : ''), names); }
@@ -644,7 +868,7 @@ async function main() {
   try {
     const items = WRITE.slice();
     let pics = []; try { pics = JSON.parse(fs.readFileSync('posters.json', 'utf8')); } catch {}
-    const c = Array.isArray(pics) && pics.find(x => x.kind !== 'pick' && x.kind !== 'recap' && x.kind !== 'season');
+    const c = Array.isArray(pics) && pics.find(x => x.kind !== 'pick' && x.kind !== 'recap' && x.kind !== 'season' && x.kind !== 'champion');
     if (c) { const key = 'poster-comic-' + String(c.key).replace(/[^a-z0-9-]/gi, '-'); items.push({ key, sig: key, tag: 'Comic Desk', head: c.head, facts: `${c.caption} ${c.facts || ''} The picture shows: ${c.scene || ''} Tell it as ${DEVICES[(Number(c.week) + 4) % DEVICES.length]}, keeping every fact true.`, words: [400, 520] }); }
     await writeupStep(items, (process.env.MANAGER_NOTES || '').trim(), brief);
   } catch (e) { console.warn('write-ups skipped:', e.message); }

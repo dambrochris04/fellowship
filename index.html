@@ -51,6 +51,7 @@ h1{font-family:'Cinzel Decorative','Cinzel',Georgia,serif;font-weight:900;font-s
 #status{position:relative;display:inline-block;margin-top:14px;padding:4px 20px;border:1px solid var(--gold);border-radius:99px;font-size:clamp(17px,2.6vw,22px);color:#efe4bd;background:rgba(14,17,10,.6)}
 nav{position:sticky;top:0;z-index:5;display:flex;justify-content:center;flex-wrap:wrap;gap:8px;padding:10px;background:linear-gradient(#1a1f12,#0e110a);border-bottom:1px solid #3a3320}
 nav button{display:flex;align-items:center;gap:8px;font:700 15px 'Cinzel',serif;padding:8px 16px;color:#d8cba0;background:#232a18;border:1px solid #5a4a22;border-radius:3px;cursor:pointer}
+nav button[hidden]{display:none!important}
 nav button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav button[aria-selected=true]{color:#1a1408;background:linear-gradient(#e0b552,#b98a2c);border-color:#f0cf7a;box-shadow:0 0 14px rgba(199,154,58,.55)}
 button:focus-visible{outline:3px solid #f0cf7a;outline-offset:2px}
@@ -1225,10 +1226,11 @@ function renderDraftPicks() {
 }
 $('dsTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('#dsTabs button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('dsLot').hidden = b.dataset.ds !== 'lot'; $('dsPicks').hidden = b.dataset.ds !== 'picks'; $('dsRoad').hidden = b.dataset.ds !== 'road'; };
 /* ---------- Draft reveal: "The Fellowship on the Road". The order comes from draft-order.json, written by the April 12th job. ---------- */
-let DRAFT_ORDER = null, DRAFT_POSTS = [], RD = null, RD_DEMO = null;
+let DRAFT_ORDER = null, DRAFT_POSTS = [], DRAFT_EXTRA = [], RD = null, RD_DEMO = null;
 async function loadDraftFiles() {
   try { const r = await fetch('draft-order.json?' + Date.now(), { cache: 'no-store' }); if (r.ok) { const o = await r.json(); if (o && Array.isArray(o.order) && o.order.length === 10) DRAFT_ORDER = o; } } catch (e) { /* no file yet is fine */ }
   try { const r = await fetch('draftposts.json?' + Date.now(), { cache: 'no-store' }); if (r.ok) { const o = await r.json(); if (Array.isArray(o)) DRAFT_POSTS = o; } } catch (e) {}
+  try { const r = await fetch('draftextra.json?' + Date.now(), { cache: 'no-store' }); if (r.ok) { const o = await r.json(); if (Array.isArray(o)) DRAFT_EXTRA = o; } } catch (e) {}
 }
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 /* The lottery: draw the 1st pick using the odds, remove the winner, rescale what is left, and draw again until everyone has a spot. */
@@ -1304,7 +1306,7 @@ try { [['banner.jpg', 'bn'], ['backdrop.jpg', 'bd']].forEach(([f, k]) => { const
 function renderDraftRoad() {
   const box = $('dsRoad'), btn = document.querySelector('#dsTabs [data-ds=road]'); if (!box || !btn) return;
   const on = draftOn() && Object.keys(teams).length >= 10; btn.hidden = !on;
-  try { const nav = document.querySelector('nav[role=tablist]'), tb = nav && nav.querySelector('[data-tab=odds]'); if (tb) { if (!tb._home) tb._home = tb.nextElementSibling; if (on && nav.firstElementChild !== tb) nav.insertBefore(tb, nav.firstElementChild); else if (!on && nav.firstElementChild === tb) nav.insertBefore(tb, tb._home); } } catch (e) {} // the Draft tab leads the menu while the reveal is up
+  try { applyTabPlan(); } catch (e) {} // the Draft tab leads the menu while the reveal is up (see the tab schedule below)
   if (!on) { if (RD) { cancelAnimationFrame(RD.raf); RD = null; box.innerHTML = ''; } if (!box.hidden) $('dsTabs').querySelector('[data-ds=lot]').click(); return; }
   const O = draftObj(); if (RD && RD.key === O.year + '-' + O.seed) return;
   if (!window._userTab) { try { showTab('odds'); } catch (e) {} } // the Draft tab opens by default while the reveal is up
@@ -1350,7 +1352,24 @@ function rdFinish(quiet) {
   <h3>Every pick, round by round</h3><p class="sub">The draft is a snake, so the order reverses every round. Orange picks were traded; the owner is shown, with the original owner underneath. The number is the overall pick.</p><div class="rdbw"><table class="rdbd"><thead>${head}</thead><tbody>${brd}</tbody></table></div>
   <p class="sub rdseed">Fair draw: seed ${esc(String(O.seed))}. ${esc(O.method || '')} The draw code is public in this site's repository.</p>`;
 }
+/* Draft Day post (that morning) and the ten draft reviews (the day after): they replace everything else on the Live tab until the first NFL game day at 6 am */
+function draftExtraList(now) {
+  if (!DRAFT_ORDER || !DRAFT_EXTRA.length) return [];
+  const W = offseasonWindow(now), prev = /[?&]preview\b/.test(location.search);
+  if (!prev && now >= W.start) return [];
+  const ok = x => x && x.body && String(x.year) === String(DRAFT_ORDER.year) && (prev || now >= Date.parse(x.date));
+  const rev = DRAFT_EXTRA.filter(x => x.kind === 'review' && ok(x)).sort((a, b) => a.pick - b.pick), pre = DRAFT_EXTRA.filter(x => x.kind === 'preview' && ok(x));
+  const use = rev.length ? rev : pre; if (!use.length) return [];
+  const fmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b class="k">$1</b>');
+  return use.map((e, i) => {
+    const paras = String(e.body).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean), deck = paras[0].length > 230 ? paras[0].slice(0, 227).replace(/\s+\S*$/, '') + '...' : paras[0];
+    const id = Object.keys(teams).map(Number).find(x => String(teams[x].name).toLowerCase() === String((e.managers || [])[0] || '').toLowerCase()), t = Date.parse(e.date) || now;
+    return { tag: e.tag || (e.kind === 'review' ? 'Draft Review' : 'Draft Day'), kind: 'league', head: esc(e.head), body: `<p>${fmt(deck)}</p>`, pri: 200 - i, m: id != null ? [id] : null, story: paras.map(x => `<p>${fmt(x)}</p>`).join(''), key: e.key, lore: 'done', hook: e.head, ts: Math.min(t, now - 60000) - i * 60000, poster: !!e.file, img: e.file ? `<div class="comic"><img src="${esc(e.file)}" alt="${esc(e.head)}" loading="lazy"></div>` : null };
+  });
+}
 function draftPostList(now) {
+  const ex = draftExtraList(now); if (ex.length) return ex;
+  if (DRAFT_ORDER && now >= offseasonWindow(now).draft && !/[?&]preview\b/.test(location.search)) return []; // draft day on: the April slot posts come down
   const dp = draftPostsOn(); if (!dp.length) return [];
   const fmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b class="k">$1</b>');
   return dp.slice().sort((a, b) => a.pick - b.pick).map((e, i) => {
@@ -1989,6 +2008,7 @@ const nowMs = () => NOW_OVERRIDE != null ? NOW_OVERRIDE : Date.now();
 function liveWin(pick) {
   try {
     if (/[?&]preview\b/.test(location.search)) return true;
+    if (pick && pickHold()) return false; // Week 1: Gandalf's Pick waits for the morning of the first game
     const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(new Date(nowMs())).reduce((o, x) => (o[x.type] = x.value, o), {});
     const d = p.weekday, h = (+p.hour % 24) + (+p.minute) / 60;
     if (d === 'Thu' || d === 'Fri') return true;
@@ -2796,6 +2816,7 @@ function buildPosts() {
     add(e.tag || 'Story', 'league', esc(e.head), `<p>${fmt(deck)}</p>`, 96, ids.length ? ids : null, paras.map(paraHtml).join(''), 'x-' + (e.key || i));
     const p = P[P.length - 1]; p.lore = 'done'; p.hook = e.head; const t = Date.parse(e.date); if (t) p.ts = Math.min(t, now - 60000);
     if (/^rivalry recap$/i.test(e.tag || '')) p.pri = 40;
+    if (/^champion$/i.test(e.tag || '')) { const ci = (COMICS || []).find(x => x.kind === 'champion'); if (ci) { p.img = `<div class="comic"><img src="${esc(ci.file)}" alt="${esc(e.head)}" loading="lazy"></div>`; } p.pin = true; p.pri = 300; }
     if (/^season recap$/i.test(e.tag || '')) { const si = (COMICS || []).find(x => x.kind === 'season'); if (si) p.img = `<div class="comic"><img src="${esc(si.file)}" alt="${esc(e.head)}" loading="lazy"></div>`; p.pin = true; p.pri = 299; }
     if (/^weekly recap$/i.test(e.tag || '')) { p.slot = 1; p.poster = true; const ri = (COMICS || []).find(x => x.kind === 'recap'); p.img = ri ? `<div class="comic"><img src="${esc(ri.file)}" alt="${esc(e.head)}" loading="lazy"></div>` : (recapPoster() || null); }
     if (isG(e) && ids.length === 2) { const ll = gandalfLive(ids[0], ids[1]); if (ll) { p.body += ll; p.story += ll; } }
@@ -3287,7 +3308,7 @@ function buildPosts() {
     q.img = posterWin(c.topS.rid, c.botS.rid, { kick: 'LOPSIDED TRADE ALERT', label: 'ON PAPER, BY SCORING SO FAR', score: '+' + c.diff.toFixed(1), line: 'points per game', foot: `${c.topS.name} and ${c.botS.name} made a deal` });
   } catch (e) { console.warn('trade poster skipped', e); } }
 
-  const comicOK = x => x.kind !== 'pick' && x.kind !== 'recap' && x.kind !== 'season' && (!x.date || now - Date.parse(x.date) < 6 * 864e5);
+  const comicOK = x => x.kind !== 'pick' && x.kind !== 'recap' && x.kind !== 'season' && x.kind !== 'champion' && (!x.date || now - Date.parse(x.date) < 6 * 864e5);
   if (liveWin() && (COMICS || []).some(comicOK)) { try { // this week's funny picture, drawn by the image model in the weekly job
     const c = COMICS.find(comicOK), key = 'poster-comic-' + String(c.key).replace(/[^a-z0-9-]/gi, '-'), ids = Object.keys(res.scores).map(Number).filter(id => (c.managers || []).map(x => String(x).toLowerCase()).includes(String(res.name(id)).toLowerCase()));
     SC[key] = 86;
@@ -3334,7 +3355,7 @@ function buildPosts() {
   const wuApply = p => {
     if (!p.key) return;
     const sigOf = q => /^poster-comic-/.test(q.key) ? q.key : String(hsh(plainText(q.body))), fmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b class="k">$1</b>');
-    p.need = /^weekly recap$/i.test(p.tag || '') ? 600 : (/^poster-comic-/.test(p.key || '') || /^gandalf/i.test(p.tag || '')) ? 400 : 200;
+    p.need = /^weekly recap$|^champion$/i.test(p.tag || '') ? 600 : /^season recap$/i.test(p.tag || '') ? 500 : (/^poster-comic-/.test(p.key || '') || /^gandalf/i.test(p.tag || '')) ? 400 : 200;
     p.short = plainText(p.story).split(/\s+/).filter(Boolean).length < p.need;
     if (!(/^poster-/.test(p.key || '') || p.short)) return;
     p.sig = sigOf(p); p.orig = p.story;
@@ -3706,7 +3727,9 @@ function tradePics(sides) {
 }
 function renderLive() {
   const rk = p => p.tag === 'Primetime' ? 2 : p.pin ? 1 : 0;
-  const all = buildPosts().sort((a, b) => rk(b) - rk(a) || (b.ts || 0) - (a.ts || 0) || b.pri - a.pri), now = nowMs();
+  let all = buildPosts().sort((a, b) => rk(b) - rk(a) || (b.ts || 0) - (a.ts || 0) || b.pri - a.pri); const now = nowMs();
+  /* After the championship the Live tab holds only the Champion post, the Season Recap and the records poster (the April draft posts replace it later) */
+  if ((TAB_PHASE === 'over' || TAB_PHASE === 'draftday') && all.some(p => /^(champion|season recap|draft day|draft review)$/i.test(p.tag || ''))) all = all.filter(p => /^(champion|season recap|draft order|draft day|draft review)$/i.test(p.tag || '') || p.key === 'poster-records');
   // keep the live Primetime card, then only the 10 newest posts (pinned graphics first)
   const dayKey = new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
   const pinned = all.filter(p => rk(p) === 1).sort((a, b) => b.pri - a.pri), room = Math.max(0, 10 - pinned.length - all.filter(p => rk(p) === 2).length),
@@ -3743,6 +3766,7 @@ async function refreshLive() {
     const res = computeSeason({ teams, weeks, regEnd, isFinal, wb: WB, lb: LB, season: SEASON, playoffTeams: (lg.settings || {}).playoff_teams });
     { const pv = SEASON_RESULTS[SEASON]; if (pv) { if (pv.trades) { res.trades = pv.trades; } if (pv.pickups) { res.pickups = pv.pickups; } } }
     SEASON_RESULTS[SEASON] = res;
+    try { window.NFL_STATE = state; applyTabPlan(); } catch (e) {}
     await loadTrades(true).catch(() => {});
     renderWinnings(res); try { renderRankChart(); } catch (e) {} loadTradedPicks(); renderHistory(); renderSchedule(); if (liveDetail && !liveDetail.s) await Promise.all([loadPlayers(), loadProj()]); await loadPicks(); renderLive(); renderTicker(); renderPicks(); renderRace();
   } catch (e) { console.warn(e); }
@@ -4980,8 +5004,62 @@ async function loadHistory(league) {
   try { renderSchedule(); } catch (e) {}
 }
 
+/* ---------------- Tab schedule ----------------
+   Which tabs show, and in what order, depends on the stage of the year (all times Eastern):
+   reg      regular season: from 6 am on the day of the first NFL game of Week 1
+   po       playoffs: when Sleeper moves to the first playoff week
+   over     the season is decided: when the championship game ends. Gandalf's Pick, This Week and Schedule are hidden
+   draftday from 6 am on draft day (the Sunday before Labor Day) until 6 am on the day of the first NFL game. Only eight tabs show
+   During "over", the Draft tab leads the menu while the April draft reveal is up.
+   Test any stage: add ?phase=reg|po|over|draftday or ?asof=2027-09-05T10:00 to the address. ?preview shows every tab. */
+const TAB_PLANS = {
+  reg: ['live', 'picks', 'week', 'matchups', 'standings', 'race', 'managers', 'winnings', 'punish', 'odds', 'history', 'rules'],
+  po: ['live', 'picks', 'week', 'race', 'punish', 'winnings', 'odds', 'standings', 'matchups', 'managers', 'history', 'rules'],
+  over: ['live', 'race', 'punish', 'winnings', 'standings', 'odds', 'managers', 'history', 'rules'],
+  draftday: ['live', 'odds', 'standings', 'managers', 'winnings', 'punish', 'history', 'rules']
+};
+let TAB_HIDDEN = new Set(), TAB_PHASE = '';
+function offseasonWindow(now) { // draft day 6 am and the first NFL game day 6 am (Thursday after Labor Day, or the date Sleeper gives), for the calendar year of "now"
+  const y = +new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric' }).format(new Date(now));
+  const dow = new Date(Date.UTC(y, 8, 1)).getUTCDay(), mon = 1 + (8 - dow) % 7; // Labor Day is the first Monday of September
+  let start = Date.UTC(y, 8, mon + 3, 10); // 6 am Eastern (daylight time) is 10:00 UTC
+  try { const sd = window.NFL_STATE && window.NFL_STATE.season_start_date; if (sd && /^\d{4}-\d{2}-\d{2}/.test(sd)) { const t = Date.UTC(+sd.slice(0, 4), +sd.slice(5, 7) - 1, +sd.slice(8, 10), 10); if (Math.abs(t - start) <= 7 * 864e5) start = t; } } catch (e) {}
+  return { draft: Date.UTC(y, 8, mon - 1, 10), start };
+}
+function tabClock() {
+  try { const a = (location.search.match(/[?&]asof=([^&]+)/) || [])[1]; if (a) { let v = decodeURIComponent(a); if (!/T/.test(v)) v += 'T12:00'; if (!/[zZ]$|[+-]\d\d:?\d\d$/.test(v)) v += /-(0[4-9]|10)-/.test(v) ? '-04:00' : '-05:00'; const t = Date.parse(v); if (!isNaN(t)) return t; } } catch (e) {}
+  return nowMs();
+}
+function tabPhase(now) {
+  const f = (location.search.match(/[?&]phase=(reg|po|over|draftday)\b/) || [])[1]; if (f) return f;
+  const w = offseasonWindow(now); if (now >= w.draft && now < w.start) return 'draftday';
+  const r = typeof SEASON_RESULTS !== 'undefined' ? SEASON_RESULTS[SEASON] : null;
+  if (r && r.champion != null) return 'over';
+  return liveWeek > regEnd ? 'po' : 'reg';
+}
+function applyTabPlan() {
+  try {
+    const nav = document.querySelector('nav[role=tablist]'); if (!nav) return;
+    const forced = /[?&](phase|asof)=/.test(location.search), prev = /[?&]preview\b/.test(location.search), ready = dataReady || forced;
+    let phase = ready ? tabPhase(tabClock()) : (lsGet('fellowship-tabphase') || ''); // before the data is in, use the stage this device saw last time, so the menu does not jump
+    if (!phase || !TAB_PLANS[phase]) return;
+    if (ready && !forced) lsSet('fellowship-tabphase', phase);
+    let order = TAB_PLANS[phase].slice();
+    if (phase === 'over' && dataReady && Object.keys(teams).length >= 10 && draftOn()) order = ['odds'].concat(order.filter(x => x !== 'odds'));
+    if (prev) order = TAB_PLANS.reg.slice();
+    const all = Array.from(nav.querySelectorAll('button[data-tab]')), by = {}; all.forEach(b => { by[b.dataset.tab] = b; });
+    const full = order.concat(TAB_PLANS.reg.filter(t => !order.includes(t))), hidden = new Set(full.filter(t => !order.includes(t)));
+    if (all.map(b => b.dataset.tab).join() !== full.join()) full.forEach(t => { if (by[t]) nav.appendChild(by[t]); });
+    all.forEach(b => { b.hidden = hidden.has(b.dataset.tab); });
+    const changed = TAB_PHASE !== phase; TAB_HIDDEN = hidden; TAB_PHASE = phase;
+    if (changed && typeof renderLive === 'function' && dataReady) { try { renderLive(); } catch (e) {} }
+    const cur = nav.querySelector('button[aria-selected=true]'); if (cur && hidden.has(cur.dataset.tab)) showTab('live');
+  } catch (e) { console.warn('tab plan skipped', e); }
+}
+/* Gandalf's Pick for Week 1 is written on the Wednesday but only goes up on the morning of the first NFL game */
+function pickHold() { try { if (/[?&]preview\b/.test(location.search) || liveWeek !== 1) return false; return nowMs() < offseasonWindow(nowMs()).start; } catch (e) { return false; } }
 function showTab(name) {
-  if (!document.getElementById('p-' + name)) name = 'live';
+  if (!document.getElementById('p-' + name) || TAB_HIDDEN.has(name)) name = 'live'; // a link to a tab that is hidden right now opens the Live tab
   document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name));
   try { const nv = document.querySelector('nav'), ab = nv.querySelector('button[aria-selected=true]'); if (nv.scrollWidth > nv.clientWidth && ab) nv.scrollTo({ left: ab.offsetLeft - (nv.clientWidth - ab.offsetWidth) / 2, behavior: 'smooth' }); } catch (e) {}
   document.querySelectorAll('.panel').forEach(p => p.hidden = p.id !== 'p-' + name);
@@ -4991,18 +5069,20 @@ function showTab(name) {
 document.querySelector('nav').onclick = e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); };
 addEventListener('hashchange', () => showTab(location.hash.slice(1)));
 /* Direct links: add #recap, #comic or #pick to the site address to open that week's Weekly Recap (or Gandalf's Pick) straight away. */
-const DEEP = (location.hash.match(/^#(recap|pick|comic)$/) || [])[1] || '', DEEP_KEY = (() => { try { return decodeURIComponent((location.hash.match(/^#post=(.+)$/) || [])[1] || ''); } catch (e) { return ''; } })();
+const DEEP = (location.hash.match(/^#(recap|pick|comic|champion)$/) || [])[1] || '', DEEP_KEY = (() => { try { return decodeURIComponent((location.hash.match(/^#post=(.+)$/) || [])[1] || ''); } catch (e) { return ''; } })();
 let DEEP_DONE = false;
 function tryDeep() {
   if (DEEP_KEY && !DEEP_DONE) { DEEP_DONE = true; try { if (buildPosts().some(x => x.key === DEEP_KEY)) openStory(DEEP_KEY); } catch (e) { console.warn(e); } return; }
   if (!DEEP || DEEP_DONE) return; DEEP_DONE = true;
-  try { const re = DEEP === 'recap' ? /^weekly recap$/i : DEEP === 'comic' ? /^comic desk$/i : /^gandalf/i, p = buildPosts().find(x => re.test(x.tag || '')); if (p) openStory(p.key); } catch (e) { console.warn(e); }
+  try { const re = DEEP === 'recap' ? /^weekly recap$/i : DEEP === 'comic' ? /^comic desk$/i : DEEP === 'champion' ? /^champion$/i : /^gandalf/i, p = buildPosts().find(x => re.test(x.tag || '')); if (p) openStory(p.key); } catch (e) { console.warn(e); }
 }
+applyTabPlan();
 showTab(/^mgr=/.test(location.hash.slice(1)) ? 'managers' : (location.hash.slice(1) || 'live'));
 
 async function init() {
   try {
     const [league, users, rosters, state] = await Promise.all([j('/league/' + LEAGUE_ID), j('/league/' + LEAGUE_ID + '/users'), j('/league/' + LEAGUE_ID + '/rosters'), j('/state/nfl')]);
+    window.NFL_STATE = state;
     teams = buildTeams(users, rosters);
     renderRules(league);
     const off = state.season_type === 'post' || state.season_type === 'off' || String(state.season) !== String(league.season);
@@ -5042,7 +5122,7 @@ async function init() {
     SCORING_FIELD = recPts >= 1 ? 'pts_ppr' : recPts >= 0.5 ? 'pts_half_ppr' : 'pts_std';
     renderSchedule();
     initPicks();
-    renderLive(); renderTicker(); renderPicks(); renderRace();
+    renderLive(); renderTicker(); renderPicks(); renderRace(); applyTabPlan();
     loadDraftFiles().then(() => { renderLive(); renderDraftRoad(); }); loadExtraStories().then(() => { PK_READY.s = true; renderLive(); tryDeep(); renderPicks(); }); loadSnaps().then(() => renderLive()); loadComics().then(() => renderLive()); loadWriteups().then(() => renderLive()); loadPreds().then(() => { try { renderScorecard(); } catch (e) {} }); loadInjuries().then(() => renderLive());
     loadTrades().then(() => renderLive()).catch(e => console.warn(e));
     Promise.all([loadPlayers(), loadStats()]).then(() => { renderLive(); renderPicks(); }).catch(e => console.warn(e));
