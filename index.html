@@ -3356,7 +3356,7 @@ function buildPosts() {
   const wuApply = p => {
     if (!p.key) return;
     const sigOf = q => /^poster-comic-/.test(q.key) ? q.key : String(hsh(plainText(q.body))), fmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b class="k">$1</b>');
-    p.need = /^weekly recap$|^champion$/i.test(p.tag || '') ? 600 : /^season recap$/i.test(p.tag || '') ? 500 : (/^poster-comic-/.test(p.key || '') || /^gandalf/i.test(p.tag || '')) ? 400 : 200;
+    p.need = /^weekly recap$|^champion$/i.test(p.tag || '') ? 600 : /^season recap$/i.test(p.tag || '') ? 950 : (/^poster-comic-/.test(p.key || '') || /^gandalf/i.test(p.tag || '')) ? 400 : 200;
     p.short = plainText(p.story).split(/\s+/).filter(Boolean).length < p.need;
     if (!(/^poster-/.test(p.key || '') || p.short)) return;
     p.sig = sigOf(p); p.orig = p.story;

@@ -577,7 +577,7 @@ Rules:
 const SRSYSTEM = `You write the end-of-season review for the website of a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme). It looks back at the WHOLE season for the WHOLE league, and every one of the ten managers gets at least a line.
 Rules:
 - Return ONLY one JSON object, no commentary, no code fences: {"head":"The <real year> season in review","body":"paragraph one\\n\\nparagraph two","gist":"..."}.
-- The body is 620 to 720 words, 7 to 9 paragraphs, no bullet lists, no bold, no section labels. Never write fewer than 560 words.
+- The body is 1,000 to 1,100 words, 10 to 12 paragraphs, no bullet lists, no bold, no section labels. Never write fewer than 950 words.
 - Cover, using ONLY the facts in the brief and the league memory: how the season unfolded, the champion's path and the runner-up, third place, the regular-season winner, the most points, the Toilet Bowl and who takes the punishment, the best and worst weeks, streaks, the biggest storylines, predictions from earlier stories that came true or flopped, and a line on every manager.
 - Funny, warm and affectionate. Roasting fantasy performance is fine; never joke about health, money struggles or family. Never invent scores, trades or events. Never quote lines from books or films. No emoji.
 - The private background notes may be used only as a light quip, only where it is funny and flows, never listed or repeated word for word.
@@ -587,13 +587,13 @@ Check and fix:
 1. Every name, number, score, record, seed, opponent and history claim must be in the brief or league memory and correct. Fix or remove anything wrong or unsupported. Never add a fact that is not in the brief.
 2. No jokes about health, money struggles or family. No quotes from books or films. Private background notes may appear only as a light touch, never word for word.
 3. ${kind === 'champion' ? 'It must be nothing but great praise for the champion: remove any teasing, roasting or backhanded compliment. Make it grand, warm and vivid.' : 'It must be funny, warm and affectionate, and cover the whole league: every one of the ten managers gets at least a line. Fix flat, repetitive or confusing writing.'}
-4. Length: ${kind === 'champion' ? 'between 620 and 720 words (never under 600)' : 'between 600 and 720 words (never under 560)'}, plain text, paragraphs separated by a blank line, no bullets, no bold.
+4. Length: ${kind === 'champion' ? 'between 620 and 720 words (never under 600)' : 'between 1,000 and 1,100 words (never under 950)'}, plain text, paragraphs separated by a blank line, no bullets, no bold.
 ${kind === 'champion' ? '5. Rewrite "scene" as one or two sentences describing a picture of ONLY the champion, alone, as a heroic joyful cartoon in a Middle-earth style scene of triumph that matches the final post, raising a golden ring-shaped trophy. No other people, no text, no exact film characters.' : '5. Keep "gist" accurate and up to 150 words, rich in facts.'}
 Return ONLY one JSON object, no commentary, no code fences: ${kind === 'champion' ? '{"head":"headline","body":"paragraphs separated by a blank line","scene":"...","changes":"one sentence on what you fixed, or none"}' : '{"head":"headline","body":"paragraphs separated by a blank line","gist":"...","changes":"one sentence on what you fixed, or none"}'}`;
 const finalCheck = (x, kind) => {
   if (!x || !x.head || typeof x.body !== 'string') throw new Error('missing head or body');
-  const body = x.body.replace(/\*\*/g, '').trim(), w = body.split(/\s+/).length, min = kind === 'champion' ? 600 : 560;
-  if (w < min || w > 900) throw new Error(`the post is ${w} words, wanted ${kind === 'champion' ? '620 to 720' : '600 to 720'} (never under ${min})`);
+  const body = x.body.replace(/\*\*/g, '').trim(), w = body.split(/\s+/).length, min = kind === 'champion' ? 600 : 950;
+  if (w < min || w > (kind === 'champion' ? 900 : 1300)) throw new Error(`the post is ${w} words, wanted ${kind === 'champion' ? '620 to 720' : '1,000 to 1,100'} (never under ${min})`);
   if (body.split(/\n\s*\n/).length < 4) throw new Error('needs more paragraphs, separated by blank lines');
   const out = { head: String(x.head).trim(), body };
   if (kind === 'champion') { if (typeof x.scene !== 'string' || x.scene.length < 20) throw new Error('missing scene'); out.scene = x.scene.trim(); }
