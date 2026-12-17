@@ -412,6 +412,29 @@ async function holidaysStep() {
     } catch (e) { console.warn('holiday picture skipped for', slug, e.message.slice(0, 160)); }
   }
 }
+// ---- Matchup-card themes for the This Week tab: 4 wide pictures per theme, made once (Run workflow > draft = themes; "only" can name a theme such as rivalry or toilet to redo). Saved as themes/<theme>-<1..4>.jpg; the page picks one per matchup. ----
+const THEME_ART = {
+  championship: ['a grand golden throne hall with white tree banners, shafts of golden light and a crown resting on a stone seat', 'a triumphant golden sunrise over a white stone city on a mountainside with waving gold banners', 'a golden laurel crown and a sword on a velvet cushion beneath glowing torches in a grand hall', 'a hilltop victory celebration with golden banners, fireworks-like sparks and a great white tree in bloom'],
+  playoffs: ['a stone fortress city at dusk with gleaming shields and banners hanging from the walls and a white tree courtyard', 'rows of knights\' shields and spears glinting before a great castle gate under a stormy golden sky', 'a battlefield camp at twilight with tall banners, campfires and distant mountains', 'a torchlit castle wall with crossed swords above a heavy wooden gate'],
+  toilet: ['a volcanic wasteland with rivers of glowing lava, black jagged rocks and a dark tower under an ember-red sky', 'a smoking fiery mountain with ash clouds and a lone burning watchtower silhouette', 'a scorched, cracked plain with drifting embers, broken swords and a glowing red horizon', 'a dark misty swamp with ghostly lights, mud and a crooked ruined tower'],
+  rivalry: ['two rival armies of knights with opposing banners facing each other across a green field, crossed swords in the sky', 'two enormous crossed swords planted in the ground between two opposing castle banners at sunrise', 'a stormy bridge between two stone towers with clashing red and blue banners', 'a dramatic duel arena with a ring of torches, crossed swords and cheering banner flags'],
+  regular: ['rolling green hills with round-door cottages, a winding path and a golden ring glinting on a mossy stone', 'a cozy village green with a tavern, lanterns and long wooden tables under a warm evening sky', 'a misty forest road with a signpost, lanterns and distant blue mountains', 'a peaceful river valley with a stone bridge, wildflowers and soft golden light'],
+};
+async function themesStep() {
+  if (!process.env.OPENAI_API_KEY) throw new Error('OPENAI_API_KEY is not set');
+  const only = (process.env.ONLY || '').toLowerCase().split(/[\s,]+/).filter(Boolean);
+  fs.mkdirSync('themes', { recursive: true });
+  for (const [name, scenes] of Object.entries(THEME_ART)) {
+    for (let i = 0; i < scenes.length; i++) {
+      const file = `themes/${name}-${i + 1}.jpg`;
+      if (only.length ? !only.some(o => name.includes(o)) : fs.existsSync(file)) continue;
+      try {
+        const prompt = `A wide painterly fantasy banner: ${scenes[i]}. Rich storybook illustration style with a medieval high-fantasy mood. The composition is wide and horizontal with the main detail near the edges and a calmer middle. No text, no letters, no numbers, no people, no faces, no logos, no named movie characters, no sports equipment.`;
+        toJpg(await makeImage(prompt, [], '1536x1024'), file, 1200); console.log('wrote', file);
+      } catch (e) { console.warn('theme picture skipped for', file, e.message.slice(0, 160)); }
+    }
+  }
+}
 async function artStep() {
   if (!process.env.OPENAI_API_KEY) throw new Error('OPENAI_API_KEY is not set');
   const photos = ['tadhg', 'chandler', 'hailey', 'bryce', 'david', 'jason', 'llorente', 'jp', 'ty', 'dambro'].map(n => `${n}.jpg`).filter(f => fs.existsSync(f));
@@ -811,6 +834,7 @@ async function main() {
   if (process.env.DRAFT_MODE === 'standees') return standeesStep();
   if (process.env.DRAFT_MODE === 'art') return artStep();
   if (process.env.DRAFT_MODE === 'holidays') return holidaysStep();
+  if (process.env.DRAFT_MODE === 'themes') return themesStep();
   if (process.env.DRAFT_MODE === 'chars') return charsStep();
   if (process.env.DRAFT_MODE === 'draw') return draftDraw();
   if (process.env.DRAFT_MODE === 'posts') return draftWrite();
@@ -906,7 +930,7 @@ Rules:
 - Finish with a line "Full story: link in bio" and then one line with 3 or 4 hashtags, including #FantasyFootball and #TheReturnOfTheFellowship.`;
 async function igCaptions() {
   if (!process.env.ANTHROPIC_API_KEY && !process.env.API_URL) return;
-  if (['portraits', 'standees', 'art', 'chars', 'draw', 'holidays'].includes(process.env.DRAFT_MODE || '')) return;
+  if (['portraits', 'standees', 'art', 'chars', 'draw', 'holidays', 'themes'].includes(process.env.DRAFT_MODE || '')) return;
   const want = (/^(weekly recap|champion|draft order)$/i);
   const one = async e => { try { const c = String(await claudeText(IGSYSTEM, `POST TITLE: ${e.head}\n\n${e.body}`)).trim().replace(/^["']|["']$/g, ''); if (c.length >= 120 && c.length <= 1500 && /link in bio/i.test(c)) { e.ig = c; return true; } console.warn('caption rejected for', e.key); } catch (err) { console.warn('caption skipped for', e.key, err.message.slice(0, 120)); } return false; };
   for (const [file, list] of [['stories.json', null], ['draftposts.json', null]]) {
@@ -925,7 +949,7 @@ Rules:
 - Funny and inviting, in the voice of the post. Never joke about health, money struggles or family. No emoji.`;
 async function teasers() {
   if (!process.env.ANTHROPIC_API_KEY && !process.env.API_URL) return;
-  if (['portraits', 'standees', 'art', 'chars', 'draw', 'holidays'].includes(process.env.DRAFT_MODE || '')) return;
+  if (['portraits', 'standees', 'art', 'chars', 'draw', 'holidays', 'themes'].includes(process.env.DRAFT_MODE || '')) return;
   const one = async e => { try { const c = String(await claudeText(TSYSTEM, `POST TITLE: ${e.head}\n\n${e.body}`)).trim().replace(/^["']|["']$/g, '').replace(/\s+/g, ' '); const n = (c.match(/[.!?](\s|$)/g) || []).length, w = c.split(/\s+/).length; if (n >= 2 && n <= 3 && w >= 20 && w <= 70) { e.teaser = c; return true; } console.warn('teaser rejected for', e.key); } catch (err) { console.warn('teaser skipped for', e.key, err.message.slice(0, 120)); } return false; };
   for (const file of ['stories.json', 'draftposts.json', 'draftextra.json']) {
     try {
@@ -944,7 +968,7 @@ Rules:
 - Do NOT predict the winner. Roast fantasy football performance lightly, but never joke about health, money struggles or family. Never quote books or films. No emoji.`;
 async function matchupNotes() {
   if (!process.env.ANTHROPIC_API_KEY && !process.env.API_URL) return;
-  if (['portraits', 'standees', 'art', 'chars', 'draw', 'holidays', 'posts', 'preview', 'review'].includes(process.env.DRAFT_MODE || '')) return;
+  if (['portraits', 'standees', 'art', 'chars', 'draw', 'holidays', 'themes', 'posts', 'preview', 'review'].includes(process.env.DRAFT_MODE || '')) return;
   try {
     const games = await withPage(page => page.evaluate(() => {
       const wk = weeks[liveWeek] || [], by = {}; wk.forEach(m => { if (m.matchup_id != null) (by[m.matchup_id] = by[m.matchup_id] || []).push(m.roster_id); });
