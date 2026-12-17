@@ -873,4 +873,25 @@ async function main() {
     await writeupStep(items, (process.env.MANAGER_NOTES || '').trim(), brief);
   } catch (e) { console.warn('write-ups skipped:', e.message); }
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) main().catch(e => { console.error(e); process.exit(1); });
+// ---- Instagram captions: a short teaser written by Claude for the Weekly Recap, Champion and Draft Order posts. The page shows it when someone taps Share to Instagram. ----
+const IGSYSTEM = `You write the Instagram caption for a post on a fantasy football league website ("The Return of the Fellowship", Lord of the Rings theme). The request gives the full post. Write a punchy teaser that makes people want to read it, in the voice of a funny league columnist.
+Rules:
+- Return ONLY the caption text, no quotes, no commentary.
+- 70 to 120 words, under 800 characters. Start with a hooky first line. Then 2 to 4 short lines teasing the best storylines, names and numbers from the post (use only what is in the post). Do not give away the final result or the punchline of the biggest story: leave them wanting more.
+- Put each idea on its own short line with a blank line between lines. Do not copy sentences from the post: write new ones.
+- Fantasy football roasting is fine, but never joke about health, money struggles or family. Never quote books or films. At most two emoji.
+- Finish with a line "Full story: link in bio" and then one line with 3 or 4 hashtags, including #FantasyFootball and #TheReturnOfTheFellowship.`;
+async function igCaptions() {
+  if (!process.env.ANTHROPIC_API_KEY && !process.env.API_URL) return;
+  if (['portraits', 'standees', 'art', 'chars', 'draw'].includes(process.env.DRAFT_MODE || '')) return;
+  const want = (/^(weekly recap|champion|draft order)$/i);
+  const one = async e => { try { const c = String(await claudeText(IGSYSTEM, `POST TITLE: ${e.head}\n\n${e.body}`)).trim().replace(/^["']|["']$/g, ''); if (c.length >= 120 && c.length <= 1500 && /link in bio/i.test(c)) { e.ig = c; return true; } console.warn('caption rejected for', e.key); } catch (err) { console.warn('caption skipped for', e.key, err.message.slice(0, 120)); } return false; };
+  for (const [file, list] of [['stories.json', null], ['draftposts.json', null]]) {
+    try {
+      let a = JSON.parse(fs.readFileSync(file, 'utf8')); const arr = Array.isArray(a) ? a : (a.stories || []); let n = 0, changed = false;
+      for (const e of arr) { if (n >= 12) break; if (!e || e.ig || !e.body || !want.test(e.tag || '')) continue; if (file === 'stories.json' && n >= 4) break; n++; if (await one(e)) changed = true; }
+      if (changed) { fs.writeFileSync(file, JSON.stringify(Array.isArray(a) ? arr : { ...a, stories: arr }, null, file === 'stories.json' ? 1 : 1) + '\n'); console.log('wrote Instagram captions into', file); }
+    } catch (e) { if (e.code !== 'ENOENT') console.warn('Instagram captions skipped for', file, e.message.slice(0, 120)); }
+  }
+}
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) main().then(() => igCaptions()).catch(e => { console.error(e); process.exit(1); });

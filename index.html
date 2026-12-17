@@ -1376,7 +1376,7 @@ function draftPostList(now) {
   return dp.slice().sort((a, b) => a.pick - b.pick).map((e, i) => {
     const paras = String(e.body).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean), deck = paras[0].length > 230 ? paras[0].slice(0, 227).replace(/\s+\S*$/, '') + '...' : paras[0];
     const id = Object.keys(teams).map(Number).find(x => String(teams[x].name).toLowerCase() === String((e.managers || [])[0] || '').toLowerCase()), t = Date.parse(e.date) || now;
-    return { tag: 'Draft Order', kind: 'league', head: esc(e.head), body: `<p>${fmt(deck)}</p>`, pri: 100 - i, m: id != null ? [id] : null, story: paras.map(x => `<p>${fmt(x)}</p>`).join(''), key: 'draft-' + e.year + '-' + e.pick, lore: 'done', hook: e.head, ts: Math.min(t, now - 60000) - i * 60000, poster: !!e.file, img: e.file ? `<div class="comic"><img src="${esc(e.file)}" alt="${esc(e.head)}" loading="lazy"></div>` : null };
+    return { tag: 'Draft Order', kind: 'league', head: esc(e.head), body: `<p>${fmt(deck)}</p>`, pri: 100 - i, m: id != null ? [id] : null, story: paras.map(x => `<p>${fmt(x)}</p>`).join(''), key: 'draft-' + e.year + '-' + e.pick, ig: e.ig || '', lore: 'done', hook: e.head, ts: Math.min(t, now - 60000) - i * 60000, poster: !!e.file, img: e.file ? `<div class="comic"><img src="${esc(e.file)}" alt="${esc(e.head)}" loading="lazy"></div>` : null };
   });
 }
 
@@ -2814,7 +2814,7 @@ function buildPosts() {
     const want = (e.managers || []).map(x => String(x).toLowerCase()), ids = Object.keys(res.scores).map(Number).filter(id => want.includes(String(res.name(id)).toLowerCase()));
     const fmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b class="k">$1</b>'), paras = tSplit(String(e.body).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean)), paraHtml = x => /^(\*\*)?teacher/i.test(x) ? `<p class="tcom">${fmt(x)}</p>` : `<p>${fmt(x)}</p>`;
     const deck = paras[0].length > 230 ? paras[0].slice(0, 227).replace(/\s+\S*$/, '') + '...' : paras[0];
-    add(e.tag || 'Story', 'league', esc(e.head), `<p>${fmt(deck)}</p>`, 96, ids.length ? ids : null, paras.map(paraHtml).join(''), 'x-' + (e.key || i));
+    add(e.tag || 'Story', 'league', esc(e.head), `<p>${fmt(deck)}</p>`, 96, ids.length ? ids : null, paras.map(paraHtml).join(''), 'x-' + (e.key || i)); P[P.length - 1].ig = e.ig || '';
     const p = P[P.length - 1]; p.lore = 'done'; p.hook = e.head; const t = Date.parse(e.date); if (t) p.ts = Math.min(t, now - 60000);
     if (/^rivalry recap$/i.test(e.tag || '')) p.pri = 40;
     if (/^champion$/i.test(e.tag || '')) { const ci = (COMICS || []).find(x => x.kind === 'champion'); if (ci) { p.img = `<div class="comic"><img src="${esc(ci.file)}" alt="${esc(e.head)}" loading="lazy"></div>`; } p.pin = true; p.pri = 300; }
@@ -4135,7 +4135,7 @@ async function igShare(key, btn) {
   const p = buildPosts().find(x => x.key === key); if (!p) return;
   const old = btn.innerHTML, title = plainText(p.hook || p.head).replace(/\s+/g, ' ').trim();
   const paras = plainText(p.story).split(/\n+/).map(x => x.trim()).filter(Boolean); let tease = ''; for (const q of paras) { if ((tease + ' ' + q).length > 520) break; tease += (tease ? '\n\n' : '') + q; } if (!tease && paras[0]) tease = paras[0].slice(0, 500).replace(/\s+\S*$/, '') + '...';
-  const caption = `${title}\n\n${tease}\n\nThe full story is on our league site. Link in bio.\n\n#FantasyFootball #TheReturnOfTheFellowship`;
+  const caption = p.ig ? String(p.ig) : `${title}\n\n${tease}\n\nThe full story is on our league site. Link in bio.\n\n#FantasyFootball #TheReturnOfTheFellowship`; // the job writes a short teaser (p.ig); the first paragraphs are only the fallback
   let copied = false; try { await navigator.clipboard.writeText(caption); copied = true; } catch (e) {}
   /* Instagram never fills in a caption from the share sheet, so the caption is also shown here to copy by hand */
   let box = document.getElementById('igcap'); if (!box) { box = document.createElement('div'); box.id = 'igcap'; const par = btn.closest('p'); (par && par.nextElementSibling && par.nextElementSibling.classList.contains('sub') ? par.nextElementSibling : par).insertAdjacentElement('afterend', box); }
@@ -4143,8 +4143,11 @@ async function igShare(key, btn) {
   const cb = document.getElementById('igcopy'); if (cb) cb.onclick = async () => { const ta = document.getElementById('igtxt'); let ok = false; try { await navigator.clipboard.writeText(caption); ok = true; } catch (e) { try { ta.focus(); ta.select(); ta.setSelectionRange(0, 99999); ok = document.execCommand('copy'); } catch (x) {} } cb.textContent = ok ? 'Caption copied' : 'Press and hold the text to copy'; };
   btn.textContent = 'Making your picture...';
   try {
-    const blob = await igCard(p, title); if (!blob) throw new Error('no picture');
-    const file = new File([blob], 'fellowship-' + (key || 'post').replace(/[^a-z0-9]+/gi, '-').slice(0, 40) + '.jpg', { type: 'image/jpeg' });
+    /* the post's own picture at full size, exactly as it is on the site; the framed card is only used if the post has no picture file */
+    let blob = null, ext = 'jpg'; const m = String(p.img || '').match(/src="([^"]+)"/);
+    if (m) { try { const r = await fetch(m[1].replace(/&amp;/g, '&')); if (r.ok) { const b = await r.blob(); if (/^image\//.test(b.type)) { blob = b; ext = /png/.test(b.type) ? 'png' : /webp/.test(b.type) ? 'webp' : 'jpg'; } } } catch (e) {} }
+    if (!blob) blob = await igCard(p, title); if (!blob) throw new Error('no picture');
+    const file = new File([blob], 'fellowship-' + (key || 'post').replace(/[^a-z0-9]+/gi, '-').slice(0, 40) + '.' + ext, { type: blob.type || 'image/jpeg' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file], text: caption }); btn.textContent = copied ? 'Caption copied. Paste it in Instagram.' : 'Picture shared'; setTimeout(() => { btn.innerHTML = old; }, 4000); return; }
       catch (e) { if (e && e.name === 'AbortError') { btn.innerHTML = old; return; } }
@@ -4158,7 +4161,7 @@ function renderStory() {
   const box = $('liveDetail'), back = '<button class="back" id="liveBack">← Back to the Gazette</button>';
   const p = buildPosts().find(x => x.key === liveDetail.s);
   if (!p) { box.innerHTML = back + '<p class="sub">This story has moved off the front page. A new edition starts each week.</p>'; return; }
-  box.innerHTML = back + `<span class="ptag">${esc(p.tag)}</span><h3 class="arth">${p.hook || p.head}</h3>${p.hook && p.hook !== p.head ? `<p class="deck">${p.head}</p>` : ''}${p.img ? `<div class="himg">${p.img}</div>` : ''}<p class="byline">By The Fellowship Statistician · Week ${liveWeek}${p.ts ? ' · ' + esc(fmtPostTime(p.ts)) : ''}</p><p><button class="sharebtn big" data-share="${esc(p.key)}">${SHARE_ICON} Share this post</button>${/^(weekly recap|champion|draft order)$/i.test(p.tag || '') ? ` <button class="sharebtn big" data-igshare="${esc(p.key)}">${SHARE_ICON} Share to Instagram</button></p><p class="sub" style="text-align:left;margin:-6px 0 8px"><small>Makes a ready-to-post picture and copies the caption. Choose Instagram in the share sheet, then paste the caption.</small>` : ''}</p><div class="art">${p.story}</div>`;
+  box.innerHTML = back + `<span class="ptag">${esc(p.tag)}</span><h3 class="arth">${p.hook || p.head}</h3>${p.hook && p.hook !== p.head ? `<p class="deck">${p.head}</p>` : ''}${p.img ? `<div class="himg">${p.img}</div>` : ''}<p class="byline">By The Fellowship Statistician · Week ${liveWeek}${p.ts ? ' · ' + esc(fmtPostTime(p.ts)) : ''}</p><p><button class="sharebtn big" data-share="${esc(p.key)}">${SHARE_ICON} Share this post</button>${/^(weekly recap|champion|draft order)$/i.test(p.tag || '') ? ` <button class="sharebtn big" data-igshare="${esc(p.key)}">${SHARE_ICON} Share to Instagram</button></p><p class="sub" style="text-align:left;margin:-6px 0 8px"><small>Sends the post's picture and copies the caption. Choose Instagram in the share sheet, then paste the caption.</small>` : ''}</p><div class="art">${p.story}</div>`;
 }
 function openStory(key) {
   liveDetail = { s: key };
