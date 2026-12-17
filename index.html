@@ -120,7 +120,7 @@ h3{font-family:'Cinzel',serif;font-size:19px;margin:26px 0 8px}
 .wkh .t{font-family:'Cinzel',serif;font-weight:700;font-size:18px;line-height:1.2}
 .wkh .t small{display:block;font-family:'EB Garamond',serif;font-weight:400;font-size:14px;color:var(--mute)}
 .wkh .sc{font-variant-numeric:tabular-nums;font-size:22px;font-weight:700}
-.wkfigs{margin-top:4px;align-items:end}.wkfig{display:flex;align-items:flex-end}.wkfig.l{justify-content:flex-end}.wkfig.r{justify-content:flex-start}.stand.wk img.cut{height:170px;max-width:40vw;animation:none!important;transform:none!important}.wkfig.r .stand.wk img.cut{transform:scaleX(-1)!important}.stand.wk img.cut.flat{height:150px;transform:none}.wkh .vs{font-size:13px;color:var(--mute);font-family:'Cinzel',serif}
+.wkrun{margin-top:4px;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}.wkfigs{margin-top:4px;align-items:end}.wkfig{display:flex;align-items:flex-end}.wkfig.l{justify-content:flex-end}.wkfig.r{justify-content:flex-start}.stand.wk img.cut{height:170px;max-width:40vw;animation:none!important;transform:none!important}.wkfig.r .stand.wk img.cut{transform:scaleX(-1)!important}.stand.wk img.cut.flat{height:150px;transform:none}.wkh .vs{font-size:13px;color:var(--mute);font-family:'Cinzel',serif}
 .wkch svg{width:100%;height:auto;display:block;touch-action:pan-y}
 .wkread{font-size:15px;color:var(--mute);min-height:22px;margin-top:2px;text-align:center}
 .wkread b{color:var(--ink)}
@@ -3687,6 +3687,7 @@ async function renderWeekTab() {
       return `<article class="wkg">${tagTxt}<div class="wkh"><div class="t">${nA}</div><div><div class="sc"><span class="vs">vs</span></div></div><div class="t">${nB}</div></div>` +
         `<div class="wkh wkfigs"><div class="wkfig l">${cutImg((teams[a.roster_id] || {}).name, nA, 'wk')}</div><div></div><div class="wkfig r">${cutImg((teams[b.roster_id] || {}).name, nB, 'wk')}</div></div>` +
         `<div class="wkh" style="margin-top:2px"><div><span class="chip">${Math.round((wkStarted ? pn : pe) * 100)}% to win</span></div><div></div><div><span class="chip">${100 - Math.round((wkStarted ? pn : pe) * 100)}% to win</span></div></div>` +
+        `<div class="wkh wkrun"><div>${(a.points || 0).toFixed(2)}</div><div></div><div>${(b.points || 0).toFixed(2)}</div></div>` +
           `<p style="margin:6px 0 0;text-align:center"><button class="mlink" data-wk="${a.roster_id},${b.roster_id}">Open lineups and who is left to play</button></p></article>`;
     }).join('');
     WK_T = { t0, t1 };
@@ -4089,20 +4090,18 @@ async function openMatchup(a, b) {
 const fmtPostTime = ts => new Date(ts).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }).replace(',', ',').replace(/, (\d+:\d+ [AP]M)$/, ' · $1') + ' ET';
 const SHARE_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
 /* Share one post: on iPhones this opens the share sheet (Messages, Mail and so on) with a link that opens that exact post. */
-/* The wizard picture used for the Home Screen icon, attached when Gandalf's Pick is shared (a link preview itself can only show one picture for the whole site) */
-async function wizardFile() { try { const r = await fetch('icon-512.png'); if (!r.ok) return null; const b = await r.blob(); return new File([b], 'gandalfs-pick.png', { type: 'image/png' }); } catch (e) { return null; } }
 async function shareLink(url, title, btn, wizard) {
-  try { if (navigator.share) { const d = { title, text: title + ' - The Return of the Fellowship', url }; if (wizard) { const w = await wizardFile(); if (w && navigator.canShare && navigator.canShare({ files: [w] })) d.files = [w]; } await navigator.share(d); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { if (navigator.share) { const d = { title, text: title + ' - The Return of the Fellowship', url }; await navigator.share(d); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   let ok = false; try { await navigator.clipboard.writeText(url); ok = true; } catch (e) {}
   if (!ok) { try { const ta = document.createElement('textarea'); ta.value = url; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove(); } catch (e) {} }
   if (btn) { const old = btn.innerHTML; btn.textContent = ok ? 'Link copied' : url; setTimeout(() => { btn.innerHTML = old; }, 2500); }
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-sharepage]'); if (!b) return; e.preventDefault(); const k = b.dataset.sharepage, base = location.origin + location.pathname;
-  if (k === 'picks') shareLink(base + '#picks', "Gandalf's Pick of the week", b, true); else shareLink(base + '#mgr=' + encodeURIComponent(k), k + ' in The Return of the Fellowship', b); });
+  if (k === 'picks') shareLink(base + '#picks', "Gandalf's Pick of the week", b); else shareLink(base + '#mgr=' + encodeURIComponent(k), k + ' in The Return of the Fellowship', b); });
 async function sharePost(key, btn) {
   const p = buildPosts().find(x => x.key === key), url = location.origin + location.pathname + '#post=' + encodeURIComponent(key);
   const title = p ? plainText(p.hook || p.head) : 'The Return of the Fellowship', text = p ? title + ' - The Return of the Fellowship' : title;
-  try { if (navigator.share) { const d = { title, text, url }; if (p && p.tag === 'Gandalf') { const w = await wizardFile(); if (w && navigator.canShare && navigator.canShare({ files: [w] })) d.files = [w]; } await navigator.share(d); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { if (navigator.share) { const d = { title, text, url }; await navigator.share(d); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   let ok = false; try { await navigator.clipboard.writeText(url); ok = true; } catch (e) {}
   if (!ok) { try { const ta = document.createElement('textarea'); ta.value = url; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove(); } catch (e) {} }
   if (btn) { const old = btn.innerHTML; btn.textContent = ok ? 'Link copied' : url; setTimeout(() => { btn.innerHTML = old; }, 2500); }
@@ -4780,12 +4779,13 @@ function pkSummary(f) {
 function pkLineups(f) {
   try {
     const A = lineupFor(f.a), B = lineupFor(f.b), nmx = id => esc((teams[id] || {}).name || '?');
-    const col = (id, L) => {
-      if (!L) return `<div class="pkl"><div class="pkh">${nmx(id)}</div><p class="sub" style="text-align:left">Lineup not set yet.</p></div>`;
-      const stat = r => r.k === 'post' || r.k === 'in' ? `<b>${r.pts.toFixed(1)}</b>${r.k === 'in' ? ' live' : ''}` : r.k === 'bye' ? '<span class="st st-bye">no game</span>' : `proj ${r.proj.toFixed(1)}`;
-      return `<div class="pkl"><div class="pkh">${nmx(id)}</div><table><tbody>${L.rows.map(r => `<tr><td class="l pks">${esc(r.slot)}</td><td class="l">${esc(r.name)}${r.pos || r.team ? ` <small>${esc([r.pos, r.team].filter(Boolean).join(', '))}</small>` : ''}</td><td>${stat(r)}</td></tr>`).join('')}</tbody></table><p class="pkt">${L.cur > 0 ? `Scored ${L.cur.toFixed(1)}. ` : ''}Projected ${L.proj.toFixed(1)}</p></div>`;
-    };
-    return `<div class="pklines">${col(f.a, A)}${col(f.b, B)}</div>`;
+    if (!A || !B) return `<p class="sub" style="text-align:center">Lineups are not set yet.</p>`;
+    const stat = r => r.k === 'post' || r.k === 'in' ? `<b>${r.pts.toFixed(1)}</b>${r.k === 'in' ? ' live' : ''}` : r.k === 'bye' ? '<span class="st st-bye">no game</span>' : `proj ${r.proj.toFixed(1)}`;
+    const cell = (r, right) => !r ? '<td></td>' : `<td class="${right ? 'rr' : 'll'}"><b>${esc(r.name)}</b>${r.pos || r.team ? `<br><small>${esc([r.pos, r.team].filter(Boolean).join(', '))}</small>` : ''}<br><span class="pj">${stat(r)}</span></td>`;
+    const n = Math.max(A.rows.length, B.rows.length); let h = '';
+    for (let i = 0; i < n; i++) { const x = A.rows[i], y = B.rows[i]; h += `<tr>${cell(x, false)}<td class="sl">${esc((x || y).slot)}</td>${cell(y, true)}</tr>`; }
+    const tot = (L) => `${L.cur > 0 ? `Scored ${L.cur.toFixed(1)}. ` : ''}Projected ${L.proj.toFixed(1)}`;
+    return `<table class="sbs"><thead><tr><th class="ll">${nmx(f.a)}</th><th></th><th class="rr">${nmx(f.b)}</th></tr></thead><tbody>${h}</tbody><tfoot><tr><td class="ll"><small>${tot(A)}</small></td><td></td><td class="rr"><small>${tot(B)}</small></td></tr></tfoot></table>`;
   } catch (e) { return ''; }
 }
 function pkGraph(f) {
