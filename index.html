@@ -3205,7 +3205,7 @@ function buildPosts() {
     const primes = nfl.filter(e => isPrime(e) && e.state !== 'post' && e.date.getTime() - now <= 12 * 3600e3).sort((a, b) => a.date - b.date);
     primes.forEach((g, k) => {
       const dt = g.date.getTime() - now, isLive = g.state === 'in';
-      const sc = isLive ? `<div class="nfsc">${esc(g.away.ab)} ${g.away.score} &ndash; ${esc(g.home.ab)} ${g.home.score}</div><div class="nfmeta">${esc(g.detail)}${g.tv ? ' · ' + esc(g.tv) : ''}</div>` : `<div class="nfsc">${esc(g.away.name)} at ${esc(g.home.name)}</div><div class="nfmeta">Kickoff ${esc(when(g.date))}${dt > 0 ? ` (in <span class="cd-num" data-ts="${g.date.getTime()}">${hms(dt)}</span>)` : ''}${g.tv ? ' · ' + esc(g.tv) : ''}${g.odds ? ' · ' + esc(g.odds) : ''}</div>`;
+      const sc = isLive ? `<div class="nfsc">${esc(g.away.ab)} ${g.away.score} &ndash; ${esc(g.home.ab)} ${g.home.score}</div><div class="nfmeta">${esc(g.detail)}${g.tv ? ' · ' + esc(g.tv) : ''}</div>` : `<div class="nfmeta">Kickoff ${esc(when(g.date))}${dt > 0 ? ` (in <span class="cd-num" data-ts="${g.date.getTime()}">${hms(dt)}</span>)` : ''}${g.tv ? ' · ' + esc(g.tv) : ''}${g.odds ? ' · ' + esc(g.odds) : ''}</div>`;
       add('Primetime', 'nfl', `${esc(g.away.name)} at ${esc(g.home.name)}`, sc + lineup([g]), 112 - k);
       { const hd = holiday(g); P[P.length - 1].tagLabel = hd ? 'Primetime · ' + hd : 'Primetime'; if (hd) P[P.length - 1].hslug = hd.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, ''); }
     });
