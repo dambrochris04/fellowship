@@ -24,7 +24,7 @@ let SNAP = null; // today's Toilet Bowl odds, saved to snapshots.json so the pag
 async function getBrief() {
   if (process.env.BRIEF_FILE) return fs.readFileSync(process.env.BRIEF_FILE, 'utf8');
   const html = fs.readFileSync('index.html');
-  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|predictions|injuries|posters|writeups|draft-order|draftposts|draftextra)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
+  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|predictions|injuries|posters|writeups|draft-order|draftposts|draftextra|matchup-notes)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
   await new Promise(ok => srv.listen(0, ok));
   const browser = await chromium.launch();
   try {
@@ -306,7 +306,7 @@ export async function comicStep(comics, week, now = Date.now()) {
 // ---- April draft reveal: DRAFT_MODE=draw (April 12th) writes draft-order.json; DRAFT_MODE=posts (April 13th) writes draftposts.json ----
 async function withPage(fn) {
   const html = fs.readFileSync('index.html');
-  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|predictions|injuries|posters|writeups|draft-order|draftposts|draftextra)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
+  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|predictions|injuries|posters|writeups|draft-order|draftposts|draftextra|matchup-notes)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
   await new Promise(ok => srv.listen(0, ok));
   const browser = await chromium.launch();
   try {
@@ -512,7 +512,7 @@ export async function keyOut(pngBuf) {
 // Riches and rags: for the playoff bracket boxes each manager gets two extra 3D-style standees: a lavish royal one (champion box) and a tattered, slimy one (Toilet Bowl box). Only the managers still in the running are made (the page says who), and files that exist are skipped, so reruns are cheap. ONLY=name redoes one.
 async function figureNeeds() {
   const html = fs.readFileSync('index.html');
-  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|predictions|injuries|posters|writeups|draft-order|draftposts|draftextra)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
+  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|predictions|injuries|posters|writeups|draft-order|draftposts|draftextra|matchup-notes)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
   await new Promise(ok => srv.listen(0, ok));
   const browser = await chromium.launch();
   try {
@@ -912,4 +912,36 @@ async function teasers() {
     } catch (e) { if (e.code !== 'ENOENT') console.warn('teasers skipped for', file, e.message.slice(0, 120)); }
   }
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) main().then(() => igCaptions()).then(() => teasers()).catch(e => { console.error(e); process.exit(1); });
+// ---- Matchup history notes: about 100 words per matchup, written by Claude from the real series record. The page shows them in the matchup pop-up. ----
+const MSYSTEM = `You write the "matchup history" note shown in the detail view of one fantasy football matchup, for a league website called "The Return of the Fellowship" (Lord of the Rings theme). The request gives the FACTS about the two managers: this season's records and scoring, and the history of the series between them.
+Rules:
+- Return ONLY the note: one paragraph of 90 to 110 words, plain text, no title, no quotes.
+- Tell it as a story, like a funny columnist introducing the fight: the rivalry, the grudge, who has had the upper hand, a memorable game, what each manager is bringing into this one. Do NOT just list statistics: use at most four numbers.
+- Use ONLY the facts given. Never invent games, scores or events. If they have never met, say so and build the note around how each manager's season has gone.
+- Do NOT predict the winner. Roast fantasy football performance lightly, but never joke about health, money struggles or family. Never quote books or films. No emoji.`;
+async function matchupNotes() {
+  if (!process.env.ANTHROPIC_API_KEY && !process.env.API_URL) return;
+  if (['portraits', 'standees', 'art', 'chars', 'draw', 'posts', 'preview', 'review'].includes(process.env.DRAFT_MODE || '')) return;
+  try {
+    const games = await withPage(page => page.evaluate(() => {
+      const wk = weeks[liveWeek] || [], by = {}; wk.forEach(m => { if (m.matchup_id != null) (by[m.matchup_id] = by[m.matchup_id] || []).push(m.roster_id); });
+      return Object.values(by).filter(p => p.length === 2).map(p => ({ key: mnKey(p[0], p[1]), a: teams[p[0]].name, b: teams[p[1]].name, week: liveWeek, season: SEASON, facts: matchupSynopsis(p[0], p[1], true), po: liveWeek > regEnd }));
+    }));
+    if (!games.length) { console.log('No matchups this week: no matchup notes written.'); return; }
+    let old = {}; try { old = JSON.parse(fs.readFileSync('matchup-notes.json', 'utf8')); if (!old || Array.isArray(old)) old = {}; } catch {}
+    let n = 0;
+    for (const g of games) {
+      if (old[g.key] && old[g.key].text) continue;
+      let err = '', done = false;
+      for (let tr = 0; tr < 3 && !done; tr++) {
+        try {
+          const txt = String(await claudeText(MSYSTEM, `MATCHUP: ${g.a} vs ${g.b}, Week ${g.week} of ${g.season}${g.po ? ' (playoffs, a Toilet Bowl or championship-bracket game)' : ''}.\n\nFACTS:\n${g.facts}` + (err ? `\n\nYour previous answer was rejected: ${err}. Fix that and return only the paragraph.` : ''))).trim().replace(/^["']|["']$/g, '').replace(/\s*\n+\s*/g, ' ');
+          const w = txt.split(/\s+/).length; if (w < 80 || w > 130) throw new Error(`it is ${w} words, wanted 90 to 110`);
+          old[g.key] = { text: txt, date: new Date().toISOString() }; done = true; n++;
+        } catch (e) { err = e.message; console.warn('matchup note attempt', tr + 1, 'for', g.key, 'failed:', err.slice(0, 120)); }
+      }
+    }
+    if (n) { fs.writeFileSync('matchup-notes.json', JSON.stringify(old, null, 1) + '\n'); console.log('wrote', n, 'matchup notes'); }
+  } catch (e) { console.warn('matchup notes skipped:', e.message.slice(0, 160)); }
+}
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) main().then(() => igCaptions()).then(() => teasers()).then(() => matchupNotes()).catch(e => { console.error(e); process.exit(1); });
