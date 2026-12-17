@@ -418,6 +418,8 @@ const THEME_ART = {
   playoffs: ['a stone fortress city at dusk with gleaming shields and banners hanging from the walls and a white tree courtyard', 'rows of knights\' shields and spears glinting before a great castle gate under a stormy golden sky', 'a battlefield camp at twilight with tall banners, campfires and distant mountains', 'a torchlit castle wall with crossed swords above a heavy wooden gate'],
   toilet: ['a volcanic wasteland with rivers of glowing lava, black jagged rocks and a dark tower under an ember-red sky', 'a smoking fiery mountain with ash clouds and a lone burning watchtower silhouette', 'a scorched, cracked plain with drifting embers, broken swords and a glowing red horizon', 'a dark misty swamp with ghostly lights, mud and a crooked ruined tower'],
   rivalry: ['two rival armies of knights with opposing banners facing each other across a green field, crossed swords in the sky', 'two enormous crossed swords planted in the ground between two opposing castle banners at sunrise', 'a stormy bridge between two stone towers with clashing red and blue banners', 'a dramatic duel arena with a ring of torches, crossed swords and cheering banner flags'],
+  'pick-chosen': ['a soft golden glow of light on a white stone path beneath a blooming white tree with gentle sparkles', 'a calm golden sunrise over green hills with a simple laurel wreath of leaves resting on a stone', 'a warm lantern light shining on an old oak door with a golden leaf emblem'],
+  'pick-passed': ['a quiet grey mist over bare hills with a lone faded banner and a dim cloudy sky', 'a dim foggy stone path with fallen autumn leaves and a single unlit lantern', 'a cold pale grey dusk over still water with drifting mist and a faded wooden signpost'],
   regular: ['rolling green hills with round-door cottages, a winding path and a golden ring glinting on a mossy stone', 'a cozy village green with a tavern, lanterns and long wooden tables under a warm evening sky', 'a misty forest road with a signpost, lanterns and distant blue mountains', 'a peaceful river valley with a stone bridge, wildflowers and soft golden light'],
 };
 async function themesStep() {
@@ -429,7 +431,7 @@ async function themesStep() {
       const file = `themes/${name}-${i + 1}.jpg`;
       if (only.length ? !only.some(o => name.includes(o)) : fs.existsSync(file)) continue;
       try {
-        const prompt = `A wide painterly fantasy banner: ${scenes[i]}. Rich storybook illustration style with a medieval high-fantasy mood. The composition is wide and horizontal with the main detail near the edges and a calmer middle. No text, no letters, no numbers, no people, no faces, no logos, no named movie characters, no sports equipment.`;
+        const prompt = `A wide painterly fantasy banner: ${scenes[i]}. Rich storybook illustration style with a medieval high-fantasy mood. The composition is wide and horizontal with the main detail near the edges and a calmer middle, soft and not extravagant. No text, no letters, no numbers, no people, no faces, no logos, no named movie characters, no sports equipment.`;
         toJpg(await makeImage(prompt, [], '1536x1024'), file, 1200); console.log('wrote', file);
       } catch (e) { console.warn('theme picture skipped for', file, e.message.slice(0, 160)); }
     }

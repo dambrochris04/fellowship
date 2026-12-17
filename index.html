@@ -365,6 +365,7 @@ tr.cur td{background:rgba(199,154,58,.22)}
 .pbtn[aria-pressed=true]{background:var(--shire);color:#f1ead0;border-color:var(--shire)}
 .pbtn[aria-pressed=true] small{color:#d9d3b0}
 .pbtn[disabled]{cursor:default}
+.pbtn.pimg{isolation:isolate;overflow:hidden}.pbtn.pimg::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(rgba(241,232,200,.55),rgba(241,232,200,.72)),var(--pbg) center/cover no-repeat;border-radius:inherit}.pbtn.gpassed.pimg::before{background:linear-gradient(rgba(225,222,212,.6),rgba(225,222,212,.78)),var(--pbg) center/cover no-repeat;filter:grayscale(.85) brightness(.9)}.pbtn.gchosen{border-color:var(--gold);box-shadow:0 0 10px rgba(184,134,11,.55)}.pbtn.gpassed{border-style:dashed;opacity:.92}.pbtn.gpassed.pimg b{color:#5a5748}.pbtn[aria-pressed=true].pimg::before{opacity:.35}
 .pbtn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .pbtn.win{box-shadow:0 0 0 3px var(--gold)}
 .pvs{align-self:center;font-family:'Cinzel',serif;color:var(--mute)}
@@ -5033,7 +5034,7 @@ function renderPicks() {
     const out = pickOutcome(SEASON, liveWeek, f.an, f.bn);
     const projTxt = id => { let v = null; try { const L = lineupFor(id); if (L && PROJ.map) v = L.projSet; } catch (e) {} return `<span class="wkpts"><small>Projected</small><b>${v == null ? '-' : v.toFixed(1)}</b></span>`; }; // the same number as the This Week cards: the manager's set lineup, projected by Sleeper
     const gnP = (() => { try { const gn = gandalfNow(); return gn && liveWin(true) && ((f.a === gn.a && f.b === gn.b) || (f.a === gn.b && f.b === gn.a)) ? gandalfPickId(gn) : null; } catch (e) { return null; } })();
-    const btn = (id, nmx, cnt) => `<button class="pbtn${out === nmx ? ' win' : ''}" data-pick="${esc(nmx)}" aria-pressed="${mine === nmx}"${locked || !PICK_ME ? ' disabled' : ''}>${gnP != null && gnP === id ? GANDALF_BADGE : ''}<b>${esc(nmx)}</b>${cutImg(nmx, nmx, 'wk')}${projTxt(id)}<small>${esc(info(id))}</small>${show && tot ? `<small>${cnt} pick${cnt === 1 ? '' : 's'} (${Math.round(cnt / tot * 100)}%)</small>` : ''}</button>`;
+    const btn = (id, nmx, cnt) => `<button class="pbtn${out === nmx ? ' win' : ''}${gnP != null ? (gnP === id ? ' gchosen' : ' gpassed') : ''}" ${gnP != null ? `data-img="themes/pick-${gnP === id ? 'chosen' : 'passed'}-${(id % 3) + 1}.jpg"` : ''} data-pick="${esc(nmx)}" aria-pressed="${mine === nmx}"${locked || !PICK_ME ? ' disabled' : ''}>${gnP != null && gnP === id ? GANDALF_BADGE : ''}<b>${esc(nmx)}</b>${cutImg(nmx, nmx, 'wk')}${projTxt(id)}<small>${esc(info(id))}</small>${show && tot ? `<small>${cnt} pick${cnt === 1 ? '' : 's'} (${Math.round(cnt / tot * 100)}%)</small>` : ''}</button>`;
     const wk = weeks[liveWeek] || [], ma = wk.find(x => x.roster_id === f.a), mb = wk.find(x => x.roster_id === f.b);
     let line;
     if (out) line = out === 'tie' ? 'The game ended in a tie, so it does not count.' : `Final: ${esc(out)} won, ${(ma.points || 0).toFixed(2)} to ${(mb.points || 0).toFixed(2)}.`;
@@ -5059,6 +5060,7 @@ function renderPicks() {
   try { const rr = pkResult(); if (rr) g = rr; } catch (e) { console.warn(e); }
   if (!(PK_READY.s && PK_READY.n)) g = '<div class="pgame"><p class="pline">Gathering this week\'s pick…</p></div>';
   $('pkGame').innerHTML = `<div style="text-align:right"><button class="sharebtn" data-sharepage="picks" aria-label="Share Gandalf's Pick">${SHARE_ICON} Share</button></div>` + g;
+  document.querySelectorAll('#pkGame .pbtn[data-img]').forEach(el => { const im = new Image(); im.onload = () => { el.style.setProperty('--pbg', `url('${el.dataset.img}')`); el.classList.add('pimg'); }; im.src = el.dataset.img; }); // AI pictures for Gandalf's chosen and passed-over manager (made once by the job: draft = themes)
   // ledger
   $('pkTabs').innerHTML = [['season', SEASON + ' Season'], ['all', 'All-Time']].map(([k, t]) => `<button data-k="${k}" aria-pressed="${curPk === k}">${esc(t)}</button>`).join('');
   const seasons = curPk === 'all' ? Object.keys(PICKS).sort() : [s_];
