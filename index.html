@@ -4137,12 +4137,16 @@ async function igShare(key, btn) {
   const paras = plainText(p.story).split(/\n+/).map(x => x.trim()).filter(Boolean); let tease = ''; for (const q of paras) { if ((tease + ' ' + q).length > 520) break; tease += (tease ? '\n\n' : '') + q; } if (!tease && paras[0]) tease = paras[0].slice(0, 500).replace(/\s+\S*$/, '') + '...';
   const caption = `${title}\n\n${tease}\n\nThe full story is on our league site. Link in bio.\n\n#FantasyFootball #TheReturnOfTheFellowship`;
   let copied = false; try { await navigator.clipboard.writeText(caption); copied = true; } catch (e) {}
+  /* Instagram never fills in a caption from the share sheet, so the caption is also shown here to copy by hand */
+  let box = document.getElementById('igcap'); if (!box) { box = document.createElement('div'); box.id = 'igcap'; const par = btn.closest('p'); (par && par.nextElementSibling && par.nextElementSibling.classList.contains('sub') ? par.nextElementSibling : par).insertAdjacentElement('afterend', box); }
+  box.innerHTML = `<p class="sub" style="text-align:left;margin:6px 0 4px"><b>Caption for Instagram</b> (Instagram will not fill this in for you. Copy it, then paste it into the caption box):</p><textarea id="igtxt" readonly rows="9" style="width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:8px;border:1px solid var(--ink);border-radius:6px;background:rgba(255,255,255,.5)">${esc(caption)}</textarea><p><button class="sharebtn" id="igcopy">Copy caption</button></p>`;
+  const cb = document.getElementById('igcopy'); if (cb) cb.onclick = async () => { const ta = document.getElementById('igtxt'); let ok = false; try { await navigator.clipboard.writeText(caption); ok = true; } catch (e) { try { ta.focus(); ta.select(); ta.setSelectionRange(0, 99999); ok = document.execCommand('copy'); } catch (x) {} } cb.textContent = ok ? 'Caption copied' : 'Press and hold the text to copy'; };
   btn.textContent = 'Making your picture...';
   try {
     const blob = await igCard(p, title); if (!blob) throw new Error('no picture');
     const file = new File([blob], 'fellowship-' + (key || 'post').replace(/[^a-z0-9]+/gi, '-').slice(0, 40) + '.jpg', { type: 'image/jpeg' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file] }); btn.textContent = copied ? 'Caption copied. Paste it in Instagram.' : 'Picture shared'; setTimeout(() => { btn.innerHTML = old; }, 4000); return; }
+      try { await navigator.share({ files: [file], text: caption }); btn.textContent = copied ? 'Caption copied. Paste it in Instagram.' : 'Picture shared'; setTimeout(() => { btn.innerHTML = old; }, 4000); return; }
       catch (e) { if (e && e.name === 'AbortError') { btn.innerHTML = old; return; } }
     }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
