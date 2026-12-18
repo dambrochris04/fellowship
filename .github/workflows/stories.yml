@@ -5,6 +5,8 @@ on:
     - cron: '30 12 * * 3'   # Wednesday 7:30 am Eastern in winter (EST). freeze.mjs skips whichever entry is not between 7:00 and 8:15 Eastern.
     - cron: '15 16 * * 0'   # Sunday: two entries so it lands at 12:15 pm Eastern in both summer (EDT) and winter (EST)
     - cron: '15 17 * * 0'   # (freeze.mjs skips whichever one is not 12 pm Eastern)
+    - cron: '45 9 * * *'    # Every day at 5:45 am Eastern in summer (EDT): after any primetime or holiday game the night before, write its Winners and Losers post. It does nothing on days with no finished primetime game.
+    - cron: '45 10 * * *'   # same, for winter (EST). freeze.mjs skips whichever entry is not 5 am Eastern.
     - cron: '0 0 13 4 *'    # April 12th, 8:00 pm Eastern (that is 00:00 UTC on the 13th; April is always daylight time): draw the draft order
     - cron: '40 13 13 4 *'  # April 13th, 9:40 am Eastern: write the ten draft posts
     - cron: '30 8 31 8 *'   # Draft week: runs every day it could be draft day (the Sunday before Labor Day, anywhere from Aug 31 to Sep 6) at 4:30 am Eastern. The script only acts on the real draft day: the Draft Day post
@@ -15,7 +17,7 @@ on:
       draft:
         description: 'Draft reveal (leave on none for the normal weekly run)'
         type: choice
-        options: [none, draw, posts, preview, review, art, chars, portraits, standees, holidays, themes]
+        options: [none, draw, posts, preview, review, art, chars, portraits, standees, holidays, themes, winners]
         default: none
       only:
         description: 'Only with draft = portraits or standees: redo just these managers (for example ty or ty, jp). Leave empty for all ten.'
@@ -59,7 +61,7 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           MANAGER_NOTES: ${{ secrets.MANAGER_NOTES }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          DRAFT_MODE: ${{ (github.event.schedule == '0 0 13 4 *' && 'draw') || (github.event.schedule == '40 13 13 4 *' && 'posts') || (startsWith(github.event.schedule, '30 8 ') && 'preview') || (github.event.schedule == '40 13 1-7 9 *' && 'review') || (github.event.inputs.draft != 'none' && github.event.inputs.draft) || '' }}
+          DRAFT_MODE: ${{ ((github.event.schedule == '45 9 * * *' || github.event.schedule == '45 10 * * *') && 'winners') || (github.event.schedule == '0 0 13 4 *' && 'draw') || (github.event.schedule == '40 13 13 4 *' && 'posts') || (startsWith(github.event.schedule, '30 8 ') && 'preview') || (github.event.schedule == '40 13 1-7 9 *' && 'review') || (github.event.inputs.draft != 'none' && github.event.inputs.draft) || '' }}
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
           ONLY: ${{ github.event.inputs.only }}
           DRAFT_FORCE: ${{ github.event.inputs.redraw }}
@@ -82,6 +84,7 @@ jobs:
           [ -f predictions.json ] && git add predictions.json || true
           [ -f injuries.json ] && git add injuries.json || true
           [ -f matchup-notes.json ] && git add matchup-notes.json || true
+          [ -f winners.json ] && git add winners.json || true
           [ -f freeze.json ] && git add freeze.json || true
           [ -d posters ] && git add posters || true
           [ -d holiday ] && git add holiday || true
