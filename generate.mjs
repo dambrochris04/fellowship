@@ -453,17 +453,38 @@ async function themesStep() {
 const WLSYSTEM = `You write ONE live-blog post for the website of a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme). The post is "Primetime Winners and Losers": it is about ONE finished NFL primetime or holiday game and what it did to the league's fantasy managers.
 How to write it:
 - Use ONLY the numbers in the FACTS. Never invent a stat, a score, a projection or a player. Every player's real points and Sleeper projection are given.
-- A WINNER is a manager whose player scored more than Sleeper projected in this game (or who had a big bench-free day); a LOSER is a manager whose player scored less than projected, or who left a big scorer on the bench. Give the biggest gaps (actual versus projected) the most space, and say the two numbers.
+- Winners and losers come in many kinds. Use whichever kinds the FACTS support and pick the 5 to 7 most interesting, and label them in the writing (for example "Winner: ..." and "Loser: ..."):
+  WINNERS: a player who beat his Sleeper projection by the most; the biggest raw haul of the night; the manager who gained the most ground on his matchup opponent from this game (matchup swing); a manager who got big production from several starters in this game.
+  LOSERS: a player who missed his projection by the most; a dud (a starter with a tiny score, especially next to a big projection); bench regret, meaning a manager who left a big scorer on the bench (say what the player scored and, when given, what the player he started instead scored); a manager who lost ground on his matchup opponent from this game.
+  Give the biggest gaps the most space, and say the real numbers (points, projection, margin).
 - Also say what the game did to each manager's matchup this week (who gained ground, who is in trouble, who still has players to play), using the matchup context in the FACTS.
 - Structure: a hook paragraph about the game itself, then the winners, then the losers, then a short bench-regret paragraph if the FACTS have bench scorers, then what it means for the rest of the week. Paragraphs separated by a blank line, 8 to 10 paragraphs.
 - Length: between 650 and 750 words. Never under 620.
 - Voice: a funny, opinionated league columnist with a light Lord of the Rings flavor. Do not quote the books or films. Be savage only about fantasy decisions and fantasy results. Never joke about anyone's health, money, family or personal life. Be respectful to real NFL players: joke about their fantasy production, never about them as people, and be gentle if a player left hurt.
 - Call managers by the first names given, exactly. Do not use any league notes or personal details.
 - Return ONLY one JSON object, no commentary, no code fences: {"head":"punchy headline that names the game","body":"paragraphs separated by a blank line","scene":"one or two sentences describing a picture","gist":"up to 70 words with the key facts, for the league's memory"}.
-- "scene": a funny cartoon of the biggest winning manager celebrating in golden light and the biggest losing manager slumped under a stormy cloud, in a Middle-earth style setting with a football tied to this game. No text, no letters, no logos, no real players' faces, no named movie characters.`;
+- "scene": a funny cartoon in a Middle-earth style setting with a football tied to this game. Call the two managers only "the winner" (the biggest winner: celebrating in golden sunlight, and the only one who gets any victory prop such as a golden ring, trophy or laurel crown) and "the loser" (the biggest loser: slumped and being rained on by a small storm cloud, with no prize or trophy). Never swap those two roles. No text, no letters, no logos, no real players' faces, no named movie characters.`;
 const WLCHECK = `You are the fact-checker and editor of ONE fantasy football post. Compare the DRAFT to the FACTS. Fix any number, name, score or claim that the FACTS do not support; remove anything invented; keep the voice, the length (650 to 750 words) and the structure. Make sure no joke touches anyone's health, money, family or personal life. Return ONLY one JSON object: {"head":"...","body":"...","scene":"...","gist":"...","changes":"one sentence on what you changed, or none"}.`;
+async function winnersPicture(scene, win, lose, styleN, styleK, file) { // win and lose are manager names (or null); the costumed characters are attached in that order and the prompt pins each role to its picture
+  const refs = [win, lose].map(n => n && costumeRef(n) ? [n, costumeRef(n)] : null);
+  const have = refs.filter(Boolean);
+  let who = '';
+  if (refs[0] && refs[1]) who = ` IMPORTANT, do not swap these two: attached picture 1 is ${refs[0][0]}, the WINNER. Draw exactly that costumed character, joyful and celebrating, standing in warm golden sunlight with his arms raised, clearly the happy one, and he is the only one holding any prize, trophy or ring. Attached picture 2 is ${refs[1][0]}, the LOSER. Draw exactly that costumed character, gloomy and slumped, with a small storm cloud raining on him alone, holding nothing. Keep each character's own costume and face from his own picture.`;
+  else if (refs[0]) who = ` The one manager shown is ${refs[0][0]}, the WINNER: draw exactly the costumed character in the attached picture, joyful and celebrating in warm golden sunlight.`;
+  else if (refs[1]) who = ` The one manager shown is ${refs[1][0]}, the LOSER: draw exactly the costumed character in the attached picture, gloomy and slumped under a small storm cloud, holding nothing.`;
+  const png = await makeImage(who.trim() + ' ' + scene + ' ' + styleFor(styleN, styleK), have.map(x => x[1]));
+  fs.mkdirSync('posters', { recursive: true }); toJpg(png, file, 1400); console.log('made', file);
+  return file;
+}
 async function primetimeStep() {
   if (!process.env.ANTHROPIC_API_KEY && !process.env.API_URL) throw new Error('ANTHROPIC_API_KEY is not set');
+  if (/pic/i.test(process.env.ONLY || '')) { // redraw the picture of the newest post (Run workflow: draft = winners, only = picture)
+    let list = []; try { list = JSON.parse(fs.readFileSync('winners.json', 'utf8')); } catch {}
+    const e = list[0]; if (!e) { console.log('There is no winners post to redraw.'); return; }
+    const n = (String(e.file || '').match(/-v(\d+)\.jpg$/) || [0, 1])[1] * 1 + 1;
+    e.file = await winnersPicture(e.scene, (e.managers || [])[0] || null, (e.managers || [])[1] || null, list.length + n, n % 3, `posters/winners-${String(e.key).replace(/[^a-z0-9-]/gi, '-')}-v${n}.jpg`);
+    fs.writeFileSync('winners.json', JSON.stringify(list, null, 1) + '\n'); console.log('Redrew the picture for ' + e.key); return;
+  }
   let games = [];
   try { games = await withPage(async page => { await page.evaluate(async () => { await Promise.all([loadNfl(), loadPlayers(), loadProj()].map(p => Promise.resolve(p).catch(() => {}))); }).catch(e => console.warn('loading the page data failed:', e.message.slice(0, 120)));
     try { // the page could not read ESPN from inside the job's browser, so read the last four days of games here and hand them to the page
@@ -492,12 +513,22 @@ async function primetimeStep() {
       const line = r => `${r.mgr}: ${r.name} (${r.pos}, ${r.team}${r.slot ? ', started at ' + r.slot : ''}) scored ${f1(r.pts)}, Sleeper projected ${r.proj == null ? 'nothing' : f1(r.proj)}${gap(r) == null ? '' : `, ${gap(r) >= 0 ? 'beat it by ' : 'missed it by '}${f1(Math.abs(gap(r)))}`}`;
       const withP = g.rows.filter(r => gap(r) != null), byGap = withP.slice().sort((a, b) => gap(b) - gap(a));
       const net = {}; withP.forEach(r => { net[r.mgr] = (net[r.mgr] || 0) + gap(r); });
-      const ranked = Object.entries(net).sort((a, b) => b[1] - a[1]);
       const mgrs = Array.from(new Set(g.rows.map(r => r.mgr).concat(g.bench.map(r => r.mgr))));
+      const gp = {}; g.rows.forEach(r => { gp[r.mgr] = (gp[r.mgr] || 0) + r.pts; }); // points each manager's starters scored in this game
+      const swing = {}, regret = {};
+      mgrs.forEach(n => { const m = g.mg[n]; swing[n] = m && m.opp ? (gp[n] || 0) - (gp[m.opp] || 0) : 0; });
+      g.bench.forEach(r => { if (r.startedInstead != null && r.pts > r.startedInstead) regret[r.mgr] = (regret[r.mgr] || 0) + (r.pts - r.startedInstead); });
+      const score = {}; mgrs.forEach(n => { score[n] = (net[n] || 0) + 0.5 * (swing[n] || 0) - (regret[n] || 0); });
+      const ranked = Object.entries(score).sort((a, b) => b[1] - a[1]);
+      const topHaul = g.rows.slice().sort((a, b) => b.pts - a.pts).slice(0, 4), duds = g.rows.filter(r => r.pts <= 4 && (r.proj == null || r.proj >= 8)).sort((a, b) => a.pts - b.pts).slice(0, 4);
+      const sg = x => (x >= 0 ? '+' : '') + f1(x);
       const facts = [`GAME: ${g.away.name} ${g.away.score} at ${g.home.name} ${g.home.score}, final. ${g.tag === 'Primetime' ? 'A primetime game' : g.tag + ' game'}${g.tv ? ' on ' + g.tv : ''}. Season ${g.season}, Week ${g.week}.`,
         `LEAGUE STARTERS IN THIS GAME (every one):\n${g.rows.slice().sort((a, b) => (gap(b) ?? -99) - (gap(a) ?? -99)).map(line).join('\n')}`,
-        `NET FOR EACH MANAGER (actual minus Sleeper projection, summed over their starters in this game): ${ranked.map(([n, v]) => `${n} ${v >= 0 ? '+' : ''}${f1(v)}`).join('; ') || 'not available'}`,
-        g.bench.length ? `BIG SCORERS LEFT ON THE BENCH:\n${g.bench.map(r => `${r.mgr} had ${r.name} (${r.pos}, ${r.team}) on the bench; he scored ${f1(r.pts)}`).join('\n')}` : 'BENCH: nobody on a bench scored big in this game.',
+        `NET FOR EACH MANAGER vs SLEEPER'S PROJECTIONS (actual minus projection, summed over their starters in this game): ${Object.entries(net).sort((a, b) => b[1] - a[1]).map(([n, v]) => `${n} ${sg(v)}`).join('; ') || 'not available'}`,
+        `BIGGEST RAW HAULS: ${topHaul.map(r => `${r.name} (${r.mgr}) ${f1(r.pts)}`).join('; ') || 'none'}`,
+        `DUDS (starters who scored 4 or fewer): ${duds.map(r => `${r.name} (${r.mgr}) scored ${f1(r.pts)}${r.proj != null ? ` against a ${f1(r.proj)} projection` : ''}`).join('; ') || 'none'}`,
+        `MATCHUP SWING FROM THIS GAME (points the manager's starters scored in this game minus the points his opponent's starters scored in it): ${mgrs.map(n => `${n} ${sg(swing[n] || 0)}${g.mg[n] && g.mg[n].opp ? ' vs ' + g.mg[n].opp : ''}`).join('; ')}`,
+        g.bench.length ? `BIG SCORERS LEFT ON THE BENCH:\n${g.bench.map(r => `${r.mgr} had ${r.name} (${r.pos}, ${r.team}) on the bench; he scored ${f1(r.pts)}${r.startedInstead != null ? `, while the weakest starter he could have replaced scored ${f1(r.startedInstead)}` : ''}`).join('\n')}` : 'BENCH: nobody on a bench scored big in this game.',
         `MATCHUP CONTEXT THIS WEEK (points so far include this game):\n${mgrs.map(n => { const m = g.mg[n]; return m ? `${n} vs ${m.opp}: ${f1(m.cur)} to ${f1(m.oppCur)} so far${m.proj != null ? `, Sleeper projects ${n} to finish at ${f1(m.proj)}` : ''}` : n; }).join('\n')}`].join('\n\n');
       let post = null, err = '';
       for (let tr = 0; tr < 3 && !post; tr++) {
@@ -519,11 +550,8 @@ async function primetimeStep() {
       let file = '';
       if (process.env.OPENAI_API_KEY) {
         try {
-          const win = ranked.length ? ranked[0] : null, lose = ranked.length > 1 ? ranked[ranked.length - 1] : null;
-          const refs = [win && win[1] > 0 ? win[0] : null, lose && lose[1] < 0 ? lose[0] : null].map(n => n && costumeRef(n) ? [n, costumeRef(n)] : null).filter(Boolean);
-          const who = refs.length === 2 ? ` The two managers shown are ${refs[0][0]} (the costumed character in attached picture 1, triumphant and celebrating) and ${refs[1][0]} (the costumed character in attached picture 2, dismayed and slumped).` : refs.length === 1 ? ` The manager shown is ${refs[0][0]} (the costumed character in the attached picture).` : '';
-          const png = await makeImage(post.scene + who + ' ' + styleFor(all.length + 1, all.length % 3), refs.map(x => x[1]));
-          fs.mkdirSync('posters', { recursive: true }); file = `posters/winners-${key.replace(/[^a-z0-9-]/gi, '-')}.jpg`; toJpg(png, file, 1400); console.log('made', file);
+          const win = ranked.length && ranked[0][1] > 0 ? ranked[0][0] : null, lose = ranked.length > 1 && ranked[ranked.length - 1][1] < 0 ? ranked[ranked.length - 1][0] : null;
+          file = await winnersPicture(post.scene, win, lose, all.length + 1, all.length % 3, `posters/winners-${key.replace(/[^a-z0-9-]/gi, '-')}.jpg`);
         } catch (e) { console.warn('winners picture skipped:', e.message.slice(0, 150)); }
       }
       const managers = ranked.length > 1 ? [ranked[0][0], ranked[ranked.length - 1][0]] : ranked.map(x => x[0]);

@@ -307,6 +307,7 @@ article.hl:hover .hook{color:var(--ember)}
 .rkread{min-height:24px;font-size:15px;color:var(--mute)}
 svg.rkch{width:100%;height:auto;display:block;color:var(--ink);touch-action:pan-y}
 .rktbl{margin-top:8px}.rktbl table{min-width:0;font-size:14px}
+.tz{margin:2px 0 8px;color:var(--ink);font-size:16px;line-height:1.38}
 .deck{font-style:italic;color:var(--mute);margin:0 0 6px;font-size:18px}
 p.lore{font-style:italic;border-left:3px solid #b8860b;padding-left:12px;margin:6px 0 10px}.post .pb b.k{font-family:'Cinzel',serif;font-size:.85em;letter-spacing:.04em}
 .post{padding-top:12px;border-top:2px solid var(--ink)}
@@ -3775,6 +3776,13 @@ function tradePics(sides) {
   }));
   return cells.length ? `<div class="pics">${cells.slice(0, 6).join('')}</div>` : '';
 }
+/* One or two sentences under each Live tab headline, so people want to open the post: the AI teaser when the post has one, otherwise the post's own short summary or its first sentences */
+function teaserOf(p) {
+  const plain = h => String(h || '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
+  let t = plain(p.teaser || p.body); if (!p.teaser && (t.length < 30 || (t.match(/:/g) || []).length >= 2) && p.story) t = plain(p.story);
+  t = twoSent(t); const h = plain(p.hook || p.head);
+  return t && t.toLowerCase() !== plain(p.head).toLowerCase() && t.toLowerCase() !== h.toLowerCase() ? `<p class="tz">${esc(t)}</p>` : '';
+}
 function renderLive() {
   const rk = p => p.wl ? 3 : p.tag === 'Primetime' ? 2 : p.pin ? 1 : 0; // 3 = the Winners and Losers post, pinned above everything for its 36 hours
   let all = buildPosts().sort((a, b) => rk(b) - rk(a) || (b.ts || 0) - (a.ts || 0) || b.pri - a.pri); const now = nowMs();
@@ -3791,7 +3799,7 @@ function renderLive() {
   $('liveBadge').innerHTML = live ? '<span class="livebadge on"><i></i>Live now</span>' : `<span class="livebadge off"><i></i>Updated ${new Date(now).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>`;
   const cls = p => p.kind === 'nfl' ? ' nfl' : p.kind === 'cd' ? ' cd' : '';
   $('liveLead').innerHTML = '';
-  $('livePosts').innerHTML = P.map((p, i) => p.kind === 'nfl' || p.kind === 'cd' ? `<article class="post nflpost${p.tag === 'Primetime' ? ' prime' : ''}${p.hslug ? ' hol' : ''}"${p.hslug ? ` data-hol="${esc(p.hslug)}"` : ''}><span class="ptag nfl">${esc(p.tagLabel || p.tag)}</span><h3 class="nfhead">${p.head}</h3>${p.ts && p.tag !== 'Primetime' ? `<div class="pdt">${esc(fmtPostTime(p.ts))}</div>` : ''}${p.body}</article>` : `<article class="post hl${i === 0 ? ' top' : ''} click" data-s="${esc(p.key)}" tabindex="0" role="button"><span class="ptag${cls(p)}">${esc(p.tag)}</span><h3 class="hook">${p.hook || p.head}</h3>${p.hook && p.hook !== p.head ? `<p class="deck">${p.head}</p>` : ''}${p.img ? `<div class="himg">${p.img}</div>` : ''}${p.ts ? `<div class="pdt">${esc(fmtPostTime(p.ts))}</div>` : ''}<p class="more">Read the story ›</p><button class="sharebtn" data-share="${esc(p.key)}" aria-label="Share this post">${SHARE_ICON} Share</button></article>`).join('');
+  $('livePosts').innerHTML = P.map((p, i) => p.kind === 'nfl' || p.kind === 'cd' ? `<article class="post nflpost${p.tag === 'Primetime' ? ' prime' : ''}${p.hslug ? ' hol' : ''}"${p.hslug ? ` data-hol="${esc(p.hslug)}"` : ''}><span class="ptag nfl">${esc(p.tagLabel || p.tag)}</span><h3 class="nfhead">${p.head}</h3>${p.ts && p.tag !== 'Primetime' ? `<div class="pdt">${esc(fmtPostTime(p.ts))}</div>` : ''}${p.body}</article>` : `<article class="post hl${i === 0 ? ' top' : ''} click" data-s="${esc(p.key)}" tabindex="0" role="button"><span class="ptag${cls(p)}">${esc(p.tag)}</span><h3 class="hook">${p.hook || p.head}</h3>${p.hook && p.hook !== p.head ? `<p class="deck">${p.head}</p>` : ''}${teaserOf(p)}${p.img ? `<div class="himg">${p.img}</div>` : ''}${p.ts ? `<div class="pdt">${esc(fmtPostTime(p.ts))}</div>` : ''}<p class="more">Read the story ›</p><button class="sharebtn" data-share="${esc(p.key)}" aria-label="Share this post">${SHARE_ICON} Share</button></article>`).join('');
   document.querySelectorAll('#livePosts .hol[data-hol]').forEach(el => { const u = 'holiday/' + el.dataset.hol + '.jpg', im = new Image(); im.onload = () => { el.style.setProperty('--hbg', `url('${u}')`); el.classList.add('hol-on'); }; im.src = u; }); // AI holiday decorations (made once by the job: draft = holidays); the card looks normal until a picture exists
   $('liveFeed').hidden = !!liveDetail; $('liveDetail').hidden = !liveDetail;
   if (liveDetail) { if (liveDetail.s) renderStory(); else renderDetail(); }
@@ -4082,7 +4090,9 @@ function primetimeFacts() {
       const name = teams[m.roster_id].name, opp = wk.find(x => x.matchup_id != null && x.matchup_id === m.matchup_id && x.roster_id !== m.roster_id);
       const sp = pid => (PROJ.map && PROJ.map[pid] != null) ? PROJ.map[pid] : null;
       (m.starters || []).forEach((pid, i) => { const pl = PLAYERS && PLAYERS[pid]; if (!pl || !ab.has(pl.t)) return; rows.push({ mgr: name, name: pl.n, pos: pl.p, team: pl.t, slot: SLOT[ROSTER_POS[i]] || ROSTER_POS[i] || '', pts: Number((m.starters_points || [])[i]) || 0, proj: sp(pid) }); });
-      Object.keys(m.players_points || {}).forEach(pid => { if ((m.starters || []).includes(pid)) return; const pl = PLAYERS && PLAYERS[pid], pts = Number(m.players_points[pid]) || 0; if (!pl || !ab.has(pl.t) || pts < 8) return; bench.push({ mgr: name, name: pl.n, pos: pl.p, team: pl.t, pts, proj: sp(pid) }); });
+      const done = t => (NFL || []).some(x => x.state === 'post' && (normAb(x.home.ab) === t || normAb(x.away.ab) === t)), low = {}; let lowFlex = Infinity; // weakest finished starter, to see which bench players should have started
+      (m.starters || []).forEach((pid, i) => { const pl = PLAYERS && PLAYERS[pid]; if (!pl || !done(pl.t)) return; const v = Number((m.starters_points || [])[i]) || 0; low[pl.p] = Math.min(low[pl.p] ?? Infinity, v); if (['RB', 'WR', 'TE'].includes(pl.p)) lowFlex = Math.min(lowFlex, v); });
+      Object.keys(m.players_points || {}).forEach(pid => { if ((m.starters || []).includes(pid)) return; const pl = PLAYERS && PLAYERS[pid], pts = Number(m.players_points[pid]) || 0; if (!pl || !ab.has(pl.t) || pts < 8) return; const lw = ['RB', 'WR', 'TE'].includes(pl.p) ? lowFlex : (low[pl.p] ?? Infinity); bench.push({ mgr: name, name: pl.n, pos: pl.p, team: pl.t, pts, proj: sp(pid), startedInstead: Number.isFinite(lw) ? lw : null }); });
       let L = null; try { L = lineupFor(m.roster_id); } catch (er) {}
       mg[name] = { opp: opp && teams[opp.roster_id] ? teams[opp.roster_id].name : '', cur: m.points || 0, oppCur: opp ? opp.points || 0 : 0, proj: L && PROJ.map ? L.projSet : null };
     });
