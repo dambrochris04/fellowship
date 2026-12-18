@@ -476,8 +476,20 @@ async function winnersPicture(scene, win, lose, styleN, styleK, file) { // win a
   fs.mkdirSync('posters', { recursive: true }); toJpg(png, file, 1400); console.log('made', file);
   return file;
 }
+async function winnersCaptions(e) { // an Instagram caption (e.ig) and a two-sentence Live tab teaser (e.teaser) for a Winners and Losers post, only the ones it does not have yet
+  let did = false;
+  if (!e.ig) { try { const c = String(await claudeText(IGSYSTEM, `POST TITLE: ${e.head}\n\n${e.body}`)).trim().replace(/^["']|["']$/g, ''); if (c.length >= 120 && c.length <= 1500 && /link in bio/i.test(c)) { e.ig = c; did = true; } else console.warn('Instagram caption rejected for', e.key); } catch (er) { console.warn('Instagram caption skipped:', er.message.slice(0, 100)); } }
+  if (!e.teaser) { try { const c = String(await claudeText(TSYSTEM, `POST TITLE: ${e.head}\n\n${e.body}`)).trim().replace(/^["']|["']$/g, '').replace(/\s+/g, ' '), n = (c.match(/[.!?](\s|$)/g) || []).length, w = c.split(/\s+/).length; if (n >= 2 && n <= 3 && w >= 20 && w <= 70) { e.teaser = c; did = true; } else console.warn('teaser rejected for', e.key); } catch (er) { console.warn('teaser skipped:', er.message.slice(0, 100)); } }
+  return did;
+}
 async function primetimeStep() {
   if (!process.env.ANTHROPIC_API_KEY && !process.env.API_URL) throw new Error('ANTHROPIC_API_KEY is not set');
+  if (/cap/i.test(process.env.ONLY || '')) { // add the Instagram caption and teaser to posts that lack them (Run workflow: draft = winners, only = caption)
+    let list = []; try { list = JSON.parse(fs.readFileSync('winners.json', 'utf8')); } catch {}
+    let changed = false; for (const e of list.slice(0, 6)) if (await winnersCaptions(e)) changed = true;
+    if (changed) { fs.writeFileSync('winners.json', JSON.stringify(list, null, 1) + '\n'); console.log('Added captions to the winners and losers posts.'); } else console.log('Nothing to add.');
+    return;
+  }
   if (/pic/i.test(process.env.ONLY || '')) { // redraw the picture of the newest post (Run workflow: draft = winners, only = picture)
     let list = []; try { list = JSON.parse(fs.readFileSync('winners.json', 'utf8')); } catch {}
     const e = list[0]; if (!e) { console.log('There is no winners post to redraw.'); return; }
@@ -547,6 +559,7 @@ async function primetimeStep() {
         const body = String(r.body || '').replace(/\*\*/g, '').trim(), w = body.split(/\s+/).length;
         if (r.head && w >= 620 && w <= 800 && body.split(/\n\s*\n/).length >= 7) { post = { head: String(r.head).trim(), body, scene: String(r.scene || post.scene).trim(), gist: String(r.gist || post.gist).trim().split(/\s+/).slice(0, 80).join(' ') }; console.log('checked the winners post: ' + String(r.changes || 'none').slice(0, 160)); }
       } catch (e) { console.warn('winners fact check skipped, keeping the draft:', e.message.slice(0, 120)); }
+      const caps = { head: post.head, body: post.body, key }; await winnersCaptions(caps);
       let file = '';
       if (process.env.OPENAI_API_KEY) {
         try {
@@ -555,7 +568,7 @@ async function primetimeStep() {
         } catch (e) { console.warn('winners picture skipped:', e.message.slice(0, 150)); }
       }
       const managers = ranked.length > 1 ? [ranked[0][0], ranked[ranked.length - 1][0]] : ranked.map(x => x[0]);
-      all.unshift({ key, season: String(g.season), week: g.week, tag: 'Winners & Losers', game: `${g.away.name} at ${g.home.name}`, head: post.head, body: post.body, gist: post.gist, scene: post.scene, file, managers, date: new Date(Date.now() - 60000).toISOString() });
+      all.unshift({ key, season: String(g.season), week: g.week, tag: 'Winners & Losers', game: `${g.away.name} at ${g.home.name}`, head: post.head, body: post.body, gist: post.gist, scene: post.scene, file, managers, ig: caps.ig || '', teaser: caps.teaser || '', date: new Date(Date.now() - 60000).toISOString() });
       fs.writeFileSync('winners.json', JSON.stringify(all, null, 1) + '\n'); console.log('wrote the winners and losers post for ' + key);
     } catch (e) { console.warn('winners post skipped for', key, ':', e.message.slice(0, 200)); }
   }

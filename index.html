@@ -2852,7 +2852,7 @@ function buildPosts() {
     const fmt = t2 => esc(t2).replace(/\*\*(.+?)\*\*/g, '<b class="k">$1</b>'), paras = String(e.body).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
     const deck = e.teaser ? String(e.teaser) : twoSent(paras[0]);
     add('Winners & Losers', 'league', esc(e.head), `<p>${fmt(deck)}</p>`, 97, ids.length ? ids : null, paras.map(x => `<p>${fmt(x)}</p>`).join(''), 'x-wl-' + (e.key || i));
-    const p = P[P.length - 1]; p.lore = 'done'; p.hook = e.head; p.ig = ''; if (t) p.ts = Math.min(t, now - 60000);
+    const p = P[P.length - 1]; p.lore = 'done'; p.hook = e.head; p.ig = e.ig || ''; if (e.teaser) p.teaser = e.teaser; if (t) p.ts = Math.min(t, now - 60000);
     p.wl = true; p.pin = true; p.pri = 310;
     if (e.file) { p.img = `<div class="comic"><img src="${esc(e.file)}" alt="${esc(e.head)}" loading="lazy"></div>`; }
   } catch (err) { console.warn('winners post skipped', err); } });
@@ -4279,7 +4279,7 @@ function renderStory() {
   const box = $('liveDetail'), back = '<button class="back" id="liveBack">← Back to the Gazette</button>';
   const p = buildPosts().find(x => x.key === liveDetail.s);
   if (!p) { box.innerHTML = back + '<p class="sub">This story has moved off the front page. A new edition starts each week.</p>'; return; }
-  box.innerHTML = back + `<span class="ptag">${esc(p.tag)}</span><h3 class="arth">${p.hook || p.head}</h3>${p.hook && p.hook !== p.head ? `<p class="deck">${p.head}</p>` : ''}${p.img ? `<div class="himg">${p.img}</div>` : ''}<p class="byline">By The Fellowship Statistician · Week ${liveWeek}${p.ts ? ' · ' + esc(fmtPostTime(p.ts)) : ''}</p><p><button class="sharebtn big" data-share="${esc(p.key)}">${SHARE_ICON} Share this post</button>${/^(weekly recap|champion|draft order)$/i.test(p.tag || '') ? ` <button class="sharebtn big" data-igshare="${esc(p.key)}">${SHARE_ICON} Share to Instagram</button></p><p class="sub" style="text-align:left;margin:-6px 0 8px"><small>Sends the post's picture and copies the caption. Choose Instagram in the share sheet, then paste the caption.</small>` : ''}</p><div class="art">${p.story}</div>`;
+  box.innerHTML = back + `<span class="ptag">${esc(p.tag)}</span><h3 class="arth">${p.hook || p.head}</h3>${p.hook && p.hook !== p.head ? `<p class="deck">${p.head}</p>` : ''}${p.img ? `<div class="himg">${p.img}</div>` : ''}<p class="byline">By The Fellowship Statistician · Week ${liveWeek}${p.ts ? ' · ' + esc(fmtPostTime(p.ts)) : ''}</p><p><button class="sharebtn big" data-share="${esc(p.key)}">${SHARE_ICON} Share this post</button>${/^(weekly recap|champion|draft order|winners & losers)$/i.test(p.tag || '') ? ` <button class="sharebtn big" data-igshare="${esc(p.key)}">${SHARE_ICON} Share to Instagram</button></p><p class="sub" style="text-align:left;margin:-6px 0 8px"><small>Sends the post's picture and copies the caption. Choose Instagram in the share sheet, then paste the caption.</small>` : ''}</p><div class="art">${p.story}</div>`;
 }
 function openStory(key) {
   liveDetail = { s: key };
