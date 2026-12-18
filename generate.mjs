@@ -454,7 +454,15 @@ const WLCHECK = `You are the fact-checker and editor of ONE fantasy football pos
 async function primetimeStep() {
   if (!process.env.ANTHROPIC_API_KEY && !process.env.API_URL) throw new Error('ANTHROPIC_API_KEY is not set');
   let games = [];
-  try { games = await withPage(async page => { await page.evaluate(async () => { await Promise.all([loadNfl(), loadPlayers(), loadProj()].map(p => Promise.resolve(p).catch(() => {}))); }).catch(e => console.warn('loading the page data failed:', e.message.slice(0, 120))); const r = await page.evaluate(() => { const f = primetimeFacts(); return { f, dbg: f.dbg }; }); console.log('Primetime check: ' + r.dbg); return r.f; }); } catch (e) { console.warn('could not read the primetime games:', e.message.slice(0, 160)); return; }
+  try { games = await withPage(async page => { await page.evaluate(async () => { await Promise.all([loadNfl(), loadPlayers(), loadProj()].map(p => Promise.resolve(p).catch(() => {}))); }).catch(e => console.warn('loading the page data failed:', e.message.slice(0, 120)));
+    try { // the page could not read ESPN from inside the job's browser, so read the last four days of games here and hand them to the page
+      const ymd = d => new Date(d).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).replace(/-/g, ''), nowT = Date.now();
+      const url = `https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${ymd(nowT - 4 * 86400e3)}-${ymd(nowT)}&limit=100`;
+      const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; fellowship-site)', Accept: 'application/json' } });
+      if (!res.ok) throw new Error('ESPN answered ' + res.status);
+      const j = await res.json(); const n = await page.evaluate(j2 => { NFL = parseNfl(j2); NFL_ERR = false; return NFL.length; }, j);
+      console.log(`ESPN games read by the job: ${n} (${(j.events || []).length} events in the answer)`);
+    } catch (e) { console.warn('ESPN scoreboard problem:', e.message.slice(0, 160)); } const r = await page.evaluate(() => { const f = primetimeFacts(); return { f, dbg: f.dbg }; }); console.log('Primetime check: ' + r.dbg); return r.f; }); } catch (e) { console.warn('could not read the primetime games:', e.message.slice(0, 160)); return; }
   let all = []; try { all = JSON.parse(fs.readFileSync('winners.json', 'utf8')); if (!Array.isArray(all)) all = []; } catch {}
   const have = new Set(all.map(x => x.key));
   const todo = games.filter(g => !have.has(`${g.season}-${g.week}-${g.id}`) && g.rows.length);
