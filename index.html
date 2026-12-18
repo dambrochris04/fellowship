@@ -365,12 +365,12 @@ tr.cur td{background:rgba(199,154,58,.22)}
 .pbtns{padding:16px 12px 0 4px;display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:stretch}
 .pbtn .stand.wk{display:block;margin:6px auto 2px}.pbtn .stand.wk img.cut{height:140px;max-width:34vw;margin:0 auto}.pbtns .pbtn:last-child .stand.wk img.cut{transform:scaleX(-1)!important}.pbtn{all:unset;position:relative;box-sizing:border-box;cursor:pointer;text-align:center;padding:14px 8px;border:2px solid var(--ink);border-radius:6px;background:var(--vellum2);display:flex;flex-direction:column;gap:2px;justify-content:center}
 .pbtn b{font-family:'Cinzel',serif;font-size:clamp(18px,4vw,26px)}
-.pbtn small{color:var(--mute)}
+.pbtn small{color:var(--mute)}.pbtn>small{font-size:clamp(15px,4.4vw,19px);line-height:1.25}
 .pbtn[aria-pressed=false]:hover:not([disabled]){background:#e8d9a8}
 .pbtn[aria-pressed=true]{background:var(--shire);color:#f1ead0;border-color:var(--shire)}
 .pbtn[aria-pressed=true] small{color:#d9d3b0}
 .pbtn[disabled]{cursor:default}
-.pbtn.pimg{isolation:isolate;overflow:visible}.pbtn.pimg::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--pbg) center/cover no-repeat;border-radius:inherit}.pbtn.pimg b,.pbtn.pimg small,.pbtn.pimg .wkpts,.pbtn.pimg .wkpts b,.pbtn.pimg .wkpts small{color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 5px rgba(0,0,0,.85),0 0 10px rgba(0,0,0,.6);font-weight:900}.pbtn.pimg small,.pbtn.pimg .wkpts small{font-size:13px;font-weight:800;-webkit-text-stroke:.3px rgba(0,0,0,.5)}.pbtn.pimg b{-webkit-text-stroke:.4px rgba(0,0,0,.5)}.pbtn.pimg .wkpts b{font-size:1.15em}.pbtn.gchosen{border-color:var(--gold);border-width:3px;box-shadow:0 0 12px rgba(184,134,11,.7)}.pbtn.gpassed{border-style:dashed}.pbtn[aria-pressed=true].pimg{background:transparent;color:#fff;border-color:var(--shire);border-width:3px}.pbtn[aria-pressed=true].pimg small{color:#fff}
+.pbtn.pimg{isolation:isolate;overflow:visible}.pbtn.pimg::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--pbg) center/cover no-repeat;border-radius:inherit}.pbtn.pimg b,.pbtn.pimg small,.pbtn.pimg .wkpts,.pbtn.pimg .wkpts b,.pbtn.pimg .wkpts small{color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 5px rgba(0,0,0,.85),0 0 10px rgba(0,0,0,.6);font-weight:900}.pbtn.pimg .wkpts small{font-size:13px;font-weight:800;-webkit-text-stroke:.3px rgba(0,0,0,.5)}.pbtn.pimg b{-webkit-text-stroke:.4px rgba(0,0,0,.5)}.pbtn.pimg .wkpts b{font-size:1.15em}.pbtn.gchosen{border-color:var(--gold);border-width:3px;box-shadow:0 0 12px rgba(184,134,11,.7)}.pbtn.gpassed{border-style:dashed}.pbtn[aria-pressed=true].pimg{background:transparent;color:#fff;border-color:var(--shire);border-width:3px}.pbtn[aria-pressed=true].pimg small{color:#fff}
 .pbtn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .pbtn.win{box-shadow:0 0 0 3px var(--gold)}
 .pvs{align-self:center;font-family:'Cinzel',serif;color:var(--mute)}
@@ -2852,7 +2852,8 @@ function buildPosts() {
     const deck = e.teaser ? String(e.teaser) : twoSent(paras[0]);
     add('Winners & Losers', 'league', esc(e.head), `<p>${fmt(deck)}</p>`, 97, ids.length ? ids : null, paras.map(x => `<p>${fmt(x)}</p>`).join(''), 'x-wl-' + (e.key || i));
     const p = P[P.length - 1]; p.lore = 'done'; p.hook = e.head; p.ig = ''; if (t) p.ts = Math.min(t, now - 60000);
-    if (e.file) { p.poster = true; p.img = `<div class="comic"><img src="${esc(e.file)}" alt="${esc(e.head)}" loading="lazy"></div>`; }
+    p.wl = true; p.pin = true; p.pri = 310;
+    if (e.file) { p.img = `<div class="comic"><img src="${esc(e.file)}" alt="${esc(e.head)}" loading="lazy"></div>`; }
   } catch (err) { console.warn('winners post skipped', err); } });
   if (TALES && TALES.ids.length >= 6) {
     const T = TALES.T, J = TALES.jump, S_ = TALES.still, U = TALES.unl, L_ = TALES.luck, avg = TALES.avgPA;
@@ -3775,16 +3776,16 @@ function tradePics(sides) {
   return cells.length ? `<div class="pics">${cells.slice(0, 6).join('')}</div>` : '';
 }
 function renderLive() {
-  const rk = p => p.tag === 'Primetime' ? 2 : p.pin ? 1 : 0;
+  const rk = p => p.wl ? 3 : p.tag === 'Primetime' ? 2 : p.pin ? 1 : 0; // 3 = the Winners and Losers post, pinned above everything for its 36 hours
   let all = buildPosts().sort((a, b) => rk(b) - rk(a) || (b.ts || 0) - (a.ts || 0) || b.pri - a.pri); const now = nowMs();
   /* After the championship the Live tab holds only the Champion post, the Season Recap and the records poster (the April draft posts replace it later) */
   if ((TAB_PHASE === 'over' || TAB_PHASE === 'draftday') && all.some(p => /^(champion|season recap|draft day|draft review)$/i.test(p.tag || ''))) all = all.filter(p => /^(champion|season recap|draft order|draft day|draft review)$/i.test(p.tag || '') || p.key === 'poster-records');
   // keep the live Primetime card, then only the 10 newest posts (pinned graphics first)
   const dayKey = new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
-  const pinned = all.filter(p => rk(p) === 1).sort((a, b) => b.pri - a.pri), room = Math.max(0, 10 - pinned.length - all.filter(p => rk(p) === 2).length),
+  const pinned = all.filter(p => rk(p) === 1).sort((a, b) => b.pri - a.pri), room = Math.max(0, 10 - pinned.length - all.filter(p => rk(p) === 2 || rk(p) === 3).length),
     lows = all.filter(p => rk(p) === 0 && p.low), mains = all.filter(p => rk(p) === 0 && !p.low), nLow = Math.min(lows.length, Math.max(Math.min(4, lows.length), room - mains.length)),
     rest = mains.slice(0, Math.max(0, room - nLow)).concat(lows.slice(0, nLow));
-  const P = all.filter(p => rk(p) === 2).concat(pinned, rest);
+  const P = all.filter(p => rk(p) === 3).concat(all.filter(p => rk(p) === 2), pinned, rest);
   $('liveDate').textContent = `Week ${liveWeek}, ` + new Date(now).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
   const live = (NFL || []).some(e => e.state === 'in');
   $('liveBadge').innerHTML = live ? '<span class="livebadge on"><i></i>Live now</span>' : `<span class="livebadge off"><i></i>Updated ${new Date(now).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>`;
