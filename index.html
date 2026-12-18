@@ -370,7 +370,7 @@ tr.cur td{background:rgba(199,154,58,.22)}
 .pbtn[aria-pressed=true]{background:var(--shire);color:#f1ead0;border-color:var(--shire)}
 .pbtn[aria-pressed=true] small{color:#d9d3b0}
 .pbtn[disabled]{cursor:default}
-.pbtn.pimg{isolation:isolate;overflow:visible}.pbtn.pimg::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--pbg) center/cover no-repeat;border-radius:inherit}.pbtn.pimg b,.pbtn.pimg small,.pbtn.pimg .wkpts,.pbtn.pimg .wkpts b,.pbtn.pimg .wkpts small{color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 5px rgba(0,0,0,.85),0 0 10px rgba(0,0,0,.6);font-weight:700}.pbtn.gchosen{border-color:var(--gold);border-width:3px;box-shadow:0 0 12px rgba(184,134,11,.7)}.pbtn.gpassed{border-style:dashed}.pbtn[aria-pressed=true].pimg{background:transparent;color:#fff;border-color:var(--shire);border-width:3px}.pbtn[aria-pressed=true].pimg small{color:#fff}
+.pbtn.pimg{isolation:isolate;overflow:visible}.pbtn.pimg::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--pbg) center/cover no-repeat;border-radius:inherit}.pbtn.pimg b,.pbtn.pimg small,.pbtn.pimg .wkpts,.pbtn.pimg .wkpts b,.pbtn.pimg .wkpts small{color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 5px rgba(0,0,0,.85),0 0 10px rgba(0,0,0,.6);font-weight:900}.pbtn.pimg small,.pbtn.pimg .wkpts small{font-size:13px;font-weight:800;-webkit-text-stroke:.3px rgba(0,0,0,.5)}.pbtn.pimg b{-webkit-text-stroke:.4px rgba(0,0,0,.5)}.pbtn.pimg .wkpts b{font-size:1.15em}.pbtn.gchosen{border-color:var(--gold);border-width:3px;box-shadow:0 0 12px rgba(184,134,11,.7)}.pbtn.gpassed{border-style:dashed}.pbtn[aria-pressed=true].pimg{background:transparent;color:#fff;border-color:var(--shire);border-width:3px}.pbtn[aria-pressed=true].pimg small{color:#fff}
 .pbtn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .pbtn.win{box-shadow:0 0 0 3px var(--gold)}
 .pvs{align-self:center;font-family:'Cinzel',serif;color:var(--mute)}
@@ -2364,6 +2364,8 @@ let INJS = [];
 async function loadInjuries() {
   try { const r = await fetch('injuries.json?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const a = await r.json(); INJS = Array.isArray(a) ? a : []; } catch (e) { /* none yet */ }
 }
+let WINNERS = [];
+async function loadWinners() { try { const r = await fetch('winners.json?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const o = await r.json(); if (Array.isArray(o)) WINNERS = o; } catch (e) { /* none yet */ } }
 let MNOTES = {};
 async function loadMatchupNotes() { try { const r = await fetch('matchup-notes.json?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const o = await r.json(); if (o && typeof o === 'object' && !Array.isArray(o)) MNOTES = o; } catch (e) { /* none yet */ } }
 const mnKey = (aid, bid) => `${SEASON}-${liveWeek}-${[teams[aid].name, teams[bid].name].sort().join('|')}`;
@@ -2842,6 +2844,16 @@ function buildPosts() {
     if (isG(e) && ids.length === 2) { const ll = gandalfLive(ids[0], ids[1]); if (ll) { p.body += ll; p.story += ll; } }
     if (isG(e)) { p.slot = 3; p.poster = true; const pi = (COMICS || []).find(x => x.kind === 'pick'); if (pi) p.img = `<div class="comic"><img src="${esc(pi.file)}" alt="${esc(e.head)}" loading="lazy"></div>`; }
   } catch (err) { console.warn('story skipped', err); } });
+  (WINNERS || []).forEach((e, i) => { try { // Primetime "Winners & Losers" posts stay on the Live tab for 36 hours, then come off (the job keeps them for the league's memory)
+    if (!e || !e.head || !e.body) return;
+    const t = Date.parse(e.date); if (!/[?&]preview\b/.test(location.search) && (!t || now - t > 36 * 3600e3 || t > now + 60000)) return;
+    const want = (e.managers || []).map(x => String(x).toLowerCase()), ids = Object.keys(res.scores).map(Number).filter(id => want.includes(String(res.name(id)).toLowerCase()));
+    const fmt = t2 => esc(t2).replace(/\*\*(.+?)\*\*/g, '<b class="k">$1</b>'), paras = String(e.body).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
+    const deck = e.teaser ? String(e.teaser) : twoSent(paras[0]);
+    add('Winners & Losers', 'league', esc(e.head), `<p>${fmt(deck)}</p>`, 97, ids.length ? ids : null, paras.map(x => `<p>${fmt(x)}</p>`).join(''), 'x-wl-' + (e.key || i));
+    const p = P[P.length - 1]; p.lore = 'done'; p.hook = e.head; p.ig = ''; if (t) p.ts = Math.min(t, now - 60000);
+    if (e.file) { p.poster = true; p.img = `<div class="comic"><img src="${esc(e.file)}" alt="${esc(e.head)}" loading="lazy"></div>`; }
+  } catch (err) { console.warn('winners post skipped', err); } });
   if (TALES && TALES.ids.length >= 6) {
     const T = TALES.T, J = TALES.jump, S_ = TALES.still, U = TALES.unl, L_ = TALES.luck, avg = TALES.avgPA;
     const nmL = id => nm(id);
@@ -3799,7 +3811,7 @@ async function refreshLive() {
     weeks[liveWeek] = await j(`/league/${LEAGUE_ID}/matchups/${liveWeek}`);
     if (liveWeek > regEnd) { WB = await j('/league/' + LEAGUE_ID + '/winners_bracket').catch(() => WB); LB = await j('/league/' + LEAGUE_ID + '/losers_bracket').catch(() => LB); }
     await loadNfl();
-    await loadInjuries(); await loadMatchupNotes();
+    await loadInjuries(); await loadMatchupNotes(); await loadWinners();
     await Promise.all([loadPlayers(), loadStats(true), loadProj()]).catch(() => {});
     const res = computeSeason({ teams, weeks, regEnd, isFinal, wb: WB, lb: LB, season: SEASON, playoffTeams: (lg.settings || {}).playoff_teams });
     { const pv = SEASON_RESULTS[SEASON]; if (pv) { if (pv.trades) { res.trades = pv.trades; } if (pv.pickups) { res.pickups = pv.pickups; } } }
@@ -4053,6 +4065,29 @@ function bestFor(m, rows, locked) {
   open.forEach(i => { const c = pick[i], r = rows[i]; if (c && String(m.starters[i]) !== c.pid && c.v > (r.proj || 0) + 0.5) swaps.push({ slot: r.slot, out: r.name, outV: r.proj || 0, inn: c.pl.n, inV: c.v, gain: c.v - (r.proj || 0) }); });
   return { proj: total, rem, swaps: swaps.sort((a, b) => b.gain - a.gain) };
 }
+/* Facts for the "Winners & Losers" post the weekly job writes after each finished primetime or holiday game: every league starter and big bench player from that game, with Sleeper's projection next to the real points. Used only by generate.mjs. */
+function primetimeFacts() {
+  const etH = d => Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hour12: false, timeZone: 'America/New_York' }).format(d)) % 24;
+  const etY = d => new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'America/New_York' }).format(d);
+  const hol = e => { const ymd = etY(e.date), y = +ymd.slice(0, 4), md = ymd.slice(5); if (md === '12-24') return 'Christmas Eve'; if (md === '12-25') return 'Christmas Day'; if (md === '12-31') return "New Year's Eve"; if (md === '01-01') return "New Year's Day"; let n = 0, day = 0; for (let d = 1; d <= 30; d++) { if (new Date(Date.UTC(y, 10, d, 12)).getUTCDay() === 4 && ++n === 4) { day = d; break; } } const p2 = v => String(v).padStart(2, '0'); return md === `11-${p2(day)}` ? 'Thanksgiving' : md === `11-${p2(day + 1)}` ? 'Black Friday' : ''; };
+  const now = Date.now(), out = [], wk = weeks[liveWeek] || [];
+  (NFL || []).forEach(e => {
+    if (e.state !== 'post' || !(etH(e.date) >= 19 || hol(e)) || now - e.date.getTime() > 40 * 3600e3) return;
+    const ab = new Set([normAb(e.home.ab), normAb(e.away.ab)]), rows = [], bench = [], mg = {};
+    wk.forEach(m => {
+      if (!teams[m.roster_id]) return;
+      const name = teams[m.roster_id].name, opp = wk.find(x => x.matchup_id != null && x.matchup_id === m.matchup_id && x.roster_id !== m.roster_id);
+      const sp = pid => (PROJ.map && PROJ.map[pid] != null) ? PROJ.map[pid] : null;
+      (m.starters || []).forEach((pid, i) => { const pl = PLAYERS && PLAYERS[pid]; if (!pl || !ab.has(pl.t)) return; rows.push({ mgr: name, name: pl.n, pos: pl.p, team: pl.t, slot: SLOT[ROSTER_POS[i]] || ROSTER_POS[i] || '', pts: Number((m.starters_points || [])[i]) || 0, proj: sp(pid) }); });
+      Object.keys(m.players_points || {}).forEach(pid => { if ((m.starters || []).includes(pid)) return; const pl = PLAYERS && PLAYERS[pid], pts = Number(m.players_points[pid]) || 0; if (!pl || !ab.has(pl.t) || pts < 8) return; bench.push({ mgr: name, name: pl.n, pos: pl.p, team: pl.t, pts, proj: sp(pid) }); });
+      let L = null; try { L = lineupFor(m.roster_id); } catch (er) {}
+      mg[name] = { opp: opp && teams[opp.roster_id] ? teams[opp.roster_id].name : '', cur: m.points || 0, oppCur: opp ? opp.points || 0 : 0, proj: L && PROJ.map ? L.projSet : null };
+    });
+    out.push({ id: e.id, season: SEASON, week: liveWeek, tag: hol(e) || 'Primetime', tv: e.tv || '', away: e.away, home: e.home, rows, bench, mg });
+  });
+  return out;
+}
+
 function lineupFor(rid) {
   const m = (weeks[liveWeek] || []).find(x => x.roster_id === rid);
   if (!m || !m.starters || !m.starters.length) return null;
@@ -5279,7 +5314,7 @@ async function init() {
     renderSchedule();
     initPicks();
     renderLive(); renderTicker(); renderPicks(); renderRace(); applyTabPlan();
-    loadMatchupNotes(); loadDraftFiles().then(() => { renderLive(); renderDraftRoad(); }); loadExtraStories().then(() => { PK_READY.s = true; renderLive(); tryDeep(); renderPicks(); }); loadSnaps().then(() => renderLive()); loadComics().then(() => renderLive()); loadWriteups().then(() => renderLive()); loadPreds().then(() => { try { renderScorecard(); } catch (e) {} }); loadInjuries().then(() => renderLive());
+    loadMatchupNotes(); loadWinners().then(() => { try { renderLive(); } catch (e) {} }); loadDraftFiles().then(() => { renderLive(); renderDraftRoad(); }); loadExtraStories().then(() => { PK_READY.s = true; renderLive(); tryDeep(); renderPicks(); }); loadSnaps().then(() => renderLive()); loadComics().then(() => renderLive()); loadWriteups().then(() => renderLive()); loadPreds().then(() => { try { renderScorecard(); } catch (e) {} }); loadInjuries().then(() => renderLive());
     loadTrades().then(() => renderLive()).catch(e => console.warn(e));
     Promise.all([loadPlayers(), loadStats()]).then(() => { renderLive(); renderPicks(); }).catch(e => console.warn(e));
     loadPicks().then(renderPicks);

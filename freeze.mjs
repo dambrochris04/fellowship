@@ -8,7 +8,7 @@ const now = Date.now(), out = process.env.GITHUB_OUTPUT;
 let frozen = false;
 // The Wednesday and Sunday jobs each have two schedule entries (one for summer time, one for winter time) so they land at the same Eastern clock time all year.
 // Only the entry that is really the right hour in New York runs: Wednesday 7:30 am (done by about 8:30), Sunday 12 pm.
-const sched = (process.env.SCHEDULE || '').trim(), want = /\* \* 3$/.test(sched) ? 'wed' : /\* \* 0$/.test(sched) ? 12 : null;
+const sched = (process.env.SCHEDULE || '').trim(), want = /\* \* 3$/.test(sched) ? 'wed' : /\* \* 0$/.test(sched) ? 12 : /^45 (9|10) \* \* \*$/.test(sched) ? 5 : null;
 if (want != null) {
   const t = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: 'numeric', hour12: false, timeZone: 'America/New_York' }).formatToParts(new Date());
   const h = Number(t.find(x => x.type === 'hour').value) % 24, mins = h * 60 + Number(t.find(x => x.type === 'minute').value);

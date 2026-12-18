@@ -24,7 +24,7 @@ let SNAP = null; // today's Toilet Bowl odds, saved to snapshots.json so the pag
 async function getBrief() {
   if (process.env.BRIEF_FILE) return fs.readFileSync(process.env.BRIEF_FILE, 'utf8');
   const html = fs.readFileSync('index.html');
-  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|predictions|injuries|posters|writeups|draft-order|draftposts|draftextra|matchup-notes)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
+  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|predictions|injuries|posters|writeups|draft-order|draftposts|draftextra|matchup-notes|winners)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
   await new Promise(ok => srv.listen(0, ok));
   const browser = await chromium.launch();
   try {
@@ -82,6 +82,7 @@ async function ask(brief, extra = '') {
     const gist = s => s.gist || String(s.body).replace(/\s+/g, ' ').slice(0, 260);
     prev = `LAST WEEK'S STORIES IN FULL:\n` + (recent.map(s => `[week ${info(s).week || '?'}] ${s.head}\n${s.body}`).join('\n---\n') || '(none)') +
       `\n\nEARLIER STORIES THIS SEASON (headline and gist, including predictions that were made):\n` + (older.map(s => `[week ${info(s).week || '?'}] ${s.head}: ${gist(s)}`).join('\n') || '(none)');
+    try { const w = JSON.parse(fs.readFileSync('winners.json', 'utf8')); if (Array.isArray(w) && w.length) prev += `\n\nPRIMETIME WINNERS AND LOSERS (earlier primetime and holiday games: who beat or missed Sleeper's projections; use for callbacks):\n` + w.slice(0, 40).map(x => `[${x.season} week ${x.week}] ${x.head}: ${x.gist || String(x.body).replace(/\s+/g, ' ').slice(0, 240)}`).join('\n'); } catch {}
     const seasons = Array.from(new Set(past.map(s => info(s).season))).sort().slice(-2);
     seasons.forEach(sn => { const ps = past.filter(s => info(s).season === sn); const rec = ps.filter(s => /recap/i.test(s.tag || ''));
       prev += `\n\nSEASON ${sn} IN REVIEW (from the stories written then):\n` + rec.map(s => `${s.head}: ${s.gist || s.body}`).join('\n') + '\n' + ps.filter(s => !rec.includes(s)).slice(0, 40).map(s => `[${sn} week ${info(s).week}] ${s.head}: ${gist(s)}`).join('\n'); });
@@ -306,7 +307,7 @@ export async function comicStep(comics, week, now = Date.now()) {
 // ---- April draft reveal: DRAFT_MODE=draw (April 12th) writes draft-order.json; DRAFT_MODE=posts (April 13th) writes draftposts.json ----
 async function withPage(fn) {
   const html = fs.readFileSync('index.html');
-  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|predictions|injuries|posters|writeups|draft-order|draftposts|draftextra|matchup-notes)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
+  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|predictions|injuries|posters|writeups|draft-order|draftposts|draftextra|matchup-notes|winners)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
   await new Promise(ok => srv.listen(0, ok));
   const browser = await chromium.launch();
   try {
@@ -437,6 +438,74 @@ async function themesStep() {
     }
   }
 }
+// ---- Primetime "Winners & Losers": after each finished primetime or holiday game, Claude writes a ~700-word fantasy post about who beat or missed Sleeper's projections in that game, with an AI picture. Saved in winners.json (the Live tab shows each for 36 hours; the file keeps them for the league's memory). ----
+const WLSYSTEM = `You write ONE live-blog post for the website of a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme). The post is "Primetime Winners and Losers": it is about ONE finished NFL primetime or holiday game and what it did to the league's fantasy managers.
+How to write it:
+- Use ONLY the numbers in the FACTS. Never invent a stat, a score, a projection or a player. Every player's real points and Sleeper projection are given.
+- A WINNER is a manager whose player scored more than Sleeper projected in this game (or who had a big bench-free day); a LOSER is a manager whose player scored less than projected, or who left a big scorer on the bench. Give the biggest gaps (actual versus projected) the most space, and say the two numbers.
+- Also say what the game did to each manager's matchup this week (who gained ground, who is in trouble, who still has players to play), using the matchup context in the FACTS.
+- Structure: a hook paragraph about the game itself, then the winners, then the losers, then a short bench-regret paragraph if the FACTS have bench scorers, then what it means for the rest of the week. Paragraphs separated by a blank line, 8 to 10 paragraphs.
+- Length: between 650 and 750 words. Never under 620.
+- Voice: a funny, opinionated league columnist with a light Lord of the Rings flavor. Do not quote the books or films. Be savage only about fantasy decisions and fantasy results. Never joke about anyone's health, money, family or personal life. Be respectful to real NFL players: joke about their fantasy production, never about them as people, and be gentle if a player left hurt.
+- Call managers by the first names given, exactly. Do not use any league notes or personal details.
+- Return ONLY one JSON object, no commentary, no code fences: {"head":"punchy headline that names the game","body":"paragraphs separated by a blank line","scene":"one or two sentences describing a picture","gist":"up to 70 words with the key facts, for the league's memory"}.
+- "scene": a funny cartoon of the biggest winning manager celebrating in golden light and the biggest losing manager slumped under a stormy cloud, in a Middle-earth style setting with a football tied to this game. No text, no letters, no logos, no real players' faces, no named movie characters.`;
+const WLCHECK = `You are the fact-checker and editor of ONE fantasy football post. Compare the DRAFT to the FACTS. Fix any number, name, score or claim that the FACTS do not support; remove anything invented; keep the voice, the length (650 to 750 words) and the structure. Make sure no joke touches anyone's health, money, family or personal life. Return ONLY one JSON object: {"head":"...","body":"...","scene":"...","gist":"...","changes":"one sentence on what you changed, or none"}.`;
+async function primetimeStep() {
+  if (!process.env.ANTHROPIC_API_KEY && !process.env.API_URL) throw new Error('ANTHROPIC_API_KEY is not set');
+  let games = [];
+  try { games = await withPage(async page => { await page.waitForFunction(() => typeof PLAYERS !== 'undefined' && PLAYERS && NFL && PROJ && PROJ.map, null, { timeout: 60000 }).catch(() => console.warn('players or projections were slow to load')); return page.evaluate(() => primetimeFacts()); }); } catch (e) { console.warn('could not read the primetime games:', e.message.slice(0, 160)); return; }
+  let all = []; try { all = JSON.parse(fs.readFileSync('winners.json', 'utf8')); if (!Array.isArray(all)) all = []; } catch {}
+  const have = new Set(all.map(x => x.key));
+  const todo = games.filter(g => !have.has(`${g.season}-${g.week}-${g.id}`) && g.rows.length);
+  if (!todo.length) { console.log('No new finished primetime games to write about.'); return; }
+  for (const g of todo) {
+    const key = `${g.season}-${g.week}-${g.id}`, f1 = x => Number(x).toFixed(1);
+    try {
+      const gap = r => r.proj == null ? null : r.pts - r.proj;
+      const line = r => `${r.mgr}: ${r.name} (${r.pos}, ${r.team}${r.slot ? ', started at ' + r.slot : ''}) scored ${f1(r.pts)}, Sleeper projected ${r.proj == null ? 'nothing' : f1(r.proj)}${gap(r) == null ? '' : `, ${gap(r) >= 0 ? 'beat it by ' : 'missed it by '}${f1(Math.abs(gap(r)))}`}`;
+      const withP = g.rows.filter(r => gap(r) != null), byGap = withP.slice().sort((a, b) => gap(b) - gap(a));
+      const net = {}; withP.forEach(r => { net[r.mgr] = (net[r.mgr] || 0) + gap(r); });
+      const ranked = Object.entries(net).sort((a, b) => b[1] - a[1]);
+      const mgrs = Array.from(new Set(g.rows.map(r => r.mgr).concat(g.bench.map(r => r.mgr))));
+      const facts = [`GAME: ${g.away.name} ${g.away.score} at ${g.home.name} ${g.home.score}, final. ${g.tag === 'Primetime' ? 'A primetime game' : g.tag + ' game'}${g.tv ? ' on ' + g.tv : ''}. Season ${g.season}, Week ${g.week}.`,
+        `LEAGUE STARTERS IN THIS GAME (every one):\n${g.rows.slice().sort((a, b) => (gap(b) ?? -99) - (gap(a) ?? -99)).map(line).join('\n')}`,
+        `NET FOR EACH MANAGER (actual minus Sleeper projection, summed over their starters in this game): ${ranked.map(([n, v]) => `${n} ${v >= 0 ? '+' : ''}${f1(v)}`).join('; ') || 'not available'}`,
+        g.bench.length ? `BIG SCORERS LEFT ON THE BENCH:\n${g.bench.map(r => `${r.mgr} had ${r.name} (${r.pos}, ${r.team}) on the bench; he scored ${f1(r.pts)}`).join('\n')}` : 'BENCH: nobody on a bench scored big in this game.',
+        `MATCHUP CONTEXT THIS WEEK (points so far include this game):\n${mgrs.map(n => { const m = g.mg[n]; return m ? `${n} vs ${m.opp}: ${f1(m.cur)} to ${f1(m.oppCur)} so far${m.proj != null ? `, Sleeper projects ${n} to finish at ${f1(m.proj)}` : ''}` : n; }).join('\n')}`].join('\n\n');
+      let post = null, err = '';
+      for (let tr = 0; tr < 3 && !post; tr++) {
+        try {
+          const x = jsonObj(await claudeText(WLSYSTEM, `Write the Primetime Winners and Losers post.\n\n${facts}` + (all.length ? `\n\nRECENT PICTURE SCENES ALREADY USED (make this post's "scene" clearly different in setting, props and action, so the pictures never feel repeated):\n${all.slice(0, 6).map(x => '- ' + String(x.scene || '').slice(0, 200)).join('\n')}` : '') + (err ? `\n\nYour previous answer was rejected: ${err}. Fix that and return the JSON object again.` : '')));
+          const body = String(x.body || '').replace(/\*\*/g, '').trim(), w = body.split(/\s+/).length;
+          if (!x.head || w < 620 || w > 800) throw new Error(`the post is ${w} words, wanted 650 to 750`);
+          if (body.split(/\n\s*\n/).length < 7) throw new Error('needs 8 to 10 paragraphs, separated by blank lines');
+          if (typeof x.scene !== 'string' || x.scene.length < 20) throw new Error('missing scene');
+          post = { head: String(x.head).trim(), body, scene: x.scene.trim(), gist: String(x.gist || '').trim().split(/\s+/).slice(0, 80).join(' ') };
+        } catch (e) { err = e.message; console.warn('winners draft attempt', tr + 1, 'failed:', err.slice(0, 140)); }
+      }
+      if (!post) throw new Error('no valid post after 3 attempts: ' + err);
+      try { // a second pass checks every number against the facts
+        const r = jsonObj(await claudeText(WLCHECK, `FACTS:\n${facts}\n\nDRAFT:\nHeadline: ${post.head}\n\n${post.body}\n\nScene idea: ${post.scene}\nGist: ${post.gist}`));
+        const body = String(r.body || '').replace(/\*\*/g, '').trim(), w = body.split(/\s+/).length;
+        if (r.head && w >= 620 && w <= 800 && body.split(/\n\s*\n/).length >= 7) { post = { head: String(r.head).trim(), body, scene: String(r.scene || post.scene).trim(), gist: String(r.gist || post.gist).trim().split(/\s+/).slice(0, 80).join(' ') }; console.log('checked the winners post: ' + String(r.changes || 'none').slice(0, 160)); }
+      } catch (e) { console.warn('winners fact check skipped, keeping the draft:', e.message.slice(0, 120)); }
+      let file = '';
+      if (process.env.OPENAI_API_KEY) {
+        try {
+          const win = ranked.length ? ranked[0] : null, lose = ranked.length > 1 ? ranked[ranked.length - 1] : null;
+          const refs = [win && win[1] > 0 ? win[0] : null, lose && lose[1] < 0 ? lose[0] : null].map(n => n && costumeRef(n) ? [n, costumeRef(n)] : null).filter(Boolean);
+          const who = refs.length === 2 ? ` The two managers shown are ${refs[0][0]} (the costumed character in attached picture 1, triumphant and celebrating) and ${refs[1][0]} (the costumed character in attached picture 2, dismayed and slumped).` : refs.length === 1 ? ` The manager shown is ${refs[0][0]} (the costumed character in the attached picture).` : '';
+          const png = await makeImage(post.scene + who + ' ' + styleFor(all.length + 1, all.length % 3), refs.map(x => x[1]));
+          fs.mkdirSync('posters', { recursive: true }); file = `posters/winners-${key.replace(/[^a-z0-9-]/gi, '-')}.jpg`; toJpg(png, file, 1400); console.log('made', file);
+        } catch (e) { console.warn('winners picture skipped:', e.message.slice(0, 150)); }
+      }
+      const managers = ranked.length > 1 ? [ranked[0][0], ranked[ranked.length - 1][0]] : ranked.map(x => x[0]);
+      all.unshift({ key, season: String(g.season), week: g.week, tag: 'Winners & Losers', game: `${g.away.name} at ${g.home.name}`, head: post.head, body: post.body, gist: post.gist, scene: post.scene, file, managers, date: new Date(Date.now() - 60000).toISOString() });
+      fs.writeFileSync('winners.json', JSON.stringify(all, null, 1) + '\n'); console.log('wrote the winners and losers post for ' + key);
+    } catch (e) { console.warn('winners post skipped for', key, ':', e.message.slice(0, 200)); }
+  }
+}
 async function artStep() {
   if (!process.env.OPENAI_API_KEY) throw new Error('OPENAI_API_KEY is not set');
   const photos = ['tadhg', 'chandler', 'hailey', 'bryce', 'david', 'jason', 'llorente', 'jp', 'ty', 'dambro'].map(n => `${n}.jpg`).filter(f => fs.existsSync(f));
@@ -559,7 +628,7 @@ export async function keyOut(pngBuf) {
 // Riches and rags: for the playoff bracket boxes each manager gets two extra 3D-style standees: a lavish royal one (champion box) and a tattered, slimy one (Toilet Bowl box). Only the managers still in the running are made (the page says who), and files that exist are skipped, so reruns are cheap. ONLY=name redoes one.
 async function figureNeeds() {
   const html = fs.readFileSync('index.html');
-  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|predictions|injuries|posters|writeups|draft-order|draftposts|draftextra|matchup-notes)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
+  const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|predictions|injuries|posters|writeups|draft-order|draftposts|draftextra|matchup-notes|winners)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
   await new Promise(ok => srv.listen(0, ok));
   const browser = await chromium.launch();
   try {
@@ -837,6 +906,7 @@ async function main() {
   if (process.env.DRAFT_MODE === 'art') return artStep();
   if (process.env.DRAFT_MODE === 'holidays') return holidaysStep();
   if (process.env.DRAFT_MODE === 'themes') return themesStep();
+  if (process.env.DRAFT_MODE === 'winners') return primetimeStep();
   if (process.env.DRAFT_MODE === 'chars') return charsStep();
   if (process.env.DRAFT_MODE === 'draw') return draftDraw();
   if (process.env.DRAFT_MODE === 'posts') return draftWrite();
@@ -932,7 +1002,7 @@ Rules:
 - Finish with a line "Full story: link in bio" and then one line with 3 or 4 hashtags, including #FantasyFootball and #TheReturnOfTheFellowship.`;
 async function igCaptions() {
   if (!process.env.ANTHROPIC_API_KEY && !process.env.API_URL) return;
-  if (['portraits', 'standees', 'art', 'chars', 'draw', 'holidays', 'themes'].includes(process.env.DRAFT_MODE || '')) return;
+  if (['portraits', 'standees', 'art', 'chars', 'draw', 'holidays', 'themes', 'winners'].includes(process.env.DRAFT_MODE || '')) return;
   const want = (/^(weekly recap|champion|draft order)$/i);
   const one = async e => { try { const c = String(await claudeText(IGSYSTEM, `POST TITLE: ${e.head}\n\n${e.body}`)).trim().replace(/^["']|["']$/g, ''); if (c.length >= 120 && c.length <= 1500 && /link in bio/i.test(c)) { e.ig = c; return true; } console.warn('caption rejected for', e.key); } catch (err) { console.warn('caption skipped for', e.key, err.message.slice(0, 120)); } return false; };
   for (const [file, list] of [['stories.json', null], ['draftposts.json', null]]) {
@@ -951,7 +1021,7 @@ Rules:
 - Funny and inviting, in the voice of the post. Never joke about health, money struggles or family. No emoji.`;
 async function teasers() {
   if (!process.env.ANTHROPIC_API_KEY && !process.env.API_URL) return;
-  if (['portraits', 'standees', 'art', 'chars', 'draw', 'holidays', 'themes'].includes(process.env.DRAFT_MODE || '')) return;
+  if (['portraits', 'standees', 'art', 'chars', 'draw', 'holidays', 'themes', 'winners'].includes(process.env.DRAFT_MODE || '')) return;
   const one = async e => { try { const c = String(await claudeText(TSYSTEM, `POST TITLE: ${e.head}\n\n${e.body}`)).trim().replace(/^["']|["']$/g, '').replace(/\s+/g, ' '); const n = (c.match(/[.!?](\s|$)/g) || []).length, w = c.split(/\s+/).length; if (n >= 2 && n <= 3 && w >= 20 && w <= 70) { e.teaser = c; return true; } console.warn('teaser rejected for', e.key); } catch (err) { console.warn('teaser skipped for', e.key, err.message.slice(0, 120)); } return false; };
   for (const file of ['stories.json', 'draftposts.json', 'draftextra.json']) {
     try {
@@ -970,7 +1040,7 @@ Rules:
 - Do NOT predict the winner. Roast fantasy football performance lightly, but never joke about health, money struggles or family. Never quote books or films. No emoji.`;
 async function matchupNotes() {
   if (!process.env.ANTHROPIC_API_KEY && !process.env.API_URL) return;
-  if (['portraits', 'standees', 'art', 'chars', 'draw', 'holidays', 'themes', 'posts', 'preview', 'review'].includes(process.env.DRAFT_MODE || '')) return;
+  if (['portraits', 'standees', 'art', 'chars', 'draw', 'holidays', 'themes', 'winners', 'posts', 'preview', 'review'].includes(process.env.DRAFT_MODE || '')) return;
   try {
     const games = await withPage(page => page.evaluate(() => {
       const wk = weeks[liveWeek] || [], by = {}; wk.forEach(m => { if (m.matchup_id != null) (by[m.matchup_id] = by[m.matchup_id] || []).push(m.roster_id); });
