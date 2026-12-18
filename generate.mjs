@@ -454,7 +454,7 @@ const WLCHECK = `You are the fact-checker and editor of ONE fantasy football pos
 async function primetimeStep() {
   if (!process.env.ANTHROPIC_API_KEY && !process.env.API_URL) throw new Error('ANTHROPIC_API_KEY is not set');
   let games = [];
-  try { games = await withPage(async page => { await page.waitForFunction(() => typeof PLAYERS !== 'undefined' && PLAYERS && NFL && PROJ && PROJ.map, null, { timeout: 60000 }).catch(() => console.warn('players or projections were slow to load')); return page.evaluate(() => primetimeFacts()); }); } catch (e) { console.warn('could not read the primetime games:', e.message.slice(0, 160)); return; }
+  try { games = await withPage(async page => { await page.evaluate(async () => { await Promise.all([loadNfl(), loadPlayers(), loadProj()].map(p => Promise.resolve(p).catch(() => {}))); }).catch(e => console.warn('loading the page data failed:', e.message.slice(0, 120))); const r = await page.evaluate(() => { const f = primetimeFacts(); return { f, dbg: f.dbg }; }); console.log('Primetime check: ' + r.dbg); return r.f; }); } catch (e) { console.warn('could not read the primetime games:', e.message.slice(0, 160)); return; }
   let all = []; try { all = JSON.parse(fs.readFileSync('winners.json', 'utf8')); if (!Array.isArray(all)) all = []; } catch {}
   const have = new Set(all.map(x => x.key));
   const todo = games.filter(g => !have.has(`${g.season}-${g.week}-${g.id}`) && g.rows.length);
