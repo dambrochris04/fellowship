@@ -8,11 +8,11 @@ const now = Date.now(), out = process.env.GITHUB_OUTPUT;
 let frozen = false;
 // The Wednesday and Sunday jobs each have two schedule entries (one for summer time, one for winter time) so they land at the same Eastern clock time all year.
 // Only the entry that is really the right hour in New York runs: Wednesday 7:30 am (done by about 8:30), Sunday 12 pm.
-const sched = (process.env.SCHEDULE || '').trim(), want = /\* \* 3$/.test(sched) ? 'wed' : /\* \* 0$/.test(sched) ? 12 : /^45 (9|10) \* \* \*$/.test(sched) ? 5 : null;
+const sched = (process.env.SCHEDULE || '').trim(), want = /\* \* 3$/.test(sched) ? 'wed' : /\* \* 0$/.test(sched) ? 12 : /^45 (9|10) \* \* \*$/.test(sched) ? 'win' : null;
 if (want != null) {
   const t = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: 'numeric', hour12: false, timeZone: 'America/New_York' }).formatToParts(new Date());
   const h = Number(t.find(x => x.type === 'hour').value) % 24, mins = h * 60 + Number(t.find(x => x.type === 'minute').value);
-  const ok = want === 'wed' ? mins >= 7 * 60 && mins <= 8 * 60 + 15 : h === want; // Wednesday: 7:00 to 8:15 Eastern, so the 7:30 am entry runs even if GitHub starts it a little late (the other entry lands at 6:30 or 8:30 and is skipped)
+  const ok = want === 'wed' ? mins >= 7 * 60 && mins <= 8 * 60 + 15 : want === 'win' ? h >= 5 && h <= 8 : h === want; // Winners and Losers: any start from 5 to 8:59 am Eastern counts, so a late GitHub start still runs (the job skips games it already wrote about). // Wednesday: 7:00 to 8:15 Eastern, so the 7:30 am entry runs even if GitHub starts it a little late (the other entry lands at 6:30 or 8:30 and is skipped)
   if (!ok) { frozen = true; console.log(`It is ${h}:xx Eastern, so this schedule entry is skipped.`); }
 }
 // The April 12th draw and April 13th draft posts run even during the off-season freeze.
