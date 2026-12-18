@@ -111,7 +111,7 @@ h3{font-family:'Cinzel',serif;font-size:19px;margin:26px 0 8px}
 .bgame .bs.tbd .nmx{font-style:italic;color:var(--mute)}
 .bgame .bs .nmx small{color:var(--mute);font-size:13px}
 .bgame.live{border-color:var(--ember)}
-.btab table{width:100%;min-width:0;table-layout:fixed}.btab th.team{width:36%}.btab td.nm{overflow-wrap:anywhere}.bgame .bs>*{min-width:0}.bgame .bs .nmx{overflow-wrap:anywhere}.brk{overflow-x:hidden}
+.btab table{width:100%;min-width:0;table-layout:fixed}.btab th.team{width:36%}.btab td.nm{overflow-wrap:anywhere}.bgame .bs>*{min-width:0}.bgame .bs .nmx{white-space:nowrap}.brk{overflow-x:hidden}
 .btab td,.btab th{padding:5px 4px;font-size:15px;white-space:normal}
 @media(max-width:700px){.bgame .bs{font-size:15px;grid-template-columns:20px 1fr auto;padding:5px 8px}.btab td,.btab th{font-size:13px;padding:4px 2px}}
 .wkgames{display:grid;gap:18px;grid-template-columns:1fr;max-width:820px;margin:0 auto}
@@ -456,7 +456,7 @@ footer p+p{bottom:42px}
 .comic img{display:block;width:100%;height:auto}
 .bwrap{overflow-x:auto;padding:4px 2px 10px}
 .bracket{display:flex;min-width:max-content;align-items:stretch}
-.bcol{display:flex;flex-direction:column;width:340px;flex:none;padding-right:28px}
+.bcol{display:flex;flex-direction:column;width:275px;flex:none;padding-right:28px}
 .bcol:last-child{padding-right:0}
 .bcol .rnd{margin:0 0 8px}
 .bgames{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:16px}
@@ -466,7 +466,7 @@ footer p+p{bottom:42px}
 .bpair::after{content:'';position:absolute;left:100%;top:25%;bottom:25%;width:14px;border:2px solid var(--ink);border-left:0}
 .bpair::before{content:'';position:absolute;left:calc(100% + 14px);top:50%;width:14px;border-top:2px solid var(--ink)}
 .b3{margin-top:14px;max-width:250px}
-@media(max-width:700px){.bcol{width:310px;padding-right:22px}.bslot.out::after{width:22px}.bpair::after{width:11px}.bpair::before{left:calc(100% + 11px);width:11px}}
+@media(max-width:700px){.bcol{width:240px;padding-right:22px}.bslot.out::after{width:22px}.bpair::after{width:11px}.bpair::before{left:calc(100% + 11px);width:11px}}
 #prizes .prize{text-align:center}#prizes .prize>div{flex:1}#prizes .prize .amt{display:block;margin-top:2px}
 #prizes .prize{padding:8px 12px}#prizes .prize>div{line-height:1.3}#prizes .prize>div>small{font-size:15px}#prizes .prize .hold+br{display:none}#prizes .prize .amt+br{display:none}#prizes .prize small{line-height:1.3}
 #prizes .prize .hold{margin:7px 0 1px;padding-top:6px;border-top:1px dashed var(--gold);font-size:17px}
