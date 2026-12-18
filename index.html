@@ -336,6 +336,8 @@ p.lore{font-style:italic;border-left:3px solid #b8860b;padding-left:12px;margin:
 .sbs5{min-width:0!important;width:100%}.scroll:has(.sbs5){overflow-x:hidden}
 .sbs3{min-width:0!important;width:100%}.sbsw{overflow-x:hidden}
 @media(max-width:600px){.sbs3 th{font-size:12px;padding:4px 2px}.sbs3 td{font-size:11px;padding:4px 2px;line-height:1.2}.sbs3 td small{font-size:9px}.sbs3 .sl{width:auto;font-size:9px;padding:4px 0}.sbs3 td b{word-break:normal;overflow-wrap:anywhere}.sbs3 .st{font-size:9px}.sbs3 tfoot td{font-size:10px}}
+.pkhead{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:start;text-align:center;margin:10px 0 8px}.pkv{font-family:'Cinzel',serif;color:var(--mute);font-size:13px;padding-top:4px}.pkn{font-family:'Cinzel',serif;font-weight:700;font-size:clamp(15px,4.4vw,22px);overflow-wrap:anywhere}.pks{font-family:'Cinzel',serif;font-weight:700;font-size:clamp(30px,10vw,46px);line-height:1.1;color:var(--ember)}.pkp{display:inline-block;margin-top:4px;padding:2px 10px;border-radius:6px;background:rgba(0,0,0,.08);font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}.pkrule{border-top:3px solid var(--ink);margin:0 0 2px}
+.pk5{width:100%;min-width:0!important;table-layout:fixed;border-collapse:collapse}.pk5 td{padding:9px 2px;border-bottom:1px solid rgba(0,0,0,.15);vertical-align:middle;line-height:1.2;font-size:clamp(12px,3.5vw,15px)}.pk5 .ll{text-align:left}.pk5 .rr{text-align:right}.pk5 td b{font-weight:700;overflow-wrap:anywhere}.pk5 td small{color:var(--mute);font-size:clamp(10px,2.8vw,12px)}.pk5 td.nm{text-align:center;font-variant-numeric:tabular-nums}.pk5 .pjx{color:var(--ember)}.pk5 .sl{text-align:center}.pk5 .sl span{display:inline-block;min-width:34px;padding:3px 4px;border-radius:6px;background:var(--ink);color:var(--vellum);font-family:'Cinzel',serif;font-size:clamp(9px,2.6vw,12px);font-weight:700}.pk5 tfoot td{border-bottom:0;border-top:2px solid var(--ink);padding-top:10px}.pknote{color:var(--mute);font-size:12px;margin:6px 0 0}
 .mcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:8px 26px;margin-top:10px}
 .st{display:inline-block;padding:0 9px;border-radius:99px;border:1px solid var(--mute);font-size:14px;white-space:nowrap}
 .st-in{background:var(--ember);color:#f1ead0;border-color:var(--ember)}.st-post{background:var(--shire);color:#f1ead0;border-color:var(--shire)}.st-pre{border-color:var(--gold);background:rgba(255,255,255,.35)}
@@ -368,7 +370,7 @@ tr.cur td{background:rgba(199,154,58,.22)}
 .pbtn[aria-pressed=true]{background:var(--shire);color:#f1ead0;border-color:var(--shire)}
 .pbtn[aria-pressed=true] small{color:#d9d3b0}
 .pbtn[disabled]{cursor:default}
-.pbtn.pimg{isolation:isolate;overflow:visible}.pbtn.pimg::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--pbg) center/cover no-repeat;border-radius:inherit}.pbtn.pimg b,.pbtn.pimg small,.pbtn.pimg .wkpts{color:#1c1408;text-shadow:0 0 5px #fff,0 0 3px #fff,0 0 8px rgba(255,255,255,.9);font-weight:700}.pbtn.gchosen{border-color:var(--gold);border-width:3px;box-shadow:0 0 12px rgba(184,134,11,.7)}.pbtn.gpassed{border-style:dashed}.pbtn[aria-pressed=true].pimg{background:transparent;color:#1c1408;border-color:var(--shire);border-width:3px}.pbtn[aria-pressed=true].pimg small{color:#1c1408}
+.pbtn.pimg{isolation:isolate;overflow:visible}.pbtn.pimg::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--pbg) center/cover no-repeat;border-radius:inherit}.pbtn.pimg b,.pbtn.pimg small,.pbtn.pimg .wkpts,.pbtn.pimg .wkpts b,.pbtn.pimg .wkpts small{color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 5px rgba(0,0,0,.85),0 0 10px rgba(0,0,0,.6);font-weight:700}.pbtn.gchosen{border-color:var(--gold);border-width:3px;box-shadow:0 0 12px rgba(184,134,11,.7)}.pbtn.gpassed{border-style:dashed}.pbtn[aria-pressed=true].pimg{background:transparent;color:#fff;border-color:var(--shire);border-width:3px}.pbtn[aria-pressed=true].pimg small{color:#fff}
 .pbtn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .pbtn.win{box-shadow:0 0 0 3px var(--gold)}
 .pvs{align-self:center;font-family:'Cinzel',serif;color:var(--mute)}
@@ -4897,12 +4899,12 @@ function pkLineups(f) {
   try {
     const A = lineupFor(f.a), B = lineupFor(f.b), nmx = id => esc((teams[id] || {}).name || '?');
     if (!A || !B) return `<p class="sub" style="text-align:center">Lineups are not set yet.</p>`;
-    const stat = r => r.k === 'post' || r.k === 'in' ? `<b>${r.pts.toFixed(1)}</b>${r.k === 'in' ? ' live' : ''}` : r.k === 'bye' ? '<span class="st st-bye">no game</span>' : `proj ${r.sproj == null ? '-' : r.sproj.toFixed(1)}`;
-    const cell = (r, right) => !r ? '<td></td>' : `<td class="${right ? 'rr' : 'll'}"><b>${esc(r.name)}</b>${r.pos || r.team ? `<br><small>${esc([r.pos, r.team].filter(Boolean).join(', '))}</small>` : ''}<br><span class="pj">${stat(r)}</span></td>`;
+    const numc = r => !r ? '<td class="nm"></td>' : `<td class="nm"><b>${r.pts.toFixed(1)}</b><br>${r.k === 'bye' ? '<small class="pjx">no game</small>' : `<small class="pjx">p ${r.sproj == null ? '-' : r.sproj.toFixed(1)}</small>`}</td>`;
+    const cell = (r, right) => !r ? '<td></td>' : `<td class="${right ? 'rr' : 'll'}"><b>${esc(r.name)}</b>${r.pos || r.team ? `<br><small>${esc([r.pos, r.team].filter(Boolean).join(' · '))}</small>` : ''}</td>`;
     const n = Math.max(A.rows.length, B.rows.length); let h = '';
-    for (let i = 0; i < n; i++) { const x = A.rows[i], y = B.rows[i]; h += `<tr>${cell(x, false)}<td class="sl">${esc((x || y).slot)}</td>${cell(y, true)}</tr>`; }
-    const tot = (L) => `${L.cur > 0 ? `Scored ${L.cur.toFixed(1)}. ` : ''}Projected ${L.projSet.toFixed(1)}`;
-    return `<div class="scroll sbsw"><table class="sbs sbs3"><colgroup><col style="width:42%"><col style="width:16%"><col style="width:42%"></colgroup><thead><tr><th class="ll">${nmx(f.a)}</th><th></th><th class="rr">${nmx(f.b)}</th></tr></thead><tbody>${h}</tbody><tfoot><tr><td class="ll"><small>${tot(A)}</small></td><td></td><td class="rr"><small>${tot(B)}</small></td></tr></tfoot></table></div>`;
+    for (let i = 0; i < n; i++) { const x = A.rows[i], y = B.rows[i]; h += `<tr>${cell(x, false)}${numc(x)}<td class="sl"><span>${esc((x || y).slot)}</span></td>${numc(y)}${cell(y, true)}</tr>`; }
+    const hd = (id, L) => `<div class="pkhs"><div class="pkn">${nmx(id)}</div><div class="pks">${L.cur.toFixed(2)}</div><div class="pkp">Proj ${L.projSet.toFixed(1)}</div></div>`;
+    return `<div class="pkhead">${hd(f.a, A)}<div class="pkv">vs</div>${hd(f.b, B)}</div><div class="pkrule"></div><table class="pk5"><colgroup><col style="width:32%"><col style="width:13%"><col style="width:10%"><col style="width:13%"><col style="width:32%"></colgroup><tbody>${h}</tbody><tfoot><tr><td class="ll"><b>Total</b></td><td class="nm"><b>${A.cur.toFixed(1)}</b></td><td></td><td class="nm"><b>${B.cur.toFixed(1)}</b></td><td class="rr"><b>Total</b></td></tr></tfoot></table><p class="pknote">Points so far, with each player's Sleeper projection underneath (p).</p>`;
   } catch (e) { return ''; }
 }
 function pkGraph(f) {
@@ -5041,7 +5043,7 @@ function renderPicks() {
     const wk = weeks[liveWeek] || [], ma = wk.find(x => x.roster_id === f.a), mb = wk.find(x => x.roster_id === f.b);
     let line;
     if (out) line = out === 'tie' ? 'The game ended in a tie, so it does not count.' : `Final: ${esc(out)} won, ${(ma.points || 0).toFixed(2)} to ${(mb.points || 0).toFixed(2)}.`;
-    else if (locked) line = `Picks are locked. Right now it is ${esc(f.an)} ${((ma && ma.points) || 0).toFixed(2)}, ${esc(f.bn)} ${((mb && mb.points) || 0).toFixed(2)}.`;
+    else if (locked) line = `Picks are locked. Right now it is:<br><b>${esc(f.an)} ${((ma && ma.points) || 0).toFixed(2)} vs ${esc(f.bn)} ${((mb && mb.points) || 0).toFixed(2)}</b>`;
     else if (!PICK_ME) line = 'Choose your name above to make your pick.';
     else line = mine ? `You picked ${esc(mine)}. You can change it until picks lock.` : 'Tap the manager you think will win.';
     const first = NFL && NFL.length ? new Date(Math.min(...NFL.map(x => x.date.getTime()))) : null;
