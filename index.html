@@ -4249,15 +4249,13 @@ async function igCard(p, title) {
   x.fillStyle = '#c9a54a'; x.font = '400 30px Georgia, serif'; x.fillText('Full story: link in bio', W / 2, H - 52);
   return await new Promise(res => c.toBlob(res, 'image/jpeg', 0.92));
 }
-/* Instagram feed size: a 1080 x 1350 (4:5) portrait. The post's picture is scaled to the full 1080 width and centered, on a soft blurred copy of itself, so nothing is cropped. Falls back to the original picture if anything goes wrong. */
+/* Instagram feed size: a 1080 x 1350 (4:5) portrait. The post's picture is scaled to the full 1080 width and centered on plain black, so nothing is cropped. Falls back to the original picture if anything goes wrong. */
 async function igFit(blob, orig) {
   try {
     const bmp = await createImageBitmap(blob), W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    const c = cv.getContext('2d'), k = Math.max(W / bmp.width, H / bmp.height);
-    c.filter = 'blur(28px) brightness(.7)'; c.drawImage(bmp, (W - bmp.width * k) / 2, (H - bmp.height * k) / 2, bmp.width * k, bmp.height * k); c.filter = 'none';
-    const w2 = W, h2 = Math.round(bmp.height * W / bmp.width), y = Math.round((H - h2) / 2);
-    c.drawImage(bmp, 0, y, w2, h2);
-    const out = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.9));
+    const c = cv.getContext('2d'); c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+    const h2 = Math.round(bmp.height * W / bmp.width); c.imageSmoothingQuality = 'high'; c.drawImage(bmp, 0, Math.round((H - h2) / 2), W, h2);
+    const out = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.92));
     return out || orig;
   } catch (e) { return orig; }
 }
