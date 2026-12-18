@@ -2366,6 +2366,15 @@ async function loadInjuries() {
   try { const r = await fetch('injuries.json?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const a = await r.json(); INJS = Array.isArray(a) ? a : []; } catch (e) { /* none yet */ }
 }
 let WINNERS = [];
+/* A Winners and Losers post is pinned for 36 hours, then stays as a normal post until the first weekly edition (Wednesday 7:30 am Eastern) that is at least 2 days after it was written, and never longer than 7 days. */
+function wlExpiry(t) {
+  const f = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' });
+  for (let x = t + 2 * 864e5; x < t + 7 * 864e5; x += 600e3) {
+    const o = {}; f.formatToParts(new Date(x)).forEach(q => { o[q.type] = q.value; });
+    if (o.weekday === 'Wed' && (+o.hour > 7 || (+o.hour === 7 && +o.minute >= 30))) return x;
+  }
+  return t + 7 * 864e5;
+}
 async function loadWinners() { try { const r = await fetch('winners.json?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const o = await r.json(); if (Array.isArray(o)) WINNERS = o; } catch (e) { /* none yet */ } }
 let MNOTES = {};
 async function loadMatchupNotes() { try { const r = await fetch('matchup-notes.json?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const o = await r.json(); if (o && typeof o === 'object' && !Array.isArray(o)) MNOTES = o; } catch (e) { /* none yet */ } }
@@ -2847,13 +2856,14 @@ function buildPosts() {
   } catch (err) { console.warn('story skipped', err); } });
   (WINNERS || []).forEach((e, i) => { try { // Primetime "Winners & Losers" posts stay on the Live tab for 36 hours, then come off (the job keeps them for the league's memory)
     if (!e || !e.head || !e.body) return;
-    const t = Date.parse(e.date); if (!/[?&]preview\b/.test(location.search) && (!t || now - t > 36 * 3600e3 || t > now + 60000)) return;
+    const t = Date.parse(e.date), prev = /[?&]preview\b/.test(location.search); if (!prev && (!t || t > now + 60000 || now > wlExpiry(t))) return;
+    const fresh = prev || now - t <= 36 * 3600e3; // pinned at the very top for 36 hours, then an ordinary post until the next weekly edition
     const want = (e.managers || []).map(x => String(x).toLowerCase()), ids = Object.keys(res.scores).map(Number).filter(id => want.includes(String(res.name(id)).toLowerCase()));
     const fmt = t2 => esc(t2).replace(/\*\*(.+?)\*\*/g, '<b class="k">$1</b>'), paras = String(e.body).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
     const deck = e.teaser ? String(e.teaser) : twoSent(paras[0]);
     add('Winners & Losers', 'league', esc(e.head), `<p>${fmt(deck)}</p>`, 97, ids.length ? ids : null, paras.map(x => `<p>${fmt(x)}</p>`).join(''), 'x-wl-' + (e.key || i));
     const p = P[P.length - 1]; p.lore = 'done'; p.hook = e.head; p.ig = e.ig || ''; if (e.teaser) p.teaser = e.teaser; if (t) p.ts = Math.min(t, now - 60000);
-    p.wl = true; p.pin = true; p.pri = 310;
+    p.wl = fresh; p.pin = fresh; p.pri = fresh ? 310 : 60;
     if (e.file) { p.img = `<div class="comic"><img src="${esc(e.file)}" alt="${esc(e.head)}" loading="lazy"></div>`; }
   } catch (err) { console.warn('winners post skipped', err); } });
   if (TALES && TALES.ids.length >= 6) {
@@ -3784,7 +3794,7 @@ function teaserOf(p) {
   return t && t.toLowerCase() !== plain(p.head).toLowerCase() && t.toLowerCase() !== h.toLowerCase() ? `<p class="tz">${esc(t)}</p>` : '';
 }
 function renderLive() {
-  const rk = p => p.wl ? 3 : p.tag === 'Primetime' ? 2 : p.pin ? 1 : 0; // 3 = the Winners and Losers post, pinned above everything for its 36 hours
+  const rk = p => p.wl ? 3 : p.tag === 'Primetime' ? 2 : p.pin ? 1 : 0; // 3 = a fresh Winners and Losers post, pinned above everything for its first 36 hours
   let all = buildPosts().sort((a, b) => rk(b) - rk(a) || (b.ts || 0) - (a.ts || 0) || b.pri - a.pri); const now = nowMs();
   /* After the championship the Live tab holds only the Champion post, the Season Recap and the records poster (the April draft posts replace it later) */
   if ((TAB_PHASE === 'over' || TAB_PHASE === 'draftday') && all.some(p => /^(champion|season recap|draft day|draft review)$/i.test(p.tag || ''))) all = all.filter(p => /^(champion|season recap|draft order|draft day|draft review)$/i.test(p.tag || '') || p.key === 'poster-records');
