@@ -456,12 +456,19 @@ async function primetimeStep() {
   let games = [];
   try { games = await withPage(async page => { await page.evaluate(async () => { await Promise.all([loadNfl(), loadPlayers(), loadProj()].map(p => Promise.resolve(p).catch(() => {}))); }).catch(e => console.warn('loading the page data failed:', e.message.slice(0, 120)));
     try { // the page could not read ESPN from inside the job's browser, so read the last four days of games here and hand them to the page
-      const ymd = d => new Date(d).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).replace(/-/g, ''), nowT = Date.now();
-      const url = `https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${ymd(nowT - 4 * 86400e3)}-${ymd(nowT)}&limit=100`;
-      const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; fellowship-site)', Accept: 'application/json' } });
-      if (!res.ok) throw new Error('ESPN answered ' + res.status);
-      const j = await res.json(); const n = await page.evaluate(j2 => { NFL = parseNfl(j2); NFL_ERR = false; return NFL.length; }, j);
-      console.log(`ESPN games read by the job: ${n} (${(j.events || []).length} events in the answer)`);
+      const ymd = d => new Date(d).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).replace(/-/g, ''), nowT = Date.now(), base = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard';
+      const urls = [base].concat([0, 1, 2, 3, 4].map(k => `${base}?dates=${ymd(nowT - k * 86400e3)}`)), seen = new Map(), notes = [];
+      for (const url of urls) {
+        try {
+          const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; fellowship-site)', Accept: 'application/json' } });
+          if (!res.ok) { notes.push(`${url.split('scoreboard')[1] || 'default'} -> ${res.status}`); continue; }
+          ((await res.json()).events || []).forEach(ev => seen.set(ev.id, ev));
+        } catch (e) { notes.push(`${url.split('scoreboard')[1] || 'default'} -> ${e.message.slice(0, 60)}`); }
+      }
+      if (notes.length) console.warn('ESPN scoreboard answers that failed: ' + notes.join('; '));
+      if (!seen.size) throw new Error('ESPN gave no games at all');
+      const j = { events: Array.from(seen.values()) }; const n = await page.evaluate(j2 => { NFL = parseNfl(j2); NFL_ERR = false; return NFL.length; }, j);
+      console.log(`ESPN games read by the job: ${n} (from the last four days)`);
     } catch (e) { console.warn('ESPN scoreboard problem:', e.message.slice(0, 160)); } const r = await page.evaluate(() => { const f = primetimeFacts(); return { f, dbg: f.dbg }; }); console.log('Primetime check: ' + r.dbg); return r.f; }); } catch (e) { console.warn('could not read the primetime games:', e.message.slice(0, 160)); return; }
   let all = []; try { all = JSON.parse(fs.readFileSync('winners.json', 'utf8')); if (!Array.isArray(all)) all = []; } catch {}
   const have = new Set(all.map(x => x.key));
