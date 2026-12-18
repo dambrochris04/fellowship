@@ -353,7 +353,18 @@ const draftCheck = (x, n) => { // returns a clean post or throws with the reason
   if (typeof x.scene !== 'string' || x.scene.length < 20) throw new Error('missing scene for ' + n);
   return { name: n, head: String(x.head).trim(), body, scene: x.scene.trim() };
 };
-const jsonObj = txt => { const m = String(txt).match(/\{[\s\S]*\}/); if (!m) throw new Error('no JSON object in the reply'); return JSON.parse(m[0]); };
+const jsonObj = txt => { // finds the first complete, valid JSON object in the reply, even if the model wrote extra text or a second object after it
+  const s = String(txt); let lastErr = 'no JSON object in the reply';
+  for (let i = s.indexOf('{'); i !== -1; i = s.indexOf('{', i + 1)) {
+    let depth = 0, inStr = false, esc = false;
+    for (let j = i; j < s.length; j++) {
+      const ch = s[j];
+      if (inStr) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') inStr = false; continue; }
+      if (ch === '"') inStr = true; else if (ch === '{') depth++; else if (ch === '}' && --depth === 0) { try { const o = JSON.parse(s.slice(i, j + 1)); if (o && typeof o === 'object' && Object.keys(o).length) return o; } catch (e) { lastErr = e.message; } break; }
+    }
+  }
+  throw new Error(lastErr);
+};
 async function draftWrite() {
   let o; try { o = JSON.parse(fs.readFileSync('draft-order.json', 'utf8')); } catch { throw new Error('draft-order.json is missing: run the draw first'); }
   let brief = await withPage(async page => { await page.evaluate(x => { DRAFT_ORDER = x; }, o); return page.evaluate(() => draftBrief()); });
