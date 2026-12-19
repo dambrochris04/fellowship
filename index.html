@@ -5236,11 +5236,26 @@ async function loadHistory(league) {
    draftday from 6 am on draft day (the Sunday before Labor Day) until 6 am on the day of the first NFL game. Only eight tabs show
    During "over", the Draft tab leads the menu while the April draft reveal is up.
    Test any stage: add ?phase=reg|po|over|draftday or ?asof=2027-09-05T10:00 to the address. ?preview shows every tab. */
+/* Two tabs are folded into others: the Schedule now sits at the bottom of This Week, and The Punishment at the bottom of The Spoils (Winnings). Their content keeps the same element ids, so everything that fills them still works. */
+(function foldTabs() {
+  try {
+    const fold = (fromId, toId, secId, headTxt) => {
+      const from = document.getElementById(fromId), to = document.getElementById(toId); if (!from || !to) return;
+      const sec = document.createElement('div'); sec.id = secId; sec.style.marginTop = '30px';
+      Array.from(from.childNodes).forEach(n => { if (headTxt && n.nodeType === 1 && n.tagName === 'H2') n.textContent = headTxt; sec.appendChild(n); });
+      to.appendChild(sec); from.remove();
+    };
+    fold('p-matchups', 'p-week', 'schedSec', 'Full Schedule');
+    fold('p-punish', 'p-winnings', 'punSec', null);
+    document.querySelectorAll('nav button[data-tab="matchups"], nav button[data-tab="punish"]').forEach(b => b.remove());
+  } catch (e) { console.warn('tab folding skipped', e); }
+})();
+const TAB_ALIAS = { matchups: ['week', 'schedSec'], punish: ['winnings', 'punSec'] }; // old links to the folded tabs open the tab that now holds them and scroll to the section
 const TAB_PLANS = {
-  reg: ['live', 'picks', 'week', 'matchups', 'standings', 'race', 'managers', 'winnings', 'punish', 'odds', 'history', 'rules'],
-  po: ['live', 'picks', 'week', 'race', 'punish', 'winnings', 'odds', 'standings', 'matchups', 'managers', 'history', 'rules'],
-  over: ['live', 'race', 'punish', 'winnings', 'standings', 'odds', 'managers', 'history', 'rules'],
-  draftday: ['live', 'odds', 'standings', 'managers', 'winnings', 'punish', 'history', 'rules']
+  reg: ['live', 'picks', 'week', 'standings', 'race', 'managers', 'winnings', 'odds', 'history', 'rules'],
+  po: ['live', 'picks', 'week', 'race', 'winnings', 'odds', 'standings', 'managers', 'history', 'rules'],
+  over: ['live', 'history', 'winnings', 'standings', 'race', 'managers', 'odds', 'rules'], // the long off-season: History and Winnings lead; the Draft tab jumps to the front for the April reveal (see applyTabPlan)
+  draftday: ['live', 'odds', 'standings', 'managers', 'winnings', 'history', 'rules']
 };
 let TAB_HIDDEN = new Set(), TAB_PHASE = '';
 function offseasonWindow(now) { // draft day 6 am and the first NFL game day 6 am (Thursday after Labor Day, or the date Sleeper gives), for the calendar year of "now"
@@ -5270,6 +5285,13 @@ function applyTabPlan() {
     if (ready && !forced) lsSet('fellowship-tabphase', phase);
     let order = TAB_PLANS[phase].slice();
     if (phase === 'over' && dataReady && Object.keys(teams).length >= 10 && draftOn()) order = ['odds'].concat(order.filter(x => x !== 'odds'));
+    if (phase === 'reg') { // weeks 1 and 2: Managers and Rules move up (keepers, who is who); weeks 12 to 14: the Draft tab (lottery odds) moves up next to Standings
+      const mv = (id, after) => { order = order.filter(x => x !== id); order.splice(order.indexOf(after) + 1, 0, id); };
+      if (ready && liveWeek <= 2) { mv('rules', 'week'); mv('managers', 'week'); }
+      else if (ready && liveWeek >= 12 && liveWeek <= regEnd) mv('odds', 'standings');
+      else if (!ready) { const sv = (lsGet('fellowship-taborder') || '').split(','); if (sv.length === order.length && order.every(x => sv.includes(x))) order = sv; } // before the data is in, keep the order this device saw last time
+      if (ready && !forced) lsSet('fellowship-taborder', order.join());
+    }
     if (prev) order = TAB_PLANS.reg.slice();
     const all = Array.from(nav.querySelectorAll('button[data-tab]')), by = {}; all.forEach(b => { by[b.dataset.tab] = b; });
     const full = order.concat(TAB_PLANS.reg.filter(t => !order.includes(t))), hidden = new Set(full.filter(t => !order.includes(t)));
@@ -5283,12 +5305,14 @@ function applyTabPlan() {
 /* Gandalf's Pick for Week 1 is written on the Wednesday but only goes up on the morning of the first NFL game */
 function pickHold() { try { if (/[?&]preview\b/.test(location.search) || liveWeek !== 1) return false; return nowMs() < offseasonWindow(nowMs()).start; } catch (e) { return false; } }
 function showTab(name) {
+  let scrollTo = null; if (TAB_ALIAS[name]) { scrollTo = TAB_ALIAS[name][1]; name = TAB_ALIAS[name][0]; }
   if (!document.getElementById('p-' + name) || TAB_HIDDEN.has(name)) name = 'live'; // a link to a tab that is hidden right now opens the Live tab
   document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name));
   try { const nv = document.querySelector('nav'), ab = nv.querySelector('button[aria-selected=true]'); if (nv.scrollWidth > nv.clientWidth && ab) nv.scrollTo({ left: ab.offsetLeft - (nv.clientWidth - ab.offsetWidth) / 2, behavior: 'smooth' }); } catch (e) {}
   document.querySelectorAll('.panel').forEach(p => p.hidden = p.id !== 'p-' + name);
   if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
   if (name === 'week' && typeof renderWeekTab === 'function' && dataReady) renderWeekTab();
+  if (scrollTo) setTimeout(() => { const el = document.getElementById(scrollTo); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
 }
 document.querySelector('nav').onclick = e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); };
 addEventListener('hashchange', () => showTab(location.hash.slice(1)));
