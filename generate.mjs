@@ -550,6 +550,101 @@ async function primetimeStep() {
     } catch (e) { console.warn('winners post skipped for', key, ':', e.message.slice(0, 200)); }
   }
 }
+// ---- Monday Morning Outlook: early Monday, where every matchup stands with players still to play and what has to happen in the Monday night game. About 700 words, with an AI picture. Saved in winners.json (tag "Monday Outlook"). ----
+const MONDAYSYSTEM = `You write ONE live-blog post for the website of a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme): the MONDAY MORNING OUTLOOK, published early Monday morning. It explains where each league matchup stands going into the Monday night game and what has to happen for each manager to win.
+Rules:
+- Return ONLY one JSON object, no commentary, no code fences: {"head":"punchy headline","body":"paragraph one\\n\\nparagraph two","scene":"one or two sentences describing a picture","gist":"up to 60 words with the key facts"}.
+- The body is 680 to 740 words (never under 640), 8 to 11 paragraphs, no bullet lists, no bold, no section labels.
+- Open with the Monday night game or games (teams, kickoff, channel) and how many league matchups still hang on them. Then go matchup by matchup through the ones that are still alive: who leads, by how much, which players each manager still has left to play (names, positions and Sleeper projections are in the FACTS), and what has to happen: for the trailing manager, how many points the remaining players must score and whether the Sleeper projections cover it; for the leader, how safe the lead is. Say plainly when a matchup is already decided because the trailing manager has nobody left to play. Give the closest or highest-stakes matchup (playoffs, Toilet Bowl, championship, rivalry) the most space. In the Toilet Bowl everyone is trying to WIN: the loser of a Toilet Bowl game moves toward the punishment, so the trailing manager there is the one in danger.
+- Use ONLY the numbers in the FACTS. Never invent a score, a projection, a player or a stat. Do the subtraction carefully and use the numbers as given.
+- Voice: a funny, opinionated league columnist with a light Lord of the Rings flavor. Do not quote the books or films. Be savage only about fantasy decisions and fantasy results. Never joke about anyone's health, money, family or personal life. Be respectful to real NFL players. Call managers by the first names given, exactly. Do not use any league notes or personal details.
+- "scene": a funny cartoon in a Middle-earth style setting at night under stadium floodlights: two nervous managers staring at a huge glowing scoreboard, with a football. No text, no letters, no logos, no real players' faces, no named movie characters.`;
+const MONDAYCHECK = `You are the fact-checker and editor of ONE fantasy football post. Compare the DRAFT to the FACTS. Fix any number, name, score, margin or claim that the FACTS do not support; recompute every margin and "needs X points" statement; remove anything invented; keep the voice, the length (680 to 740 words) and the structure. Make sure no joke touches anyone's health, money, family or personal life. Return ONLY one JSON object: {"head":"...","body":"...","scene":"...","gist":"...","changes":"one sentence on what you changed, or none"}.`;
+async function espnInject(page) { // the page cannot read ESPN from inside the job's browser, so read the last days of games here and hand them to the page
+  const ymd = d => new Date(d).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).replace(/-/g, ''), nowT = Date.now(), base = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard';
+  const seen = new Map();
+  for (const url of [base].concat([0, 1, 2, 3].map(k => `${base}?dates=${ymd(nowT - k * 86400e3)}`))) {
+    try { const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; fellowship-site)', Accept: 'application/json' } }); if (res.ok) ((await res.json()).events || []).forEach(ev => seen.set(ev.id, ev)); } catch (e) { /* skip */ }
+  }
+  if (!seen.size) throw new Error('ESPN gave no games at all');
+  return page.evaluate(j2 => { NFL = parseNfl(j2); NFL_ERR = false; return NFL.length; }, { events: Array.from(seen.values()) });
+}
+async function mondayStep() {
+  if (!process.env.ANTHROPIC_API_KEY && !process.env.API_URL) throw new Error('ANTHROPIC_API_KEY is not set');
+  const ev = await espnWeek(), today = etYmd(Date.now()), etH = t => Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hour12: false, timeZone: 'America/New_York' }).format(new Date(t))) % 24;
+  const night = ev.filter(x => x.t && etYmd(x.t) === today && etH(x.t) >= 19 && x.state !== 'post');
+  if (!night.length && process.env.GITHUB_EVENT_NAME === 'schedule') { console.log('No Monday night game still to play today: no Monday Outlook.'); return; }
+  let all = []; try { all = JSON.parse(fs.readFileSync('winners.json', 'utf8')); if (!Array.isArray(all)) all = []; } catch {}
+  const f = await withPage(async page => { await page.evaluate(async () => { await Promise.all([loadNfl(), loadPlayers(), loadProj()].map(p => Promise.resolve(p).catch(() => {}))); }).catch(() => {}); try { await espnInject(page); } catch (e) { console.warn('ESPN problem:', e.message.slice(0, 120)); } return page.evaluate(() => mondayFacts()); });
+  const key = `outlook-${f.season}-${f.week}`;
+  if (all.some(x => x.key === key) && process.env.GITHUB_EVENT_NAME === 'schedule') { console.log('The Monday Outlook is already written.'); return; }
+  const alive = f.ms.filter(m => m.a.left.length || m.b.left.length);
+  if (!alive.length) { console.log('Nobody in the league has a player left to play: no Monday Outlook.'); return; }
+  const f1 = x => Number(x).toFixed(1), plist = L => L.length ? L.map(p => `${p.name} (${p.pos}, ${p.team}${p.slot ? ', in his ' + p.slot + ' slot' : ''}; Sleeper projection ${p.sproj == null ? 'none' : f1(p.sproj)}; ${p.live ? 'playing now' : p.label})`).join(', ') : 'nobody left to play';
+  const sum = L => L.reduce((t, p) => t + (p.sproj || 0), 0);
+  const line = m => { const a = m.a, b = m.b, lead = a.cur >= b.cur ? a : b, tr = lead === a ? b : a, gap = Math.abs(a.cur - b.cur);
+    return `[${m.kind}] ${a.name} ${f1(a.cur)}${a.proj != null ? ` (Sleeper projects a final of ${f1(a.proj)})` : ''} vs ${b.name} ${f1(b.cur)}${b.proj != null ? ` (Sleeper projects a final of ${f1(b.proj)})` : ''}. ${gap === 0 ? 'Tied right now.' : `${lead.name} leads by ${f1(gap)}.`}\n  ${a.name}'s players left: ${plist(a.left)}${a.left.length ? ` (their projections add up to ${f1(sum(a.left))})` : ''}\n  ${b.name}'s players left: ${plist(b.left)}${b.left.length ? ` (their projections add up to ${f1(sum(b.left))})` : ''}\n  ${tr.left.length ? `${tr.name} trails and needs more than ${f1(gap + sum(lead.left))} from his remaining players if ${lead.name}'s remaining players hit their projections, or more than ${f1(gap)} if they score nothing.` : `${tr.name} trails with nobody left to play, so this matchup is decided unless ${lead.name} somehow loses points.`}`; };
+  const done = f.ms.filter(m => !m.a.left.length && !m.b.left.length).map(m => `${m.a.name} ${f1(m.a.cur)} vs ${m.b.name} ${f1(m.b.cur)}: nobody has a player left, so it is decided`);
+  const games = f.games.filter(g => g.state !== 'post').map(g => `${g.away} at ${g.home}, ${g.when}${g.tv ? ' on ' + g.tv : ''}${g.state === 'in' ? ' (in progress)' : ''}`);
+  const facts = `MONDAY MORNING OUTLOOK. Season ${f.season}, Week ${f.week}.\n\nNFL GAMES STILL TO PLAY THIS WEEK: ${games.join('; ') || 'only the Monday night game'}.\n\nMATCHUPS WITH PLAYERS STILL TO PLAY:\n${alive.map(line).join('\n\n')}\n\nMATCHUPS ALREADY DECIDED: ${done.join('; ') || 'none'}.`;
+  let post = null, err = '';
+  for (let tr = 0; tr < 3 && !post; tr++) {
+    try {
+      const x = jsonObj(await claudeText(MONDAYSYSTEM, `Write the Monday Morning Outlook.\n\n${facts}` + (err ? `\n\nYour previous answer was rejected: ${err}. Fix that and return the JSON object again.` : '')));
+      const body = String(x.body || '').replace(/\*\*/g, '').trim(), w = body.split(/\s+/).length;
+      if (!x.head || w < 640 || w > 820) throw new Error(`the post is ${w} words, wanted 680 to 740`);
+      if (body.split(/\n\s*\n/).length < 7) throw new Error('needs 8 to 11 paragraphs, separated by blank lines');
+      if (typeof x.scene !== 'string' || x.scene.length < 20) throw new Error('missing scene');
+      post = { head: String(x.head).trim(), body, scene: x.scene.trim(), gist: String(x.gist || '').trim().split(/\s+/).slice(0, 70).join(' ') };
+    } catch (e) { err = e.message; console.warn('monday draft attempt', tr + 1, 'failed:', err.slice(0, 140)); }
+  }
+  if (!post) throw new Error('no valid Monday Outlook after 3 attempts: ' + err);
+  try {
+    const r = jsonObj(await claudeText(MONDAYCHECK, `FACTS:\n${facts}\n\nDRAFT:\nHeadline: ${post.head}\n\n${post.body}\n\nScene idea: ${post.scene}\nGist: ${post.gist}`));
+    const body = String(r.body || '').replace(/\*\*/g, '').trim(), w = body.split(/\s+/).length;
+    if (r.head && w >= 640 && w <= 820 && body.split(/\n\s*\n/).length >= 7) { post = { head: String(r.head).trim(), body, scene: String(r.scene || post.scene).trim(), gist: String(r.gist || post.gist).trim().split(/\s+/).slice(0, 70).join(' ') }; console.log('checked the Monday Outlook: ' + String(r.changes || 'none').slice(0, 160)); }
+  } catch (e) { console.warn('Monday Outlook fact check skipped, keeping the draft:', e.message.slice(0, 120)); }
+  const close = alive.slice().sort((a, b) => Math.abs(a.a.cur - a.b.cur) - Math.abs(b.a.cur - b.b.cur))[0], mgrs = [close.a.name, close.b.name];
+  const caps = { head: post.head, body: post.body, key }; await winnersCaptions(caps);
+  let file = '';
+  if (process.env.OPENAI_API_KEY) {
+    try {
+      const refs = mgrs.map(n => [n, costumeRef(n)]).filter(x => x[1]);
+      const scene = post.scene + (refs.length ? ' The managers shown are ' + refs.map((x, i) => `${x[0]} (the costumed character in attached picture ${i + 1})`).join(' and ') + '.' : '');
+      const png = await makeImage(scene + ' ' + styleFor(all.length + 5, 2), refs.map(x => x[1]));
+      fs.mkdirSync('posters', { recursive: true }); file = `posters/${key}.jpg`; toJpg(png, file, 1400); console.log('made', file);
+    } catch (e) { console.warn('Monday Outlook picture skipped:', e.message.slice(0, 150)); }
+  }
+  all = all.filter(x => x.key !== key);
+  all.unshift({ key, season: String(f.season), week: f.week, tag: 'Monday Outlook', game: '', head: post.head, body: post.body, gist: post.gist, scene: post.scene, file, managers: mgrs, ig: caps.ig || '', teaser: caps.teaser || '', date: new Date(Date.now() - 60000).toISOString() });
+  fs.writeFileSync('winners.json', JSON.stringify(all, null, 1) + '\n'); console.log(`wrote the Monday Outlook for ${key}: ${post.body.split(/\s+/).length} words`);
+}
+// ---- Big Game card backgrounds: made ONCE (draft = bigcards) and reused every year. A disgusting swamp for the Toilet Bowl final and a royal treasure hall for the championship; no people, so the page puts the managers' costumed characters on top. ----
+const BIGCARD_ART = {
+  toilet: [
+    'a revolting, filthy, grotesque but funny cartoon fantasy swamp sewer arena: giant overflowing cartoon toilets spewing green slime, bubbling brown-green sludge pools, thick slime dripping from rotten wooden beams, swarms of flies, mouldy dungeon walls with cracked tiles, floating sickly bubbles, a sickly yellow-green glow, murky and disgusting, with a few dead-marsh reeds and a dented golf caddie bag half sunk in the muck',
+    'a disgusting fantasy troll-cave bathroom: a mountain of dirty plungers, clogged pipes gushing green sludge, mouldy cracked porcelain toilets overflowing with glowing toxic slime, stinky green fumes curling upward, buzzing flies, grimy dripping stalactites and a swamp of bubbling mud below, sickly green and brown lighting, gross but cartoonish and funny'
+  ],
+  crown: [
+    'an opulent, elegant royal throne hall in a golden fantasy kingdom: towering marble and gold columns, rich crimson and purple velvet drapes, mountains of shining gold coins and overflowing jewel-filled treasure chests, jewelled chandeliers, tall arched windows showing a glittering kingdom of white towers on the hills, a glowing golden crown hovering above, rich and beautiful, regal and wealthy',
+    'a royal golden balcony overlooking a shining fantasy kingdom at sunset: gleaming gold coins cascading in heaps, jewelled goblets and treasure chests, purple and gold banners, ornate marble arches, fireworks of golden sparkles over distant castle towers, a radiant golden crown above, luxurious, elegant and magical'
+  ]
+};
+async function bigcardsStep() {
+  if (!process.env.OPENAI_API_KEY) throw new Error('OPENAI_API_KEY is not set');
+  const only = (process.env.ONLY || '').toLowerCase().split(/[\s,]+/).filter(Boolean);
+  fs.mkdirSync('bigcards', { recursive: true });
+  for (const [name, scenes] of Object.entries(BIGCARD_ART)) {
+    for (let i = 0; i < scenes.length; i++) {
+      const file = `bigcards/${name}-${i + 1}.jpg`;
+      if (only.length ? !only.some(o => name.includes(o)) : fs.existsSync(file)) continue;
+      try {
+        const prompt = `A wide painterly fantasy banner: ${scenes[i]}. Rich storybook illustration style with a medieval high-fantasy mood. Wide horizontal composition with the main detail near the left and right edges and a calmer, darker middle, so that two characters and text can be placed over the centre. Vivid, saturated, high-contrast, richly detailed. No people, no characters, no creatures with faces, no text, no letters, no numbers, no logos.`;
+        toJpg(await makeImage(prompt, [], '1536x1024'), file, 1400); console.log('wrote', file);
+      } catch (e) { console.warn('big card picture skipped for', file, e.message.slice(0, 160)); }
+    }
+  }
+}
 async function artStep() {
   if (!process.env.OPENAI_API_KEY) throw new Error('OPENAI_API_KEY is not set');
   const photos = ['tadhg', 'chandler', 'hailey', 'bryce', 'david', 'jason', 'llorente', 'jp', 'ty', 'dambro'].map(n => `${n}.jpg`).filter(f => fs.existsSync(f));
@@ -1048,15 +1143,20 @@ async function espnWeek() { // the NFL games ESPN lists for the current week
     return ((await r.json()).events || []).map(e => ({ id: e.id, t: Date.parse(e.date), state: (((e.status || {}).type) || {}).state }));
   } catch (e) { console.warn('ESPN problem:', e.message.slice(0, 100)); return []; }
 }
-async function dailyStep() {
-  try { await primetimeStep(); } catch (e) { console.warn('winners and losers step failed:', e.message); }
+async function dailyStep(when = 'morning') {
   let old = []; try { old = JSON.parse(fs.readFileSync('stories.json', 'utf8')); if (!Array.isArray(old)) old = old.stories || []; } catch {}
   const recent = re => old.some(s => re.test(s.tag || '') && !s.retired && Date.now() - Date.parse(s.date) < 5 * 864e5);
   const dow = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short' }).format(new Date()), today = etYmd(Date.now());
+  if (when === 'evening') { // about 12 hours after the Weekly Recap: the matchup previews for the new week (only rivalry weeks, the playoffs and the Toilet Bowl have them)
+    if (['Wed', 'Thu', 'Fri'].includes(dow) && !recent(/^(playoffs|toilet bowl|rivalry week)$/i)) { KIND = new Set(['previews']); console.log(`Evening check: ${dow} ${today}; writing the matchup previews.`); await weeklyRun(); }
+    else console.log(`Evening check: ${dow} ${today}; no matchup previews due.`);
+    return;
+  }
+  try { await primetimeStep(); } catch (e) { console.warn('winners and losers step failed:', e.message); }
+  if (dow === 'Mon') { try { await mondayStep(); } catch (e) { console.warn('Monday Outlook step failed:', e.message); } }
   const ev = await espnWeek(), first = ev.length ? Math.min(...ev.map(x => x.t).filter(Boolean)) : 0, kinds = [];
-  // Wednesday morning (or Thursday or Friday, if Wednesday's run was missed): Sleeper has finalized the week, so the Weekly Recap and the matchup previews for the new week
-  if (['Wed', 'Thu', 'Fri'].includes(dow) && !recent(/^weekly recap$/i)) kinds.push('recap', 'previews');
-  else if (['Wed', 'Thu', 'Fri'].includes(dow) && !recent(/^(playoffs|toilet bowl|rivalry week)$/i)) kinds.push('previews');
+  // Wednesday morning (or Thursday or Friday, if Wednesday's run was missed): Sleeper has finalized the week, so the Weekly Recap (the previews follow about 12 hours later)
+  if (['Wed', 'Thu', 'Fri'].includes(dow) && !recent(/^weekly recap$/i)) kinds.push('recap');
   // the morning of the week's first game: Gandalf's Pick
   if (first && etYmd(first) === today && !recent(/^gandalf/i)) kinds.push('pick');
   console.log(`Daily check: ${dow} ${today}; ESPN games ${ev.length}; first game ${first ? new Date(first).toISOString() : 'unknown'}; writing: ${kinds.join(', ') || 'nothing from the weekly set'}.`);
@@ -1070,7 +1170,10 @@ async function main() {
   if (process.env.DRAFT_MODE === 'holidays') return holidaysStep();
   if (process.env.DRAFT_MODE === 'themes') return themesStep();
   if (process.env.DRAFT_MODE === 'winners') return primetimeStep();
-  if (process.env.DRAFT_MODE === 'daily') return dailyStep();
+  if (process.env.DRAFT_MODE === 'daily') return dailyStep('morning');
+  if (process.env.DRAFT_MODE === 'evening') return dailyStep('evening');
+  if (process.env.DRAFT_MODE === 'monday') return mondayStep();
+  if (process.env.DRAFT_MODE === 'bigcards') return bigcardsStep();
   if (process.env.DRAFT_MODE === 'chars') return charsStep();
   if (process.env.DRAFT_MODE === 'draw') return draftDraw();
   if (process.env.DRAFT_MODE === 'posts') return draftWrite();
