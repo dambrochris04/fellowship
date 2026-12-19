@@ -5,13 +5,16 @@ on:
     - cron: '15 11 * * *'   # same, for winter (EST). freeze.mjs skips whichever entry is not between 5 and 9 am Eastern.
     - cron: '0 0 13 4 *'    # April 12th, 8:00 pm Eastern (that is 00:00 UTC on the 13th; April is always daylight time): draw the draft order
     - cron: '40 13 13 4 *'  # April 13th, 9:40 am Eastern: write the Draft Order post (about 1,500 words, with a picture)
+    - cron: '5 10 31 8 *'   # Draft day morning, 6:05 am Eastern (Aug 31): the Draft Day post (about 1,000 words, with a picture). The draft is on the Sunday before Labor Day, so the script only acts if today is that Sunday.
+    - cron: '5 10 1-6 9 *'  # same, for September 1 to 6
+    - cron: '5 10 1-7 9 *'  # 6:05 am Eastern, September 1 to 7: the Season Projection (about 1,500 words, with a picture), written only on the day before the NFL season opener (the Thursday after Labor Day)
     - cron: '40 13 1-7 9 *' # The day after the draft (Labor Day) at 9:40 am Eastern: the Draft Recap (about 2,000 words, with a picture), once Sleeper says the draft is complete. The script only acts on Labor Day
   workflow_dispatch:         # lets you run it by hand from the Actions tab
     inputs:
       draft:
         description: 'none = write every weekly post now (recap, previews, Gandalf). daily = do what the 6:15 am run would do today. The others are special jobs.'
         type: choice
-        options: [none, daily, draw, posts, review, art, chars, portraits, standees, holidays, themes, winners]
+        options: [none, daily, draw, posts, day, review, projection, art, chars, portraits, standees, holidays, themes, winners]
         default: none
       only:
         description: 'Only with draft = portraits or standees: redo just these managers (for example ty or ty, jp). Leave empty for all ten.'
@@ -55,7 +58,7 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           MANAGER_NOTES: ${{ secrets.MANAGER_NOTES }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          DRAFT_MODE: ${{ ((github.event.schedule == '15 10 * * *' || github.event.schedule == '15 11 * * *') && 'daily') || (github.event.schedule == '0 0 13 4 *' && 'draw') || (github.event.schedule == '40 13 13 4 *' && 'posts') || (github.event.schedule == '40 13 1-7 9 *' && 'review') || (github.event.inputs.draft != 'none' && github.event.inputs.draft) || '' }}
+          DRAFT_MODE: ${{ ((github.event.schedule == '15 10 * * *' || github.event.schedule == '15 11 * * *') && 'daily') || (github.event.schedule == '0 0 13 4 *' && 'draw') || (github.event.schedule == '40 13 13 4 *' && 'posts') || (github.event.schedule == '40 13 1-7 9 *' && 'review') || ((github.event.schedule == '5 10 31 8 *' || github.event.schedule == '5 10 1-6 9 *') && 'day') || (github.event.schedule == '5 10 1-7 9 *' && 'projection') || (github.event.inputs.draft != 'none' && github.event.inputs.draft) || '' }}
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
           ONLY: ${{ github.event.inputs.only }}
           DRAFT_FORCE: ${{ github.event.inputs.redraw }}
