@@ -3241,7 +3241,8 @@ function buildPosts() {
       if (!PLAYERS || live.length > 1) return '';
       const set = new Set(); evs.forEach(e => { set.add(normAb(e.home.ab)); set.add(normAb(e.away.ab)); });
       const out = [];
-      (weeks[week] || []).forEach(m => (m.starters || []).forEach((pid, i) => { const pl = PLAYERS[pid]; if (!pl || !set.has(pl.t)) return; out.push({ rid: m.roster_id, pid, pl, pts: Number((m.starters_points || [])[i]) || 0 }); }));
+      const pl_ids = playingIds(week);
+      (weeks[week] || []).forEach(m => (pl_ids && !pl_ids.has(m.roster_id) ? [] : (m.starters || [])).forEach((pid, i) => { const pl = PLAYERS[pid]; if (!pl || !set.has(pl.t)) return; out.push({ rid: m.roster_id, pid, pl, pts: Number((m.starters_points || [])[i]) || 0 }); }));
       if (!out.length) return '';
       const playing = evs.some(e => e.state !== 'pre');
       out.sort((a, b) => playing ? b.pts - a.pts : (projOf(b.pid, b.pl).v - projOf(a.pid, a.pl).v));
@@ -3250,7 +3251,7 @@ function buildPosts() {
     const primes = nfl.filter(e => isPrime(e) && e.state !== 'post' && (etDay(e.date) === etDay(new Date(now)) || e.date.getTime() - now <= 12 * 3600e3)).sort((a, b) => a.date - b.date);
     primes.forEach((g, k) => {
       const dt = g.date.getTime() - now, isLive = g.state === 'in';
-      const sc = isLive ? `<div class="nfsc">${esc(g.away.ab)} ${g.away.score} &ndash; ${esc(g.home.ab)} ${g.home.score}</div><div class="nfmeta">${esc(g.detail)}${g.tv ? ' · ' + esc(g.tv) : ''}</div>` : `<div class="nfmeta">Kickoff ${esc(when(g.date))}${dt > 0 ? ` (in <span class="cd-num" data-ts="${g.date.getTime()}">${hms(dt)}</span>)` : ''}${g.tv ? ' · ' + esc(g.tv) : ''}${g.odds ? ' · ' + esc(g.odds) : ''}</div>`;
+      const sc = isLive ? `<div class="nfsc">${esc(g.away.ab)} ${g.away.score} &ndash; ${esc(g.home.ab)} ${g.home.score}</div><div class="nfmeta">${esc(g.detail)}${g.tv ? ' · ' + esc(g.tv) : ''}</div>` : `<div class="nfmeta">Kickoff ${esc(when(g.date))}${g.tv ? ' · ' + esc(g.tv) : ''}${g.odds ? ' · ' + esc(g.odds) : ''}</div>`;
       add('Primetime', 'nfl', `${esc(g.away.name)} at ${esc(g.home.name)}`, sc + lineup([g]), 112 - k);
       { const hd = holiday(g); P[P.length - 1].tagLabel = hd ? 'Primetime · ' + hd : 'Primetime'; if (hd) P[P.length - 1].hslug = hd.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, ''); }
     });
@@ -4093,6 +4094,10 @@ function bestFor(m, rows, locked) {
   return { proj: total, rem, swaps: swaps.sort((a, b) => b.gain - a.gain) };
 }
 /* Facts for the "Winners & Losers" post the weekly job writes after each finished primetime or holiday game: every league starter and big bench player from that game, with Sleeper's projection next to the real points. Used only by generate.mjs. */
+function playingIds(w) { // after the regular season only the managers in a playoff or Toilet Bowl game this week (not byes, not teams that are done); null in the regular season
+  try { if (w > regEnd) { const pp = playoffPairs(w), ids = new Set(); pp.pairs.forEach(m => { if (m.a != null) ids.add(m.a); if (m.b != null) ids.add(m.b); }); if (ids.size) return ids; } } catch (e) {}
+  return null;
+}
 function primetimeFacts() {
   const etH = d => Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hour12: false, timeZone: 'America/New_York' }).format(d)) % 24;
   const etY = d => new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'America/New_York' }).format(d);
@@ -4104,8 +4109,9 @@ function primetimeFacts() {
   nf.forEach(e => {
     if (e.state !== 'post' || !pq(e) || now - e.date.getTime() > 100 * 3600e3) return;
     const ab = new Set([normAb(e.home.ab), normAb(e.away.ab)]), rows = [], bench = [], mg = {};
+    const pids = playingIds(liveWeek);
     wk.forEach(m => {
-      if (!teams[m.roster_id]) return;
+      if (!teams[m.roster_id] || (pids && !pids.has(m.roster_id))) return;
       const name = teams[m.roster_id].name, opp = wk.find(x => x.matchup_id != null && x.matchup_id === m.matchup_id && x.roster_id !== m.roster_id);
       const sp = pid => (PROJ.map && PROJ.map[pid] != null) ? PROJ.map[pid] : null;
       (m.starters || []).forEach((pid, i) => { const pl = PLAYERS && PLAYERS[pid]; if (!pl || !ab.has(pl.t)) return; rows.push({ mgr: name, name: pl.n, pos: pl.p, team: pl.t, slot: SLOT[ROSTER_POS[i]] || ROSTER_POS[i] || '', pts: Number((m.starters_points || [])[i]) || 0, proj: sp(pid) }); });
