@@ -364,6 +364,7 @@ tr.cur td{background:rgba(199,154,58,.22)}
 .gbadge{position:absolute;top:-22px;right:-14px;width:58px;height:66px;z-index:5;transform:rotate(10deg);pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}.gbadge svg{width:100%;height:100%;filter:drop-shadow(0 0 0 #fff) drop-shadow(0 0 2px #fff)}.wkpp{display:flex;flex-direction:column;gap:1px;font-size:.82rem;color:var(--mute);text-align:center}.wkpp b{color:var(--ink)}
 .gpick{font-size:1.1rem;margin:6px 0}.gpick b{color:var(--ink)}
 .medal{font-size:.85em;margin-left:2px;vertical-align:1px}
+.emb{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;margin-left:4px;vertical-align:-3px;font-family:'Cinzel',serif;font-weight:700;font-size:13px;line-height:1}.emb1{background:radial-gradient(circle at 35% 30%,#fff3c0,#e3b94f 60%,#b8862a);color:#4a3205;border:1.5px solid #8a6212}.embpt{background:linear-gradient(160deg,#b53b22,#e9742a);border:1.5px solid #7a2412}.emblg{font-size:10.5px;line-height:1.7;font-style:normal}.emblg .emb{width:14px;height:14px;font-size:9px;margin:0 2px 0 0;border-width:1px;vertical-align:-3px}.emblg .embcr svg{width:10px;height:10px}.emblg .embpt svg{width:9px;height:9px}.emblg .embpoop{font-size:8px}.embcr{background:radial-gradient(circle at 35% 30%,#fff3c0,#e3b94f 60%,#b8862a);border:1.5px solid #8a6212}.embcr svg{width:14px;height:14px;fill:#7a5208}.embpoop{background:#6b4423;border:1.5px solid #3e2610;font-size:12px}.embpt svg{width:12px;height:12px;fill:#fff3cf}
 .pwhy{text-align:center;font-style:italic;color:var(--mute);margin-bottom:12px}
 .pbtns{padding:16px 12px 0 4px;display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:stretch}
 .pbtn .stand.wk{display:block;margin:6px auto 2px}.pbtn .stand.wk img.cut{height:140px;max-width:34vw;margin:0 auto}.pbtns .pbtn:last-child .stand.wk img.cut{transform:scaleX(-1)!important}.pbtn{all:unset;position:relative;box-sizing:border-box;cursor:pointer;text-align:center;padding:14px 8px;border:2px solid var(--ink);border-radius:6px;background:var(--vellum2);display:flex;flex-direction:column;gap:2px;justify-content:center}
@@ -998,6 +999,20 @@ function medalFor(name) {
     return m ? ` <span class="medal" role="img" title="${py} ${m[1]}" aria-label="${py} ${m[1]}">${m[0]}</span>` : '';
   } catch (e) { return ''; }
 }
+/* Reigning titles: the crown (a tiara when Hailey wins) and the poop go to last decided season's league champion and Toilet Bowl champion. They stay until the next ones are crowned. */
+const CROWN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18l-1-11 5.5 4.5L12 4l4.5 7.5L22 7l-1 11z"/><rect x="3" y="19.5" width="18" height="2" rx="1"/></svg>';
+const TIARA_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 18c1-5 3-8 5-9l1.5 4L12 5l3.5 8L17 9c2 1 4 4 5 9z"/><circle cx="12" cy="3.2" r="1.5"/><circle cx="7" cy="7.4" r="1.1"/><circle cx="17" cy="7.4" r="1.1"/><rect x="2" y="19.5" width="20" height="2" rx="1"/></svg>';
+function reignEmblems(name) {
+  try {
+    const cur = SEASON_RESULTS[SEASON], r = cur && cur.champion != null ? cur : SEASON_RESULTS[String(Number(SEASON) - 1)];
+    if (!r || r.champion == null) return '';
+    const yr = r.season || (cur && cur.champion != null ? SEASON : String(Number(SEASON) - 1));
+    let o = '';
+    if (r.championName === name) { const t = name === 'Hailey'; o += ` <span class="emb embcr" role="img" title="${yr} league champion" aria-label="${yr} league champion">${t ? TIARA_SVG : CROWN_SVG}</span>`; }
+    if (r.punishedName === name) o += ` <span class="emb embpoop" role="img" title="${yr} Toilet Bowl champion" aria-label="${yr} Toilet Bowl champion">💩</span>`;
+    return o;
+  } catch (e) { return ''; }
+}
 function renderStandings(season, week) {
   ST_ARGS = [season, week];
   const rows = Object.values(teams).sort((x, y) => y.w - x.w || y.pf - x.pf);
@@ -1006,7 +1021,7 @@ function renderStandings(season, week) {
   const rank = new Map(rows.map((t, i) => [t, i])), view = ST_SORT ? rows.slice().sort((x, y) => ST_SORT.dir * (y[ST_SORT.k] - x[ST_SORT.k]) || rank.get(x) - rank.get(y)) : rows;
   const th = (k, label) => `<th class="sortable" data-sort="${k}" role="button" tabindex="0" aria-sort="${ST_SORT && ST_SORT.k === k ? (ST_SORT.dir > 0 ? 'descending' : 'ascending') : 'none'}">${label}${ST_SORT && ST_SORT.k === k ? (ST_SORT.dir > 0 ? ' ▼' : ' ▲') : ''}</th>`;
   $('stBody').innerHTML = `<table><thead><tr><th></th><th class="team">Manager</th><th>W</th><th>L</th><th>T</th>${th('pf', 'Points For')}${th('pa', 'Points Against')}</tr></thead><tbody>` +
-    view.map(t => { const i = rank.get(t); return `<tr class="${(i === 0 ? 'first' : i === rows.length - 1 ? 'last' : '') + (i === PT - 1 && !ST_SORT ? ' cut' : '')}"><td class="rank">${i + 1}</td><td class="team">${avatar(t)}<span><a href="#managers" class="mlink" data-m="${esc(t.name)}">${esc(t.name)}</a>${medalFor(t.name)}</span></td><td>${t.w}</td><td>${t.l}</td><td>${t.t}</td><td>${t.pf.toFixed(2)}</td><td>${t.pa.toFixed(2)}</td></tr>`; }).join('') + '</tbody></table>';
+    view.map(t => { const i = rank.get(t); return `<tr class="${(i === 0 ? 'first' : i === rows.length - 1 ? 'last' : '') + (i === PT - 1 && !ST_SORT ? ' cut' : '')}"><td class="rank">${i + 1}</td><td class="team">${avatar(t)}<span><a href="#managers" class="mlink" data-m="${esc(t.name)}">${esc(t.name)}</a>${medalFor(t.name)}${reignEmblems(t.name)}</span></td><td>${t.w}</td><td>${t.l}</td><td>${t.t}</td><td>${t.pf.toFixed(2)}</td><td>${t.pa.toFixed(2)}</td></tr>`; }).join('') + '</tbody></table>';
   return rows;
 }
 (function () { // tap a points header: most to least, tap again for least to most, a third tap goes back to the standings order
@@ -1669,10 +1684,11 @@ function winSeasonRender(res) {
   netChart('netChart', res.rows.map(r => ({ name: r.name, net: r.net, title: `${r.name}: won ${usd(r.total)}, paid ${usd(buy)} in, net ${sg(r.net)}` })));
 
   const swept = new Set(); (res.rivals || []).forEach(r => { if (r.complete && r.gs && r.gs.length >= 3 && Math.min(r.wa, r.wb) === 0 && Math.max(r.wa, r.wb) >= r.gs.length) swept.add(r.wa === 0 ? r.a : r.b); });
+  const emblems = r => (r.e.regular > 0.004 ? ' <span class="emb emb1" role="img" title="Regular season champion" aria-label="Regular season champion">1</span>' : '') + (r.e.points > 0.004 ? ' <span class="emb embpt" role="img" title="Most points in the regular season" aria-label="Most points in the regular season"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2L5 13.5h6L9.5 22 19 9.5h-6.2z"/></svg></span>' : '');
   const broom = id => swept.has(id) ? ' <span title="Swept in the rivalry games">🧹</span>' : '';
   const cell = n => n > 0.004 ? usd(n) : '<span style="color:var(--mute)">–</span>';
   $('breakdown').innerHTML = `<table style="min-width:640px"><thead><tr><th class="team">Manager</th><th>Weekly highs</th><th>Rivalry</th><th>Reg. season</th><th>Most points</th><th>Playoffs</th><th>Won</th><th>Net</th></tr></thead><tbody>` +
-    res.rows.slice().sort((a, b) => b.net - a.net).map(r => `<tr><td class="nm">${esc(r.name)}${broom(r.id)}</td><td>${cell(r.e.weekly)}</td><td>${cell(r.e.rivalry)}</td><td>${cell(r.e.regular)}</td><td>${cell(r.e.points)}</td><td>${cell(r.e.playoff)}</td><td><b>${usd(r.total)}</b></td><td><b>${sg(r.net)}</b></td></tr>`).join('') + '</tbody></table>';
+    res.rows.slice().sort((a, b) => b.net - a.net).map(r => `<tr><td class="nm">${esc(r.name)}${reignEmblems(r.name)}${emblems(r)}${broom(r.id)}</td><td>${cell(r.e.weekly)}</td><td>${cell(r.e.rivalry)}</td><td>${cell(r.e.regular)}</td><td>${cell(r.e.points)}</td><td>${cell(r.e.playoff)}</td><td><b>${usd(r.total)}</b></td><td><b>${sg(r.net)}</b></td></tr>`).join('') + '</tbody></table>' + (res.rows.some(r => r.e.regular > 0.004 || r.e.points > 0.004 || reignEmblems(r.name)) ? '<p class="sub emblg" style="text-align:left;margin:6px 0 0"><span class="emb emb1">1</span> regular season champion &nbsp; <span class="emb embpt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2L5 13.5h6L9.5 22 19 9.5h-6.2z"/></svg></span> most points in the regular season &nbsp; <span class="emb embcr">'+CROWN_SVG+'</span> league champion (tiara if Hailey) &nbsp; <span class="emb embpoop">💩</span> Toilet Bowl champion. The crown and the poop stay until next season\'s are decided.</p>' : '');
 
   const chips = [];
   for (let w = 1; w <= res.regEnd; w++) {
@@ -4834,7 +4850,7 @@ function renderBracket(pm, res, opts) {
   }
   $('raceTable').innerHTML = `<div id="crownShow">${crownShowHTML()}</div>` +
     `<h3>The Crown</h3>${section('w')}<div class="btab">${crownTbl}</div>` +
-    (bm.nodesL.length ? `<h3>The Toilet Bowl</h3><p class="sub" style="text-align:left">${esc(PUNISHMENT_TEXT)}. The manager who scores the fewest points in each game moves on, and whoever scores the fewest in the final pays it.</p>${section('l')}<div class="btab">${tbTbl}</div><div id="tbShow">${tbShowHTML()}</div>` : '');
+    (bm.nodesL.length ? `<h3>The Toilet Bowl</h3><div id="tbShow">${tbShowHTML()}</div>${section('l')}<div class="btab">${tbTbl}</div>`: '');
   $('racePaths').innerHTML = ''; $('racePaths').className = '';
   document.querySelectorAll('#p-race h3').forEach(h => { if (h.textContent === 'Playoff Pathways') h.hidden = true; });
   $('pathSub').textContent = '';
