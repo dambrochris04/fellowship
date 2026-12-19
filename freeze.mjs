@@ -6,9 +6,9 @@ const F = 'freeze.json';
 let d = {}; try { d = JSON.parse(fs.readFileSync(F, 'utf8')); } catch {}
 const now = Date.now(), out = process.env.GITHUB_OUTPUT;
 let frozen = false;
-// The Wednesday and Sunday jobs each have two schedule entries (one for summer time, one for winter time) so they land at the same Eastern clock time all year.
+// The daily job has two schedule entries (one for summer time, one for winter time) so they land at the same Eastern clock time all year.
 // Only the entry that is really the right hour in New York runs: Wednesday 7:30 am (done by about 8:30), Sunday 12 pm.
-const sched = (process.env.SCHEDULE || '').trim(), want = /\* \* 3$/.test(sched) ? 'wed' : /\* \* 0$/.test(sched) ? 12 : /^45 (9|10) \* \* \*$/.test(sched) ? 'win' : null;
+const sched = (process.env.SCHEDULE || '').trim(), want = /\* \* 3$/.test(sched) ? 'wed' : /\* \* 0$/.test(sched) ? 12 : /^15 (10|11) \* \* \*$/.test(sched) ? 'win' : null;
 if (want != null) {
   const t = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: 'numeric', hour12: false, timeZone: 'America/New_York' }).formatToParts(new Date());
   const h = Number(t.find(x => x.type === 'hour').value) % 24, mins = h * 60 + Number(t.find(x => x.type === 'minute').value);
@@ -16,7 +16,7 @@ if (want != null) {
   if (!ok) { frozen = true; console.log(`It is ${h}:xx Eastern, so this schedule entry is skipped.`); }
 }
 // The April 12th draw and April 13th draft posts run even during the off-season freeze.
-const draftRun = /^(0 0 13 4|40 13 13 4|30 8 31 8|30 8 1-6 9|40 13 1-7 9) \*$/.test(sched); // April 12 draw, April 13 posts, and the draft week runs (the script itself only acts on draft day and the day after)
+const draftRun = /^(0 0 13 4|40 13 13 4|40 13 1-7 9) \*$/.test(sched); // April 12 draw, April 13 posts, and the Labor Day run (the script itself only acts on the day after the draft)
 if (draftRun) console.log('Draft reveal run: the off-season freeze does not apply.');
 if (!frozen && !draftRun && d && d.since && d.resume) {
   const start = Date.parse(d.since) + 7 * 864e5, resume = Date.parse(d.resume);

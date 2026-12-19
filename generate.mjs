@@ -11,6 +11,8 @@ const MODEL = process.env.CLAUDE_MODEL || 'claude-sonnet-5-5';
 const API_URL = process.env.API_URL || 'https://api.anthropic.com/v1/messages';
 const KEEP = 2000; // nothing is thrown away: every story from every season stays in stories.json // newest stories kept in stories.json
 
+// which kinds of post this run writes: recap (Weekly Recap), previews (Rivalry Week, Playoffs, Toilet Bowl), pick (Gandalf's Pick). A manual run with nothing chosen writes all three.
+let KIND = new Set(String(process.env.KINDS || 'recap,previews,pick').split(/[ ,]+/).filter(Boolean));
 let WRITE = []; // graphic posts that need a longer write-up
 let RECAPPIC = null;
 let RECAP_STORY = null; // this run's Weekly Recap, sent to Discord when a webhook is set
@@ -50,14 +52,14 @@ const SYSTEM = `You write the weekly stories for a fantasy football league calle
 
 Rules:
 - Return ONLY a JSON array, no commentary, no code fences.
-- Each item: {"key":"short-unique-slug","tag":"Playoffs|Toilet Bowl|Matchup|Stat Desk","head":"headline","managers":["Name","Name"],"body":"paragraph one\\n\\nparagraph two"}. Also include "gist": ONE sentence (max 35 words) summarizing the story, including any prediction it made, so future stories can refer back to it. If the brief says THE SEASON IS OVER, ALSO write one extra story with tag "Season Recap" (head like "The 2026 season in review" with the real year, and "managers" set to the champion and runner-up) that looks back at the whole season: the champion's path, the Toilet Bowl, the biggest storylines and any predictions that came true or flopped, using only the brief and the story memory; its "gist" for this one may be up to 150 words, rich in facts, because it is how the league remembers this season next year. Optional "replaces" for Stat Desk items, one of: tale-jump, tale-still, tale-unlucky, tale-sheltered.
+- Each item: {"key":"short-unique-slug","tag":"Playoffs|Toilet Bowl|Rivalry Week","head":"headline","managers":["Name","Name"],"body":"paragraph one\\n\\nparagraph two"}. Also include "gist": ONE sentence (max 35 words) summarizing the story, including any prediction it made, so future stories can refer back to it. If the brief says THE SEASON IS OVER, ALSO write one extra story with tag "Season Recap" (head like "The 2026 season in review" with the real year, and "managers" set to the champion and runner-up) that looks back at the whole season: the champion's path, the Toilet Bowl, the biggest storylines and any predictions that came true or flopped, using only the brief and the story memory; its "gist" for this one may be up to 150 words, rich in facts, because it is how the league remembers this season next year. Optional "replaces" for Stat Desk items, one of: tale-jump, tale-still, tale-unlucky, tale-sheltered.
 - RIVALRY RECAP: when the user message says RIVALRY RECAP THIS RUN: yes and the brief has a RIVALRY RECORDS FINAL section, ALSO write one story with tag "Rivalry Recap" (about 350 words, headline starting "Rivalry Recap:") going over every rivalry: who won each game and the series, the prize, anyone who was swept (lost all three), the closest and most lopsided games. Funny and a little savage about fantasy results only. Use ONLY the facts in that section. Never joke about health, money struggles or family. "managers" = every manager named.
 - PROJECTIONS: when the brief has a PROJECTED SCORES THIS WEEK section, it assumes every manager starts their best possible lineup, so managers' current lineups may look weaker. Use those numbers when you predict scores and winners, and say it is the best-lineup projection when it matters. Never describe a manager's current lineup as final.
-- GANDALF'S PICK: when the user message says GANDALF PICK THIS RUN: yes and the brief has a GANDALF'S PICK OF THE WEEK MATCHUP section, ALSO write one story with tag "Gandalf's Pick" about exactly that matchup, written as if Gandalf himself were speaking, in the first person: a grave, warm, slightly archaic wizard's cadence, fond of long-road, firelight, shadow, mountain and pipe-weed imagery, who addresses the managers by name, hums and sighs, and delivers his verdicts like prophecy and his roasts like a patient old friend. He has watched ten thousand fantasy seasons and is very tired of everyone's lineup decisions. Use stately, rhythmic sentences and old-fashioned phrasing ("mark me", "I have seen", "it is no small thing"), never modern slang or emoji, and weave the real numbers into the prophecy. Never quote lines from the books or films, and write original wording only. AT LEAST 400 words (400 to 500), 4 to 6 paragraphs. The FIRST paragraph must announce the verdict in one plain sentence in the form "My pick: <exact manager name> will win", and the final paragraph must repeat it in the same plain way. Base the decision on the brief's numbers (projected totals, season averages, records, history, injuries or byes), say which numbers decided it, and never leave the pick ambiguous. Include a predicted final score, who will win and why, a hedge, a couple of funny bold predictions, the history between the two managers and the stats from that section, and what each side must do to win. Use ONLY the facts in the brief. "managers" = the two managers. Also include "pick": the exact name of the ONE manager Gandalf picks to win (it must be one of the two names in "managers"). Its headline is replaced automatically. If GANDALF PICK THIS RUN says no, do not write one.
-- WEEKLY RECAP: when the user message says RECAP THIS RUN: yes and the brief has a LAST COMPLETED WEEK section, ALSO write one story with tag "Weekly Recap" that recaps that completed week (not the upcoming one): who beat whom and by how much, the high and low scores, how the standings moved, and any league records set, with a LOT of jokes: the narrator is savage here and roasts the losers, the lowest scorers, bad lineup decisions and busted predictions without mercy, and gives the winners backhanded praise. The roasting is about fantasy football performance only, so the sensitive-topics rule still holds. When it is true to the memory, include a callback to an earlier prediction. AT LEAST 600 words (650 to 850). Cover EVERY matchup of that week, each in its own paragraph with the real scores, the margin and a specific roast or backhanded compliment (the lineup mistake, the bench disaster, the player who flopped), then an opening paragraph and a closing paragraph about the standings. Be vivid, specific and savage-funny, full of punchlines and running jokes, never generic or dry. Use ONLY the LAST COMPLETED WEEK section for the results. "managers" = the 2 to 4 managers it features most. Its headline is replaced automatically, so any head will do. If RECAP THIS RUN says no, do not write one.
-- Write one story for EVERY matchup listed under THIS WEEK'S MATCHUPS (tag "Playoffs" or "Toilet Bowl" in the playoffs, otherwise "Matchup"). If there are first-round byes, one story about the bye teams (tag "Playoffs"). Then 3 or 4 "Stat Desk" stories from the data: the biggest climber in the rank-by-week table; the team that has moved the least; a team whose record is worse than its points suggest (lots of points for AND against); a team whose record is better than its points suggest (very few points against). Use whichever of those the data truly supports.
+- GANDALF'S PICK: when the user message says GANDALF PICK THIS RUN: yes and the brief has a GANDALF'S PICK OF THE WEEK MATCHUP section, ALSO write one story with tag "Gandalf's Pick" about exactly that matchup, written as if Gandalf himself were speaking, in the first person: a grave, warm, slightly archaic wizard's cadence, fond of long-road, firelight, shadow, mountain and pipe-weed imagery, who addresses the managers by name, hums and sighs, and delivers his verdicts like prophecy and his roasts like a patient old friend. He has watched ten thousand fantasy seasons and is very tired of everyone's lineup decisions. Use stately, rhythmic sentences and old-fashioned phrasing ("mark me", "I have seen", "it is no small thing"), never modern slang or emoji, and weave the real numbers into the prophecy. Never quote lines from the books or films, and write original wording only. AT LEAST 700 words (750 to 820), 7 to 9 paragraphs. The FIRST paragraph must announce the verdict in one plain sentence in the form "My pick: <exact manager name> will win", and the final paragraph must repeat it in the same plain way. Base the decision on the brief's numbers (projected totals, season averages, records, history, injuries or byes), say which numbers decided it, and never leave the pick ambiguous. Include a predicted final score, who will win and why, a hedge, a couple of funny bold predictions, the history between the two managers and the stats from that section, and what each side must do to win. Use ONLY the facts in the brief. "managers" = the two managers. Also include "pick": the exact name of the ONE manager Gandalf picks to win (it must be one of the two names in "managers"). Its headline is replaced automatically. If GANDALF PICK THIS RUN says no, do not write one.
+- WEEKLY RECAP: when the user message says RECAP THIS RUN: yes and the brief has a LAST COMPLETED WEEK section, ALSO write one story with tag "Weekly Recap" that recaps that completed week (not the upcoming one): who beat whom and by how much, the high and low scores, how the standings moved, and any league records set, with a LOT of jokes: the narrator is savage here and roasts the losers, the lowest scorers, bad lineup decisions and busted predictions without mercy, and gives the winners backhanded praise. The roasting is about fantasy football performance only, so the sensitive-topics rule still holds. When it is true to the memory, include a callback to an earlier prediction. AT LEAST 950 words (1,000 to 1,080). Cover EVERY matchup of that week, each in its own paragraph with the real scores, the margin and a specific roast or backhanded compliment (the lineup mistake, the bench disaster, the player who flopped), then an opening paragraph and a closing paragraph about the standings. Be vivid, specific and savage-funny, full of punchlines and running jokes, never generic or dry. Use ONLY the LAST COMPLETED WEEK section for the results. "managers" = the 2 to 4 managers it features most. Its headline is replaced automatically, so any head will do. If RECAP THIS RUN says no, do not write one.
+- MATCHUP PREVIEWS: when the user message says PREVIEWS THIS RUN: yes and the brief says MATCHUP PREVIEW WEEK: yes, write one preview story for EVERY matchup listed under THIS WEEK'S MATCHUPS, with the tag shown for that matchup: "Playoffs" or "Toilet Bowl" in the playoffs, "Rivalry Week" in a rivalry week. If there are first-round byes, ALSO write one story about the bye teams (tag "Playoffs"). Each preview is AT LEAST 650 words (700 to 780), 6 to 8 paragraphs. Never write a "Matchup" or "Stat Desk" story or any other kind of story that is not described in these rules. If PREVIEWS THIS RUN says no, or the brief says to write no matchup previews, write none.
 - Never write a "teacher's comment", "teacher's note" or any teacher remark in any story. If a story uses a report-card format, give grades only and keep the jokes in the normal text.
-- 3 to 5 conversational paragraphs each, AT LEAST 200 words (200 to 330). Every story must stay relevant to its own matchup or topic, with no filler. No section labels, no bullet lists, no bold. Tell a story: how each team got here (start of season, streaks, rank movement, close games, scoring trends), the head-to-head history, a pick with a hedge.
+- Each story must meet the length given for its kind above, in conversational paragraphs. Every story must stay relevant to its own matchup or topic, with no filler. No section labels, no bullet lists, no bold. Tell a story: how each team got here (start of season, streaks, rank movement, close games, scoring trends), the head-to-head history, a pick with a hedge.
 - If the brief has an INJURY AND LINEUP NEWS section, work in the injuries that actually matter to a matchup (a key starter listed Out, Doubtful or Questionable), using only what is listed there, phrased as listed (for example "listed as questionable"), never guessing who will play, and noting that statuses can change before kickoff. Skip minor ones.
 - Use ONLY numbers and facts in the brief. Never invent scores, records, or events. Double-check every number you write.
 - Use the private background notes only where it is funny and flows. Never list them, never repeat them word for word, no more than one or two per story, and do not use them in every story.
@@ -87,7 +89,7 @@ async function ask(brief, extra = '') {
     seasons.forEach(sn => { const ps = past.filter(s => info(s).season === sn); const rec = ps.filter(s => /recap/i.test(s.tag || ''));
       prev += `\n\nSEASON ${sn} IN REVIEW (from the stories written then):\n` + rec.map(s => `${s.head}: ${s.gist || s.body}`).join('\n') + '\n' + ps.filter(s => !rec.includes(s)).slice(0, 40).map(s => `[${sn} week ${info(s).week}] ${s.head}: ${gist(s)}`).join('\n'); });
   } catch {}
-  const user = `${brief}\n\nRECAP THIS RUN: ${process.env.RECAP === 'no' ? 'no' : 'yes'}\nGANDALF PICK THIS RUN: ${process.env.RECAP === 'no' ? 'no' : 'yes'}\nRIVALRY RECAP THIS RUN: ${(process.env.RECAP !== 'no' && /RIVALRY RECORDS FINAL/.test(brief) && !rivalryDone(brief)) ? 'yes' : 'no'}\nFORMAT VARIETY: tell the Weekly Recap this week as ${DEVICES[(Number((brief.match(/Current week: (\d+)/) || [])[1]) || 0) % DEVICES.length]}. It is only a framing device: every fact, score and name must stay true and the roasting rules still apply. Open Gandalf's Pick differently from the earlier picks in the story memory.\n\n---\nSTYLE EXAMPLES (match this voice and quality, but do not copy their jokes or sentences):\n${sample}\n\nSTORY MEMORY (everything published before. Do not repeat their jokes, phrasing or headlines. When an earlier story made a prediction or claim, check it against the results in the brief and refer back to it naturally, for example 'last week I said X', but only when it is true to the facts. Never invent something that is not in this memory or the brief):\n${prev}\n${extra}`;
+  const user = `${brief}\n\nRECAP THIS RUN: ${KIND.has('recap') ? 'yes' : 'no'}\nPREVIEWS THIS RUN: ${KIND.has('previews') ? 'yes' : 'no'}\nGANDALF PICK THIS RUN: ${KIND.has('pick') ? 'yes' : 'no'}\nRIVALRY RECAP THIS RUN: ${(KIND.has('recap') && /RIVALRY RECORDS FINAL/.test(brief) && !rivalryDone(brief)) ? 'yes' : 'no'}\nFORMAT VARIETY: tell the Weekly Recap this week as ${DEVICES[(Number((brief.match(/Current week: (\d+)/) || [])[1]) || 0) % DEVICES.length]}. It is only a framing device: every fact, score and name must stay true and the roasting rules still apply. Open Gandalf's Pick differently from the earlier picks in the story memory.\n\n---\nSTYLE EXAMPLES (match this voice and quality, but do not copy their jokes or sentences):\n${sample}\n\nSTORY MEMORY (everything published before. Do not repeat their jokes, phrasing or headlines. When an earlier story made a prediction or claim, check it against the results in the brief and refer back to it naturally, for example 'last week I said X', but only when it is true to the facts. Never invent something that is not in this memory or the brief):\n${prev}\n${extra}`;
   const call = (extra, max) => fetch(API_URL, { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY || '', 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: MODEL, max_tokens: max, system: SYSTEM, messages: [{ role: 'user', content: user }], ...extra }) });
   // First try with thinking switched off so the whole budget goes to the stories; if the API refuses that, give it a big budget instead.
   let r = await call({ thinking: { type: 'disabled' } }, 20000);
@@ -107,7 +109,7 @@ export function parseStories(text, names) {
   const nm = new Set(names.map(x => x.toLowerCase()));
   a.forEach((s, i) => {
     if (!s.head || !s.body || typeof s.head !== 'string' || typeof s.body !== 'string') throw new Error('story ' + i + ' missing head/body');
-    { const wc = s.body.trim().split(/\s+/).length, need = /^weekly recap/i.test(s.tag || '') ? 600 : /^gandalf/i.test(s.tag || '') ? 400 : 200; if (s.body.split(/\n\s*\n/).length < 2 || wc < need) throw new Error(`story ${i} (${s.tag || 'story'}) is ${wc} words, needs at least ${need}`); }
+    { const wc = s.body.trim().split(/\s+/).length, need = /^weekly recap/i.test(s.tag || '') ? 900 : /^gandalf/i.test(s.tag || '') ? 700 : /^(playoffs|toilet bowl|rivalry week)$/i.test(s.tag || '') ? 620 : 200; if (s.body.split(/\n\s*\n/).length < 2 || wc < need) throw new Error(`story ${i} (${s.tag || 'story'}) is ${wc} words, needs at least ${need}`); }
     if (!Array.isArray(s.managers) || !s.managers.length || s.managers.some(x => !nm.has(String(x).toLowerCase()))) throw new Error('story ' + i + ' has unknown managers');
     s.body = s.body.replace(/\*\*/g, '');
     if (s.pick != null) { const ok = (s.managers || []).find(x => String(x).toLowerCase() === String(s.pick).toLowerCase()); if (ok) s.pick = ok; else delete s.pick; }
@@ -119,10 +121,10 @@ export function parseStories(text, names) {
 export function merge(old, fresh, week, now, season = '') {
   const pre = season ? `s${season}-wk${week}-` : `wk${week}-`;
   old = old.map(s => /^wk\d+-/.test(String(s.key || '')) ? { ...s, key: `s${process.env.LEGACY_SEASON || '2026'}-` + s.key } : s); // older keys had no season in them
-  const isG = s => /^gandalf/i.test((s && s.tag) || '');
+  const isG = s => /^gandalf/i.test((s && s.tag) || ''), isPrev = s => /^(playoffs|toilet bowl|rivalry week)$/i.test((s && s.tag) || ''), freshPrev = fresh.some(isPrev);
   const freshRecap = fresh.some(f => /^weekly recap$/i.test(f.tag || '')), freshPick = fresh.some(isG), freshRiv = fresh.some(f => /^rivalry recap$/i.test(f.tag || ''));
   if (freshPick) old = old.map(s => isG(s) && !s.retired ? { ...s, retired: true } : s); // last week's pick comes off the Live tab
-  const keep = old.filter(s => !String(s.key || '').startsWith(pre) || (!freshRecap && /^weekly recap$/i.test(s.tag || '')) || (!freshPick && isG(s)) || (!freshRiv && /^rivalry recap$/i.test(s.tag || ''))); // a Sunday run keeps Wednesday's recap and pick
+  const keep = old.filter(s => !String(s.key || '').startsWith(pre) || (!freshRecap && /^weekly recap$/i.test(s.tag || '')) || (!freshPick && isG(s)) || (!freshPrev && isPrev(s)) || (!freshRiv && /^rivalry recap$/i.test(s.tag || ''))); // a Sunday run keeps Wednesday's recap and pick
   const made = fresh.map((s, i) => ({ ...s, key: `${pre}${String(s.key || i).replace(/[^a-z0-9-]/gi, '-').toLowerCase().replace(/^(s\d+-)?wk\d+-/, '')}`, date: s._date || new Date(now - (i + 1) * 23 * 60000).toISOString() })).map(({ _date, ...x }) => x);
   return made.concat(keep).sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, KEEP);
 }
@@ -329,30 +331,17 @@ async function draftDraw() {
   if (old) fs.writeFileSync('draftposts.json', '[]\n'); // a redraw makes the old posts wrong
   console.log(`Drew the ${o.year} order with seed ${seed}: ` + o.order.map(x => `${x.pick}. ${x.name}`).join(', '));
 }
-const DSYSTEM = `You write ONE blog post for the website of a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme). The league just drew its draft order by lottery. The request names the ONE manager the post is about: the draft position they got. You are a savage, very funny league columnist.
+const ORDERSYSTEM = `You write ONE long blog post for the website of a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme). The league just revealed its draft order, drawn by lottery. The post covers the WHOLE draft order: every one of the ten managers gets real attention. You are a savage, very funny league columnist.
 Rules:
-- Return ONLY one JSON object, no commentary, no code fences: {"head":"headline","body":"paragraph one\\n\\nparagraph two","scene":"..."}. "scene" is one or two sentences describing a funny picture that captures the main theme of THIS post (what the post is mostly about: their slot, a lost pick, a pile of late picks, a trade, the roast), with that manager as a cartoon caricature in a Middle-earth style scene. Family friendly, no text or lettering in the picture, never copy books or films, no exact film characters.
-- The body is about 500 words (between 470 and 540), 5 or 6 paragraphs, no bullet lists, no bold, no section labels.
-- Cover: the slot they drew and what it means in a SNAKE draft (back-to-back picks at the turn), how their regular-season finish and the lottery odds played into it, and the trades: if they lost early-round picks (rounds 1 to 3) or hold extra picks, or a pile of late-round picks, say so, with the actual pick numbers. Also work in something from that manager's league history in the brief (titles, runner-up finishes, Toilet Bowl punishments, how they finished in earlier seasons).
+- Return ONLY one JSON object, no commentary, no code fences: {"head":"headline","body":"paragraph one\\n\\nparagraph two","scene":"..."}.
+- The body is 1,500 to 1,580 words (never under 1,450), 14 to 18 paragraphs, no bullet lists, no bold, no section labels.
+- Go through the draft order slot by slot, from 1 to 10, giving every manager a paragraph or two: the slot they drew, what it means in a SNAKE draft (back-to-back picks at the turn), how their regular-season finish and the lottery odds played into it, and above all the TRADED PICKS: use the "WHAT EACH MANAGER HOLDS" section. Many managers will hold picks that are not their own. A manager who drew slot 5 but traded away their early-round picks does NOT get those picks; whoever owns the pick gets it. Say who really holds the early picks (rounds 1 to 3), who has extra picks, who gave picks away and who has a pile of late picks, with the actual overall pick numbers. Then wrap up with who wins the draft on paper, who loses it, and bold predictions.
+- Work in something from each manager's league history in the brief (titles, runner-up finishes, Toilet Bowl, rivalries) where it is funny.
 - Roast fantasy football performance, drafting decisions and the draft slot without mercy, but never joke about health, money struggles or family. Teasing about fandom, quirks and league history is fine.
-- Use ONLY the facts, numbers and names in the brief. Never invent trades, picks, scores or events. Double-check every pick number. Never quote lines from books or films.
-- The private background notes may be used only as a light quip, only where it is funny and flows, never listed or repeated word for word.
-- Do not reuse the jokes, openings or sentence shapes of the posts already written (they are listed in the request). Do not start with the manager's name.`;
-const DREVIEW = `You are the fact-checking editor for the blog of a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme). You get the LEAGUE BRIEF (the only source of facts) and a draft post about one manager's draft slot. Check it and return the final version.
-Check and fix:
-1. Every number, pick number, slot, round, record, trade and history claim must be in the brief and correct for THIS manager. Fix or remove anything wrong or unsupported. Never add a fact that is not in the brief.
-2. No jokes about health, money struggles or family. No quotes from books or films. Private background notes may appear only as a light quip, never word for word.
-3. It must stay savage and very funny about fantasy football performance, drafting and the draft slot. Tighten flat, repetitive or confusing writing; keep it relevant to this manager's draft slot.
-4. Length: between 470 and 540 words, 5 or 6 paragraphs, plain text, no bullets, no bold.
-5. Rewrite "scene" as one or two sentences describing a funny cartoon of this manager in a Middle-earth style scene that captures the main theme of the FINAL post (what it is mostly about). Family friendly, no text or lettering in the picture, no exact film characters.
-Return ONLY one JSON object, no commentary, no code fences: {"head":"headline","body":"paragraphs separated by a blank line","scene":"...","changes":"one sentence on what you fixed, or none"}`;
-const draftCheck = (x, n) => { // returns a clean post or throws with the reason
-  if (!x || !x.head || typeof x.body !== 'string') throw new Error('missing head or body for ' + n);
-  const body = x.body.replace(/\*\*/g, '').trim(), w = body.split(/\s+/).length;
-  if (w < 440 || w > 620) throw new Error(`${n}'s post is ${w} words, wanted about 500 (470 to 540)`);
-  if (typeof x.scene !== 'string' || x.scene.length < 20) throw new Error('missing scene for ' + n);
-  return { name: n, head: String(x.head).trim(), body, scene: x.scene.trim() };
-};
+- Nobody has drafted yet. Do NOT name real NFL players or predict who gets drafted.
+- Use ONLY the facts, numbers and names in the brief. Never invent trades, picks, scores or events. Double-check every pick number and every owner. Never quote lines from books or films. No emoji.
+- The private background notes may be used only as light quips, only where it is funny and flows, never listed or repeated word for word.
+- "scene" is one or two sentences describing ONLY the setting of a funny picture of the lottery reveal: a grand Middle-earth style hall with a giant lottery drum and numbered banners. Do not describe the people (they are added separately). Family friendly, no text or lettering, no exact film characters.`;
 const jsonObj = txt => { // finds the first complete, valid JSON object in the reply, even if the model wrote extra text or a second object after it
   const s = String(txt); let lastErr = 'no JSON object in the reply';
   for (let i = s.indexOf('{'); i !== -1; i = s.indexOf('{', i + 1)) {
@@ -365,35 +354,20 @@ const jsonObj = txt => { // finds the first complete, valid JSON object in the r
   }
   throw new Error(lastErr);
 };
-async function draftWrite() {
+async function draftWrite() { // the Draft Order post: ONE 1,500-word post about the whole order, with the traded picks taken into account, and one picture
   let o; try { o = JSON.parse(fs.readFileSync('draft-order.json', 'utf8')); } catch { throw new Error('draft-order.json is missing: run the draw first'); }
   let brief = await withPage(async page => { await page.evaluate(x => { DRAFT_ORDER = x; }, o); return page.evaluate(() => draftBrief()); });
   if (process.env.MANAGER_NOTES) brief += '\n\n' + process.env.MANAGER_NOTES.trim();
-  let mem = ''; try { const all = JSON.parse(fs.readFileSync('stories.json', 'utf8')); mem = '\n\nLEAGUE MEMORY (gists of earlier stories, for callbacks):\n' + all.filter(s => /recap|season/i.test(s.tag || '')).slice(-14).map(s => `${s.head}: ${s.gist || String(s.body).slice(0, 260)}`).join('\n'); } catch {}
-  const names = o.order.map(x => x.name), posts = [];
-  for (let i = 0; i < names.length; i++) {
-    const n = names[i], prior = posts.length ? '\n\nPOSTS ALREADY WRITTEN (do not reuse their jokes, openings or sentence shapes):\n' + posts.map(p => `- ${p.head} / opens: ${p.body.split(/\s+/).slice(0, 14).join(' ')}...`).join('\n') : '';
-    const ask = `Write the post for ${n}, who drew slot ${i + 1} of 10.\n\n` + brief + mem + prior;
-    let draft = null, err = '';
-    for (let t = 0; t < 3 && !draft; t++) { // 1. write
-      try { draft = draftCheck(jsonObj(await claudeText(DSYSTEM, ask + (err ? `\n\nYour previous answer was rejected: ${err}. Fix that and return the JSON object again.` : ''))), n); }
-      catch (e) { err = e.message; console.warn(`draft for ${n}, attempt ${t + 1} failed:`, err); }
-    }
-    if (!draft) throw new Error(`no valid draft post for ${n} after 3 attempts: ${err}`);
-    let final = draft; err = '';
-    for (let t = 0; t < 2; t++) { // 2. a second pass checks the facts, the tone and the length, and rewrites the picture idea to match the final text
-      try {
-        const r = jsonObj(await claudeText(DREVIEW, `LEAGUE BRIEF:\n${brief}${mem}\n\nDRAFT POST about ${n} (slot ${i + 1}):\nHeadline: ${draft.head}\n\n${draft.body}\n\nCurrent scene idea: ${draft.scene}` + (err ? `\n\nYour previous answer was rejected: ${err}. Fix that and return the JSON object again.` : '')));
-        final = draftCheck(r, n); console.log(`reviewed ${n}'s post: ${String(r.changes || 'none').slice(0, 200)}`); break;
-      } catch (e) { err = e.message; console.warn(`review for ${n}, attempt ${t + 1} failed:`, err); }
-    }
-    posts.push(final);
-    console.log(`wrote ${n}'s post: ${final.body.split(/\s+/).length} words`);
+  let mem = ''; try { const all = JSON.parse(fs.readFileSync('stories.json', 'utf8')); mem = '\n\nLEAGUE MEMORY (gists of earlier stories, for callbacks):\n' + all.filter(s => /recap|season|champion/i.test(s.tag || '')).slice(0, 14).map(s => `${s.head}: ${s.gist || String(s.body).slice(0, 260)}`).join('\n'); } catch {}
+  const post = await draftAiPost({ label: 'the Draft Order post', system: ORDERSYSTEM, kind: 'order', ask: `Write the Draft Order post covering all ten managers.\n\n${brief}${mem}`, facts: brief + mem, lo: 1450, hi: 1800, minParas: 12 });
+  let file = '';
+  const names = o.order.map(x => x.name);
+  if (process.env.OPENAI_API_KEY) {
+    try { file = await winnersPicture(post.scene + ' Show the lottery reveal: the first manager has just won the top spot, and the last manager has the final spot.', names[0], names[names.length - 1], 11, 4, `posters/draft-order-${o.year}.jpg`); }
+    catch (e) { console.warn('Draft Order picture skipped:', e.message.slice(0, 150)); }
   }
-  const date = new Date().toISOString();
-  if (process.env.OPENAI_API_KEY) { fs.mkdirSync('posters', { recursive: true }); for (let i = 0; i < posts.length; i++) { const p = posts[i], ph = costumeRef(p.name); try { const png = await makeImage(p.scene + (ph ? ` ${p.name} is drawn as the costumed character in the attached picture.` : '') + ' ' + styleFor(i + 1, 5), ph ? [ph] : []), f = `posters/draft-${o.year}-${i + 1}.png`; fs.writeFileSync(f, png); p.file = f; console.log('made', f); } catch (e) { console.warn('picture skipped for', p.name, e.message.slice(0, 150)); } } }
-  fs.writeFileSync('draftposts.json', JSON.stringify(posts.map((p, i) => ({ key: `draft-${o.year}-${i + 1}`, year: String(o.year), tag: 'Draft Order', pick: i + 1, managers: [p.name], head: p.head, body: p.body, scene: p.scene, file: p.file || '', date })), null, 1) + '\n');
-  console.log('wrote 10 draft posts for ' + o.year);
+  fs.writeFileSync('draftposts.json', JSON.stringify([{ key: `draft-${o.year}-order`, year: String(o.year), tag: 'Draft Order', pick: 0, managers: names, head: post.head, body: post.body, scene: post.scene, file, date: new Date().toISOString() }], null, 1) + '\n');
+  console.log(`wrote the Draft Order post for ${o.year}: ${post.body.split(/\s+/).length} words`);
 }
 
 // ---- One-time site artwork (run by hand: Actions > Run workflow > draft = art). Writes banner.jpg and backdrop.jpg. ----
@@ -449,17 +423,17 @@ async function themesStep() {
     }
   }
 }
-// ---- Primetime "Winners & Losers": after each finished primetime or holiday game, Claude writes a ~700-word fantasy post about who beat or missed Sleeper's projections in that game, with an AI picture. Saved in winners.json (the Live tab shows each for 36 hours; the file keeps them for the league's memory). ----
+// ---- Primetime "Winners & Losers": after each finished primetime or holiday game, Claude writes a ~1,000-word fantasy post about who beat or missed Sleeper's projections in that game, with an AI picture. Saved in winners.json (the Live tab shows each for 36 hours; the file keeps them for the league's memory). ----
 const WLSYSTEM = `You write ONE live-blog post for the website of a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme). The post is "Primetime Winners and Losers": it is about ONE finished NFL primetime or holiday game and what it did to the league's fantasy managers.
 How to write it:
 - Use ONLY the numbers in the FACTS. Never invent a stat, a score, a projection or a player. Every player's real points and Sleeper projection are given.
-- Winners and losers come in many kinds. Use whichever kinds the FACTS support and pick the 5 to 7 most interesting, and label them in the writing (for example "Winner: ..." and "Loser: ..."):
+- Winners and losers come in many kinds. Use whichever kinds the FACTS support and pick the 7 to 9 most interesting, and label them in the writing (for example "Winner: ..." and "Loser: ..."):
   WINNERS: a player who beat his Sleeper projection by the most; the biggest raw haul of the night; the manager who gained the most ground on his matchup opponent from this game (matchup swing); a manager who got big production from several starters in this game.
   LOSERS: a player who missed his projection by the most; a dud (a starter with a tiny score, especially next to a big projection); bench regret, meaning a manager who left a big scorer on the bench (say what the player scored and, when given, what the player he started instead scored); a manager who lost ground on his matchup opponent from this game.
   Give the biggest gaps the most space, and say the real numbers (points, projection, margin).
 - Also say what the game did to each manager's matchup this week (who gained ground, who is in trouble, who still has players to play), using the matchup context in the FACTS.
-- Structure: a hook paragraph about the game itself, then the winners, then the losers, then a short bench-regret paragraph if the FACTS have bench scorers, then what it means for the rest of the week. Paragraphs separated by a blank line, 8 to 10 paragraphs.
-- Length: between 650 and 750 words. Never under 620.
+- Structure: a hook paragraph about the game itself, then the winners, then the losers, then a short bench-regret paragraph if the FACTS have bench scorers, then what it means for the rest of the week. Paragraphs separated by a blank line, 11 to 14 paragraphs.
+- Length: between 1,000 and 1,080 words, 11 to 14 paragraphs. Never under 950.
 - Voice: a funny, opinionated league columnist with a light Lord of the Rings flavor. Do not quote the books or films. Be savage only about fantasy decisions and fantasy results. Never joke about anyone's health, money, family or personal life. Be respectful to real NFL players: joke about their fantasy production, never about them as people, and be gentle if a player left hurt.
 - Call managers by the first names given, exactly. Do not use any league notes or personal details.
 - Return ONLY one JSON object, no commentary, no code fences: {"head":"punchy headline that names the game","body":"paragraphs separated by a blank line","scene":"one or two sentences describing a picture","gist":"up to 70 words with the key facts, for the league's memory"}.
@@ -547,8 +521,8 @@ async function primetimeStep() {
         try {
           const x = jsonObj(await claudeText(WLSYSTEM, `Write the Primetime Winners and Losers post.\n\n${facts}` + (all.length ? `\n\nRECENT PICTURE SCENES ALREADY USED (make this post's "scene" clearly different in setting, props and action, so the pictures never feel repeated):\n${all.slice(0, 6).map(x => '- ' + String(x.scene || '').slice(0, 200)).join('\n')}` : '') + (err ? `\n\nYour previous answer was rejected: ${err}. Fix that and return the JSON object again.` : '')));
           const body = String(x.body || '').replace(/\*\*/g, '').trim(), w = body.split(/\s+/).length;
-          if (!x.head || w < 620 || w > 800) throw new Error(`the post is ${w} words, wanted 650 to 750`);
-          if (body.split(/\n\s*\n/).length < 7) throw new Error('needs 8 to 10 paragraphs, separated by blank lines');
+          if (!x.head || w < 950 || w > 1250) throw new Error(`the post is ${w} words, wanted 1,000 to 1,080`);
+          if (body.split(/\n\s*\n/).length < 9) throw new Error('needs 11 to 14 paragraphs, separated by blank lines');
           if (typeof x.scene !== 'string' || x.scene.length < 20) throw new Error('missing scene');
           post = { head: String(x.head).trim(), body, scene: x.scene.trim(), gist: String(x.gist || '').trim().split(/\s+/).slice(0, 80).join(' ') };
         } catch (e) { err = e.message; console.warn('winners draft attempt', tr + 1, 'failed:', err.slice(0, 140)); }
@@ -557,7 +531,7 @@ async function primetimeStep() {
       try { // a second pass checks every number against the facts
         const r = jsonObj(await claudeText(WLCHECK, `FACTS:\n${facts}\n\nDRAFT:\nHeadline: ${post.head}\n\n${post.body}\n\nScene idea: ${post.scene}\nGist: ${post.gist}`));
         const body = String(r.body || '').replace(/\*\*/g, '').trim(), w = body.split(/\s+/).length;
-        if (r.head && w >= 620 && w <= 800 && body.split(/\n\s*\n/).length >= 7) { post = { head: String(r.head).trim(), body, scene: String(r.scene || post.scene).trim(), gist: String(r.gist || post.gist).trim().split(/\s+/).slice(0, 80).join(' ') }; console.log('checked the winners post: ' + String(r.changes || 'none').slice(0, 160)); }
+        if (r.head && w >= 950 && w <= 1250 && body.split(/\n\s*\n/).length >= 9) { post = { head: String(r.head).trim(), body, scene: String(r.scene || post.scene).trim(), gist: String(r.gist || post.gist).trim().split(/\s+/).slice(0, 80).join(' ') }; console.log('checked the winners post: ' + String(r.changes || 'none').slice(0, 160)); }
       } catch (e) { console.warn('winners fact check skipped, keeping the draft:', e.message.slice(0, 120)); }
       const caps = { head: post.head, body: post.body, key }; await winnersCaptions(caps);
       let file = '';
@@ -751,7 +725,7 @@ async function portraitsStep() {
 const CSYSTEM = `You write ONE tribute post for the website of a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme): a celebration of the league champion of the season that just ended.
 Rules:
 - Return ONLY one JSON object, no commentary, no code fences: {"head":"headline","body":"paragraph one\\n\\nparagraph two","scene":"..."}.
-- The body is 620 to 720 words, 6 to 8 paragraphs, no bullet lists, no bold, no section labels. Never write fewer than 600 words.
+- The body is 1,000 to 1,080 words, 9 to 12 paragraphs, no bullet lists, no bold, no section labels. Never write fewer than 950 words.
 - Nothing but great praise for the champion: grand, warm, joyful and epic, like a legend being told. No roasting, no teasing, no backhanded compliments, no jokes at the champion's expense, no jokes about health, money struggles or family. Praise their skill, nerve and decisions.
 - Cover, using ONLY the facts in the brief: the regular-season finish and record, the points scored, the road through the playoffs (seed, any bye, each opponent beaten and the scores where the brief has them), the championship game, what the title means in the league's history (say so if this is the league's first season, and the first title), and the runner-up they beat, treated with respect. Never invent scores, plays, trades or events. Double-check every number.
 - Never quote lines from books or films. No emoji.
@@ -760,7 +734,7 @@ Rules:
 const SRSYSTEM = `You write the end-of-season review for the website of a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme). It looks back at the WHOLE season for the WHOLE league, and every one of the ten managers gets at least a line.
 Rules:
 - Return ONLY one JSON object, no commentary, no code fences: {"head":"The <real year> season in review","body":"paragraph one\\n\\nparagraph two","gist":"..."}.
-- The body is 1,000 to 1,100 words, 10 to 12 paragraphs, no bullet lists, no bold, no section labels. Never write fewer than 950 words.
+- The body is 1,500 to 1,580 words, 14 to 18 paragraphs, no bullet lists, no bold, no section labels. Never write fewer than 1,430 words.
 - Cover, using ONLY the facts in the brief and the league memory: how the season unfolded, the champion's path and the runner-up, third place, the regular-season winner, the most points, the Toilet Bowl and who takes the punishment, the best and worst weeks, streaks, the biggest storylines, predictions from earlier stories that came true or flopped, and a line on every manager.
 - Funny, warm and affectionate. Roasting fantasy performance is fine; never joke about health, money struggles or family. Never invent scores, trades or events. Never quote lines from books or films. No emoji.
 - The private background notes may be used only as a light quip, only where it is funny and flows, never listed or repeated word for word.
@@ -770,13 +744,13 @@ Check and fix:
 1. Every name, number, score, record, seed, opponent and history claim must be in the brief or league memory and correct. Fix or remove anything wrong or unsupported. Never add a fact that is not in the brief.
 2. No jokes about health, money struggles or family. No quotes from books or films. Private background notes may appear only as a light touch, never word for word.
 3. ${kind === 'champion' ? 'It must be nothing but great praise for the champion: remove any teasing, roasting or backhanded compliment. Make it grand, warm and vivid.' : 'It must be funny, warm and affectionate, and cover the whole league: every one of the ten managers gets at least a line. Fix flat, repetitive or confusing writing.'}
-4. Length: ${kind === 'champion' ? 'between 620 and 720 words (never under 600)' : 'between 1,000 and 1,100 words (never under 950)'}, plain text, paragraphs separated by a blank line, no bullets, no bold.
+4. Length: ${kind === 'champion' ? 'between 1,000 and 1,080 words (never under 950)' : 'between 1,500 and 1,580 words (never under 1,430)'}, plain text, paragraphs separated by a blank line, no bullets, no bold.
 ${kind === 'champion' ? '5. Rewrite "scene" as one or two sentences describing a picture of ONLY the champion, alone, as a heroic joyful cartoon in a Middle-earth style scene of triumph that matches the final post, raising a golden ring-shaped trophy. No other people, no text, no exact film characters.' : '5. Keep "gist" accurate and up to 150 words, rich in facts.'}
 Return ONLY one JSON object, no commentary, no code fences: ${kind === 'champion' ? '{"head":"headline","body":"paragraphs separated by a blank line","scene":"...","changes":"one sentence on what you fixed, or none"}' : '{"head":"headline","body":"paragraphs separated by a blank line","gist":"...","changes":"one sentence on what you fixed, or none"}'}`;
 const finalCheck = (x, kind) => {
   if (!x || !x.head || typeof x.body !== 'string') throw new Error('missing head or body');
-  const body = x.body.replace(/\*\*/g, '').trim(), w = body.split(/\s+/).length, min = kind === 'champion' ? 600 : 950;
-  if (w < min || w > (kind === 'champion' ? 900 : 1300)) throw new Error(`the post is ${w} words, wanted ${kind === 'champion' ? '620 to 720' : '1,000 to 1,100'} (never under ${min})`);
+  const body = x.body.replace(/\*\*/g, '').trim(), w = body.split(/\s+/).length, min = kind === 'champion' ? 950 : 1430;
+  if (w < min || w > (kind === 'champion' ? 1300 : 1900)) throw new Error(`the post is ${w} words, wanted ${kind === 'champion' ? '1,000 to 1,080' : '1,500 to 1,580'} (never under ${min})`);
   if (body.split(/\n\s*\n/).length < 4) throw new Error('needs more paragraphs, separated by blank lines');
   const out = { head: String(x.head).trim(), body };
   if (kind === 'champion') { if (typeof x.scene !== 'string' || x.scene.length < 20) throw new Error('missing scene'); out.scene = x.scene.trim(); }
@@ -828,7 +802,9 @@ async function finalStep(brief, season, week) {
     try { await championStep(brief, season, champ, p); } catch (e) { console.warn('champion picture skipped:', e.message); }
     RECAP_STORY = fresh[fresh.length - 1];
   } else console.log('The champion post is already written.');
-  if (!have(ks)) {
+  const champPost = old.find(s => s.key === kc && !s.retired && s.body), champAge = champPost ? now - Date.parse(champPost.date) : 0;
+  if (!have(ks) && have(kc) && champAge < 20 * 36e5) console.log('The Season Recap comes out one day after the Champion post.');
+  else if (!have(ks)) {
     const p = await finalPost('season', SRSYSTEM, `Write the ${season} season review.\n\n${brief}${mem}`, brief + mem);
     fresh.push({ key: ks, tag: 'Season Recap', head: p.head, managers: [champ, second].filter(Boolean), body: p.body, gist: p.gist, date: new Date(now - 120000).toISOString() });
     try { await seasonStep(brief, season); } catch (e) { console.warn('season picture skipped:', e.message); }
@@ -842,40 +818,29 @@ async function finalStep(brief, season, week) {
   try { await writeupStep(WRITE.filter(x => x.key === 'poster-records'), (process.env.MANAGER_NOTES || '').trim(), brief); } catch (e) { console.warn('write-ups skipped:', e.message); } // the records poster stays
 }
 // ---- Draft day (the morning of the draft): one predictions post. The day after: ten reviews, one per manager. Both written by Claude, fact-checked by a second pass, each with its own picture. ----
-const PREVSYSTEM = `You write ONE post for the website of a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme). It goes up on the morning of the league's draft and makes the league's predictions: who wins the draft, who loses it, who has the best picks and the worst. You are a savage, very funny league columnist.
+const RECAPSYSTEM = `You write ONE long post for the website of a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme): the DRAFT RECAP, now that the whole draft is finished. It recalls how the draft went and which picks were good and which were bad. You are a savage, very funny league columnist.
 Rules:
 - Return ONLY one JSON object, no commentary, no code fences: {"head":"headline","body":"paragraph one\\n\\nparagraph two","scene":"..."}.
-- The body is 1,000 to 1,100 words (never under 950), 9 to 12 paragraphs, no bullet lists, no bold, no section labels.
-- Make bold, specific predictions, each backed by facts in the brief (the slot, the snake position and back-to-back picks at the turn, the picks held in rounds 1 to 3, extra or missing picks from trades, how they finished last season, league history): who wins the draft, who loses it, who holds the best set of picks and who the worst, the best and worst draft slot, who will reach, who will panic, who will fall asleep at the wheel. Every one of the ten managers gets at least a few sentences.
-- Nobody has drafted yet. Do NOT name real NFL players, predict which players are taken, or claim anything about player stats, injuries or rankings: you do not know this year's player pool. Predict from the slots, the pick ownership, the trades, the league history and each manager's habits as shown in the brief.
-- Roast fantasy football performance, drafting decisions and the draft slot without mercy, but never joke about health, money struggles or family. Teasing about fandom, quirks and league history is fine.
-- Use ONLY the facts, numbers and names in the brief. Never invent trades, picks, scores or events. Double-check every pick number. Never quote lines from books or films. No emoji.
-- The private background notes may be used only as a light quip, only where it is funny and flows, never listed or repeated word for word.
-- "scene" is one or two sentences describing a funny picture for this post: a grand Middle-earth style hall with a giant draft board, the league's managers gathered tensely around a huge round table just before the draft begins. Family friendly, no text or lettering, no exact film characters.`;
-const REVSYSTEM = `You write ONE post for the website of a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme): a review of ONE manager's draft, now that the whole draft is finished. The request names the manager and gives every pick of the draft. You are a savage, very funny league columnist.
-Rules:
-- Return ONLY one JSON object, no commentary, no code fences: {"head":"headline","body":"paragraph one\\n\\nparagraph two","scene":"..."}.
-- The body is 700 to 770 words (never under 660), 6 to 8 paragraphs, no bullet lists, no bold, no section labels.
-- Review the draft: give a letter grade (for example B-), walk through their early picks round by round, then the middle and the late rounds, any keepers, which positions they took and when (a kicker early, waiting on a quarterback), how that compares with the other managers' drafts on the board, what the slot and the traded picks did for them, and how it matched or broke the predictions about them in the request.
-- Use ONLY the players, positions, teams, rounds and pick numbers in the data. Do NOT claim anything about how good a player is, stats, injuries, age or rankings beyond what the data shows. Judge WHEN they took a position and WHAT strategy they ran. Never invent a pick. Double-check every pick number.
+- The body is 2,000 to 2,080 words (never under 1,930), 18 to 24 paragraphs, no bullet lists, no bold, no section labels.
+- Tell the story of the draft in order: how it opened, the early rounds and the first runs on a position, the surprises, the middle rounds, the strange late picks and the kickers and defenses, and how it ended. Give EVERY one of the ten managers real attention, with a letter grade for each manager's draft. Name the best picks and the worst picks of the draft, and the biggest steals and reaches using the data. Say which keepers helped. Recall the pre-draft Draft Order post and say who it got right and wrong, and mention how traded picks changed who picked where.
+- Judge picks ONLY from the data given: the round, the overall pick number, the position, the NFL team, whether it was a keeper, and "Sleeper rank" (Sleeper's own player ranking at the time: a pick far later than the rank is a steal, a pick far earlier is a reach). Do NOT claim anything about a player's stats, injuries, age or talent beyond that. Never invent a pick. Double-check every pick number, round and owner.
 - Roast fantasy football decisions without mercy but fairly, and never joke about health, money struggles or family. Teasing about fandom, quirks and league history is fine. Never quote lines from books or films. No emoji.
-- The private background notes may be used only as a light quip, only where it is funny and flows, never listed or repeated word for word.
-- Do not reuse the jokes, openings or sentence shapes of the reviews already written (listed in the request). Do not start with the manager's name.
-- "scene" is one or two sentences describing a funny picture of THIS manager reacting to the main theme of their draft (a big early gamble, a pile of late-round kickers, a steal, a disaster), in a Middle-earth style scene. Family friendly, no text or lettering, no exact film characters.`;
-const draftReviewSystem = kind => `You are the fact-checking editor for the blog of a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme). You get the FACTS (the only source of truth) and a draft ${kind === 'preview' ? 'predictions post written on the morning of the draft, before any pick was made' : "review of one manager's finished draft"}. Check it and return the final version.
+- The private background notes may be used only as light quips, only where it is funny and flows, never listed or repeated word for word.
+- "scene" is one or two sentences describing a funny picture of the end of the draft: a grand Middle-earth style hall after a long feast, draft boards and scrolls scattered, ten managers reacting (some celebrating, some in despair). Family friendly, no text or lettering, no exact film characters.`;
+const draftReviewSystem = kind => `You are the fact-checking editor for the blog of a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme). You get the FACTS (the only source of truth) and a draft of ${kind === 'order' ? 'the Draft Order post, written right after the lottery and before the draft' : 'the Draft Recap post, written after the whole draft was finished'}. Check it and return the final version.
 Check and fix:
-1. Every name, slot, round, pick number, trade and history claim must be in the facts and correct. Fix or remove anything wrong or unsupported. Never add a fact that is not in the facts.
-2. ${kind === 'preview' ? 'No real NFL player names and no claims about player stats, injuries or rankings: remove them. Predictions must rest on slots, pick ownership, trades and league history.' : 'Nothing about how good a player is, stats, injuries, age or rankings beyond what the data shows: remove it. Judgments are about WHEN and WHAT position was taken, and strategy.'}
-3. No jokes about health, money struggles or family. No quotes from books or films. Private background notes may appear only as a light quip, never word for word.
-4. It must stay savage and very funny about fantasy football decisions, and ${kind === 'preview' ? 'give every one of the ten managers a few sentences' : 'include a letter grade'}. Tighten flat, repetitive or confusing writing.
-5. Length: ${kind === 'preview' ? 'between 1,000 and 1,100 words (never under 950)' : 'between 700 and 770 words (never under 660)'}, plain text, paragraphs separated by a blank line, no bullets, no bold.
-6. Rewrite "scene" as one or two sentences describing a funny picture that matches the final post's main theme: ${kind === 'preview' ? 'a grand Middle-earth style hall with a giant draft board and the managers around a round table before the draft' : 'this manager reacting to the main theme of their draft'}. Family friendly, no text or lettering, no exact film characters.
+1. Every name, slot, round, pick number, owner, trade and history claim must be in the facts and correct. Fix or remove anything wrong or unsupported. Never add a fact that is not in the facts. ${kind === 'order' ? 'Make sure traded picks are handled right: a manager does NOT get picks they traded away, and the new owner gets them.' : 'Judgments about picks must rest only on round, pick number, position, keeper status and Sleeper rank; remove claims about stats, injuries, age or talent.'}
+2. ${kind === 'order' ? 'No real NFL player names and no predictions about which players get drafted: remove them.' : 'Every manager must be covered and get a letter grade.'}
+3. No jokes about health, money struggles or family. No quotes from books or films. Private background notes may appear only as light quips, never word for word.
+4. It must stay savage and very funny about fantasy football decisions. Tighten flat, repetitive or confusing writing.
+5. Length: ${kind === 'order' ? 'between 1,500 and 1,580 words (never under 1,450)' : 'between 2,000 and 2,080 words (never under 1,930)'}, plain text, paragraphs separated by a blank line, no bullets, no bold.
+6. Rewrite "scene" as one or two sentences describing ONLY the setting of a funny picture that matches the final post: ${kind === 'order' ? 'a grand Middle-earth style hall with a giant lottery drum and numbered banners (no people described)' : 'a grand Middle-earth style hall after the draft, ten managers reacting, some celebrating and some in despair'}. Family friendly, no text or lettering, no exact film characters.
 Return ONLY one JSON object, no commentary, no code fences: {"head":"headline","body":"paragraphs separated by a blank line","scene":"...","changes":"one sentence on what you fixed, or none"}`;
 async function draftAiPost({ label, system, kind, ask, facts, lo, hi, minParas }) {
   const check = x => {
     if (!x || !x.head || typeof x.body !== 'string') throw new Error('missing head or body');
     const body = x.body.replace(/\*\*/g, '').trim(), w = body.split(/\s+/).length;
-    if (w < lo || w > hi) throw new Error(`the post is ${w} words, wanted ${kind === 'preview' ? '1,000 to 1,100' : '700 to 770'} (never under ${lo})`);
+    if (w < lo || w > hi) throw new Error(`the post is ${w} words, wanted ${kind === 'order' ? '1,500 to 1,580' : '2,000 to 2,080'} (never under ${lo})`);
     if (body.split(/\n\s*\n/).length < minParas) throw new Error('needs more paragraphs, separated by blank lines');
     if (typeof x.scene !== 'string' || x.scene.length < 20) throw new Error('missing scene');
     return { head: String(x.head).trim(), body, scene: x.scene.trim() };
@@ -912,60 +877,88 @@ function draftWeekCheck(mode) {
   if (!ok) console.log(`Today is not ${mode === 'preview' ? 'draft day' : 'the day after the draft'}: nothing to do.`);
   return ok;
 }
-async function draftDayWrite() {
-  if (!draftWeekCheck('preview')) return;
-  let o; try { o = JSON.parse(fs.readFileSync('draft-order.json', 'utf8')); } catch { throw new Error('draft-order.json is missing: the April draw has to happen first'); }
-  let brief = await withPage(async page => { await page.evaluate(x => { DRAFT_ORDER = x; }, o); return page.evaluate(() => draftBrief()); });
-  if (process.env.MANAGER_NOTES) brief += '\n\n' + process.env.MANAGER_NOTES.trim();
-  let mem = ''; try { const all = JSON.parse(fs.readFileSync('stories.json', 'utf8')); mem = '\n\nLEAGUE MEMORY (gists of earlier stories, for callbacks):\n' + all.filter(s => /recap|season|champion/i.test(s.tag || '')).slice(0, 14).map(s => `${s.head}: ${s.gist || String(s.body).slice(0, 260)}`).join('\n'); } catch {}
-  const post = await draftAiPost({ label: 'the Draft Day post', system: PREVSYSTEM, kind: 'preview', ask: `Write the Draft Day predictions post.\n\n${brief}${mem}`, facts: brief + mem, lo: 950, hi: 1300, minParas: 8 });
-  let file = '';
-  if (process.env.OPENAI_API_KEY) {
-    try {
-      const refs = MANAGER_NAMES.map(n => [n, costumeRef(n)]).filter(x => x[1]);
-      const scene = post.scene + (refs.length ? ' The managers shown are ' + refs.map((x, i) => `${x[0]} (the costumed character in attached picture ${i + 1})`).join(', ') + '.' : '');
-      const png = await makeImage(scene + ' ' + styleFor(42, 3), refs.map(x => x[1]));
-      fs.mkdirSync('posters', { recursive: true }); file = `posters/draft-day-${o.year}.png`; fs.writeFileSync(file, png); console.log('made', file);
-    } catch (e) { console.warn('Draft Day picture skipped:', e.message.slice(0, 150)); }
-  }
-  saveDraftExtra([{ key: `draftday-${o.year}`, year: String(o.year), kind: 'preview', tag: 'Draft Day', pick: 0, managers: [], head: post.head, body: post.body, scene: post.scene, file, date: new Date(Date.now() - 60000).toISOString() }]);
-  console.log('wrote the Draft Day post for ' + o.year);
-}
-async function draftReviewWrite() {
+async function draftReviewWrite() { // the Draft Recap: ONE 2,000-word post on the finished draft, with one picture (written the day after the draft)
   if (!draftWeekCheck('review')) return;
   let o; try { o = JSON.parse(fs.readFileSync('draft-order.json', 'utf8')); } catch { throw new Error('draft-order.json is missing'); }
   const info = await withPage(page => page.evaluate(() => ({ lid: LEAGUE_ID, teams: Object.fromEntries(Object.entries(teams).map(([id, t]) => [id, t.name])) })));
   const get = async u => { const r = await fetch('https://api.sleeper.app/v1' + u); if (!r.ok) throw new Error('Sleeper said ' + r.status + ' for ' + u); return r.json(); };
   const drafts = (await get(`/league/${info.lid}/drafts`)).sort((a, b) => (b.start_time || 0) - (a.start_time || 0));
   const d = drafts[0]; if (!d) throw new Error('Sleeper shows no draft for this league (is the league ID the new season?)');
-  if (d.status !== 'complete') { console.log(`The Sleeper draft is "${d.status}", not complete yet: no reviews written. Run draft = review by hand once it is done.`); return; }
+  if (d.status !== 'complete') { console.log(`The Sleeper draft is "${d.status}", not complete yet: no recap written. Run draft = review by hand once it is done.`); return; }
   const picks = (await get(`/draft/${d.draft_id}/picks`)).filter(p => info.teams[p.roster_id]);
   if (picks.length < 50) throw new Error('only ' + picks.length + ' picks found');
+  let pdb = {}; try { pdb = await get('/players/nfl'); } catch (e) { console.warn('Sleeper player ranks unavailable:', e.message.slice(0, 100)); }
+  const rank = p => { const r = (pdb[p.player_id] || {}).search_rank; return r && r < 1500 ? r : null; };
   const nm = p => info.teams[p.roster_id], pl = p => { const m = p.metadata || {}; return `${[m.first_name, m.last_name].filter(Boolean).join(' ') || 'unknown player'} (${m.position || '?'}, ${m.team || '?'})`; };
-  const line = p => `R${p.round} #${p.pick_no}: ${pl(p)}${p.is_keeper ? ' [keeper]' : ''}`;
-  const board = 'THE WHOLE DRAFT, pick by pick (round, overall pick, player, position, NFL team, and who took him):\n' + picks.slice().sort((a, b) => a.pick_no - b.pick_no).map(p => `${line(p)} - ${nm(p)}`).join('\n');
+  const line = p => `R${p.round} #${p.pick_no}: ${pl(p)}${p.is_keeper ? ' [keeper]' : ''}${rank(p) ? `, Sleeper rank ${rank(p)}` : ''}`;
+  const sorted = picks.slice().sort((a, b) => a.pick_no - b.pick_no);
+  const board = 'THE WHOLE DRAFT, pick by pick (round, overall pick, player, position, NFL team, Sleeper rank when it has one, and who took him):\n' + sorted.map(p => `${line(p)} - ${nm(p)}`).join('\n');
+  const val = sorted.filter(p => rank(p) && rank(p) <= 250 && !p.is_keeper && !['K', 'DEF'].includes((p.metadata || {}).position)).map(p => ({ p, v: p.pick_no - rank(p) }));
+  const steals = val.slice().sort((a, b) => b.v - a.v).slice(0, 8), reaches = val.slice().sort((a, b) => a.v - b.v).slice(0, 8);
+  const extra = `\n\nBIGGEST STEALS (picked later than Sleeper's rank):\n${steals.map(x => `${line(x.p)} - ${nm(x.p)} (${x.v} picks later than his rank)`).join('\n')}\n\nBIGGEST REACHES (picked earlier than Sleeper's rank):\n${reaches.map(x => `${line(x.p)} - ${nm(x.p)} (${-x.v} picks earlier than his rank)`).join('\n')}\n\nPICKS PER MANAGER:\n${Array.from(new Set(sorted.map(nm))).map(n => `${n}: ` + sorted.filter(p => nm(p) === n).map(p => `R${p.round} #${p.pick_no} ${pl(p)}${p.is_keeper ? ' [keeper]' : ''}`).join('; ')).join('\n')}`;
   let brief = await withPage(async page => { await page.evaluate(x => { DRAFT_ORDER = x; }, o); return page.evaluate(() => draftBrief()); });
   if (process.env.MANAGER_NOTES) brief += '\n\n' + process.env.MANAGER_NOTES.trim();
-  let pre = ''; try { const a = JSON.parse(fs.readFileSync('draftextra.json', 'utf8')); const p = a.find(x => x.kind === 'preview' && String(x.year) === String(o.year)); if (p) pre = `\n\nTHE PRE-DRAFT PREDICTIONS the league site published on draft morning (compare with what really happened):\n${p.body}`; } catch {}
-  const out = []; const names = o.order.map(x => x.name);
-  for (let i = 0; i < names.length; i++) {
-    const n = names[i], mine = picks.filter(p => nm(p) === n).sort((a, b) => a.pick_no - b.pick_no);
-    if (!mine.length) { console.warn('no picks found for', n); continue; }
-    const facts = `${brief}${pre}\n\n${board}\n\nTHE PICKS OF ${n} (slot ${i + 1}):\n${mine.map(line).join('\n')}`;
-    const prior = out.length ? '\n\nREVIEWS ALREADY WRITTEN (do not reuse their jokes, openings or sentence shapes):\n' + out.map(p => `- ${p.head} / opens: ${p.body.split(/\s+/).slice(0, 14).join(' ')}...`).join('\n') : '';
-    const post = await draftAiPost({ label: `${n}'s draft review`, system: REVSYSTEM, kind: 'review', ask: `Write the draft review for ${n}, who drew slot ${i + 1} of 10.\n\n${facts}${prior}`, facts, lo: 660, hi: 900, minParas: 5 });
-    let file = '';
-    if (process.env.OPENAI_API_KEY) {
-      try {
-        const ph = costumeRef(n), png = await makeImage(post.scene + (ph ? ` ${n} is drawn as the costumed character in the attached picture.` : '') + ' ' + styleFor(i + 7, 5), ph ? [ph] : []);
-        fs.mkdirSync('posters', { recursive: true }); file = `posters/draft-review-${o.year}-${i + 1}.png`; fs.writeFileSync(file, png); console.log('made', file);
-      } catch (e) { console.warn('picture skipped for', n, e.message.slice(0, 150)); }
-    }
-    out.push({ key: `draftreview-${o.year}-${i + 1}`, year: String(o.year), kind: 'review', tag: 'Draft Review', pick: i + 1, managers: [n], head: post.head, body: post.body, scene: post.scene, file, date: new Date(Date.now() - (i + 1) * 60000).toISOString() });
-    console.log(`wrote ${n}'s draft review: ${post.body.split(/\s+/).length} words`);
+  let pre = ''; try { const a = JSON.parse(fs.readFileSync('draftposts.json', 'utf8')); const p = a.find(x => String(x.year) === String(o.year)); if (p) pre = `\n\nTHE DRAFT ORDER POST the league site published after the lottery (recall it, and say who it got right and wrong):\n${p.body}`; } catch {}
+  const facts = `${brief}${pre}\n\n${board}${extra}`;
+  const post = await draftAiPost({ label: 'the Draft Recap', system: RECAPSYSTEM, kind: 'recap', ask: `Write the Draft Recap covering all ten managers.\n\n${facts}`, facts, lo: 1930, hi: 2400, minParas: 16 });
+  let file = '';
+  if (process.env.OPENAI_API_KEY) {
+    try {
+      const refs = MANAGER_NAMES.map(n => [n, costumeRef(n)]).filter(x => x[1]);
+      const scene = post.scene + (refs.length ? ' The managers shown are ' + refs.map((x, i) => `${x[0]} (the costumed character in attached picture ${i + 1})`).join(', ') + '.' : '');
+      const png = await makeImage(scene + ' ' + styleFor(43, 3), refs.map(x => x[1]));
+      fs.mkdirSync('posters', { recursive: true }); file = `posters/draft-recap-${o.year}.jpg`; toJpg(png, file, 1400); console.log('made', file);
+    } catch (e) { console.warn('Draft Recap picture skipped:', e.message.slice(0, 150)); }
   }
-  if (out.length) saveDraftExtra(out);
-  console.log(`wrote ${out.length} draft reviews for ${o.year}`);
+  saveDraftExtra([{ key: `draftrecap-${o.year}`, year: String(o.year), kind: 'recap', tag: 'Draft Recap', pick: 0, managers: [], head: post.head, body: post.body, scene: post.scene, file, date: new Date(Date.now() - 60000).toISOString() }]);
+  console.log(`wrote the Draft Recap for ${o.year}: ${post.body.split(/\s+/).length} words`);
+}
+// ---- Matchup preview pictures: the two costumed managers face to face, in a scene that fits the kind of game ----
+const PREVIEW_SCENES = {
+  'playoffs': 'two costumed heroes facing each other across a stone bridge at dawn before a great battle, banners snapping in the wind, a golden light behind them, tense and epic, both looking determined',
+  'toilet bowl': 'two costumed characters facing each other on a muddy crossroads in a misty swamp, a lone lantern between them and a comically large golf caddie bag waiting at the end of the road, both looking nervous and determined to escape it',
+  'rivalry week': 'two costumed rivals squaring up in a torch-lit arena, rival banners behind each of them, sparks flying between them, a playful and fierce stare-down'
+};
+async function previewPictures(stories, week, season) {
+  if (!process.env.OPENAI_API_KEY) { console.log('OPENAI_API_KEY not set: the matchup previews get no pictures'); return; }
+  let n = 0;
+  for (const st of stories) {
+    const tag = String(st.tag || '').toLowerCase(); if (!PREVIEW_SCENES[tag]) continue;
+    const names = (st.managers || []).slice(0, 2), refs = names.map(x => [x, costumeRef(x)]).filter(x => x[1]);
+    const slug = String(st.key || n).replace(/[^a-z0-9-]/gi, '-').toLowerCase().slice(0, 40), file = `posters/preview-s${season}-wk${week}-${slug}.jpg`;
+    try {
+      if (fs.existsSync(file)) { st.file = file; continue; }
+      const who = refs.length === 2 ? ` Attached picture 1 is ${refs[0][0]} and attached picture 2 is ${refs[1][0]}: draw exactly those two costumed characters, ${refs[0][0]} on the left and ${refs[1][0]} on the right, each keeping his or her own costume and face. Neither holds a trophy.` : refs.length === 1 ? ` The costumed character in the attached picture is ${refs[0][0]}, drawn facing an unseen rival.` : '';
+      const png = await makeImage((PREVIEW_SCENES[tag] + '.' + who).trim() + ' ' + styleFor(Number(week) * 7 + n * 3, n % 3), refs.map(x => x[1]));
+      fs.mkdirSync('posters', { recursive: true }); toJpg(png, file, 1400); st.file = file; console.log('made', file);
+    } catch (e) { console.warn('preview picture skipped for', st.head, e.message.slice(0, 140)); }
+    n++;
+  }
+}
+
+// ---- The daily 6:15 am run: Winners and Losers after a primetime game, then whichever weekly post is due today ----
+const etYmd = d => new Date(d).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+async function espnWeek() { // the NFL games ESPN lists for the current week
+  try {
+    const r = await fetch('https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard', { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; fellowship-site)', Accept: 'application/json' } });
+    if (!r.ok) { console.warn('ESPN answered', r.status); return []; }
+    return ((await r.json()).events || []).map(e => ({ id: e.id, t: Date.parse(e.date), state: (((e.status || {}).type) || {}).state }));
+  } catch (e) { console.warn('ESPN problem:', e.message.slice(0, 100)); return []; }
+}
+async function dailyStep() {
+  try { await primetimeStep(); } catch (e) { console.warn('winners and losers step failed:', e.message); }
+  let old = []; try { old = JSON.parse(fs.readFileSync('stories.json', 'utf8')); if (!Array.isArray(old)) old = old.stories || []; } catch {}
+  const recent = re => old.some(s => re.test(s.tag || '') && !s.retired && Date.now() - Date.parse(s.date) < 5 * 864e5);
+  const dow = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short' }).format(new Date()), today = etYmd(Date.now());
+  const ev = await espnWeek(), first = ev.length ? Math.min(...ev.map(x => x.t).filter(Boolean)) : 0, kinds = [];
+  // Wednesday morning (or Thursday or Friday, if Wednesday's run was missed): Sleeper has finalized the week, so the Weekly Recap and the matchup previews for the new week
+  if (['Wed', 'Thu', 'Fri'].includes(dow) && !recent(/^weekly recap$/i)) kinds.push('recap', 'previews');
+  else if (['Wed', 'Thu', 'Fri'].includes(dow) && !recent(/^(playoffs|toilet bowl|rivalry week)$/i)) kinds.push('previews');
+  // the morning of the week's first game: Gandalf's Pick
+  if (first && etYmd(first) === today && !recent(/^gandalf/i)) kinds.push('pick');
+  console.log(`Daily check: ${dow} ${today}; ESPN games ${ev.length}; first game ${first ? new Date(first).toISOString() : 'unknown'}; writing: ${kinds.join(', ') || 'nothing from the weekly set'}.`);
+  KIND = new Set(kinds);
+  await weeklyRun(); // with nothing to write it still checks whether the champion is decided (then the Champion post, and the Season Recap a day later)
 }
 async function main() {
   if (process.env.DRAFT_MODE === 'portraits') return portraitsStep();
@@ -974,11 +967,15 @@ async function main() {
   if (process.env.DRAFT_MODE === 'holidays') return holidaysStep();
   if (process.env.DRAFT_MODE === 'themes') return themesStep();
   if (process.env.DRAFT_MODE === 'winners') return primetimeStep();
+  if (process.env.DRAFT_MODE === 'daily') return dailyStep();
   if (process.env.DRAFT_MODE === 'chars') return charsStep();
   if (process.env.DRAFT_MODE === 'draw') return draftDraw();
   if (process.env.DRAFT_MODE === 'posts') return draftWrite();
-  if (process.env.DRAFT_MODE === 'preview') return draftDayWrite();
+  if (process.env.DRAFT_MODE === 'preview') { console.log('The Draft Day post has been retired.'); return; }
   if (process.env.DRAFT_MODE === 'review') return draftReviewWrite();
+  return weeklyRun();
+}
+async function weeklyRun() {
   if (!process.env.ANTHROPIC_API_KEY && !process.env.API_URL) throw new Error('ANTHROPIC_API_KEY is not set');
   let brief = await getBrief();
   // the champion is decided: start the off-season clock (runs stop 7 days later and come back on the next September 6)
@@ -1014,13 +1011,19 @@ async function main() {
   const names = [...brief.matchAll(/^\d+\. (\w+),/gm)].map(x => x[1]);
   const week = (brief.match(/Current week: (\d+)/) || [])[1] || '0', season = (brief.match(/Season: (\d{4})/) || [])[1] || '';
   if (names.length < 4) throw new Error('could not read standings from the brief');
-  if (OVER) { await finalStep(brief, season, week); return; } // after the championship: only the Champion post and the Season Recap (no weekly recap, pick, Comic Desk, matchup or stat posts)
+  if (OVER) { await finalStep(brief, season, week); return; }
+  if (!KIND.size) { console.log('No weekly post is due today.'); return; } // after the championship: only the Champion post and the Season Recap (no weekly recap, pick, Comic Desk, matchup or stat posts)
   let stories, err = '';
   for (let t = 0; t < 3 && !stories; t++) {
     try { stories = parseStories(await ask(brief, err ? `\nYour previous answer was rejected: ${err}. Fix that and return the JSON array again.` : ''), names); }
     catch (e) { err = e.message; console.warn('attempt', t + 1, 'failed:', err); }
   }
   if (!stories) throw new Error('no valid stories after 3 attempts: ' + err);
+  stories = stories.filter(x => /^(gandalf|weekly recap|rivalry recap|playoffs|toilet bowl|rivalry week|season recap)/i.test(x.tag || '')); // the stat posts and ordinary matchup stories are gone
+  if (!KIND.has('recap')) stories = stories.filter(x => !/^(weekly recap|rivalry recap)$/i.test(x.tag || ''));
+  if (!KIND.has('previews')) stories = stories.filter(x => !/^(playoffs|toilet bowl|rivalry week)$/i.test(x.tag || ''));
+  if (!KIND.has('pick')) stories = stories.filter(x => !/^gandalf/i.test(x.tag || ''));
+  await previewPictures(stories, week, season);
   { // Gandalf's Pick: fixed title, dated 10:00 am Eastern like the recap
     const gi = stories.findIndex(x => /^gandalf/i.test(x.tag || ''));
     if (gi >= 0) {
@@ -1044,20 +1047,11 @@ async function main() {
   let old = []; try { old = JSON.parse(fs.readFileSync('stories.json', 'utf8')); if (!Array.isArray(old)) old = old.stories || []; } catch {}
   fs.writeFileSync('stories.json', JSON.stringify(merge(old, stories, week, Date.now(), season).map(x => (process.env.RECAP === 'no' && /^weekly recap$/i.test(x.tag || '') && !x.retired) ? { ...x, retired: true } : x), null, 1));
   console.log(`wrote ${stories.length} stories for week ${week}`);
-  let COMIC_MADE = null;
-  try { COMIC_MADE = await comicStep(COMICS, week); } catch (e) { console.warn('weekly picture skipped:', e.message); }
-  try { await recapStep(RECAPPIC); } catch (e) { console.warn('recap picture skipped:', e.message); }
-  try { await discordComicStep(COMIC_MADE); } catch (e) { console.warn('Discord comic post skipped:', e.message); }
-  try { await discordStep(RECAP_STORY); } catch (e) { console.warn('Discord post skipped:', e.message); }
-  try { await pickStep(PICK); } catch (e) { console.warn('pick picture skipped:', e.message); }
+  const has = re => stories.some(x => re.test(x.tag || ''));
+  try { if (has(/^weekly recap$/i)) await recapStep(RECAPPIC); } catch (e) { console.warn('recap picture skipped:', e.message); }
+  try { if (has(/^weekly recap$/i)) await discordStep(RECAP_STORY); } catch (e) { console.warn('Discord post skipped:', e.message); }
+  try { if (has(/^gandalf/i)) await pickStep(PICK); } catch (e) { console.warn('pick picture skipped:', e.message); }
   try { if (stories.some(x => /season recap/i.test(x.tag || ''))) await seasonStep(brief, season); } catch (e) { console.warn('season picture skipped:', e.message); }
-  try {
-    const items = WRITE.slice();
-    let pics = []; try { pics = JSON.parse(fs.readFileSync('posters.json', 'utf8')); } catch {}
-    const c = Array.isArray(pics) && pics.find(x => x.kind !== 'pick' && x.kind !== 'recap' && x.kind !== 'season' && x.kind !== 'champion');
-    if (c) { const key = 'poster-comic-' + String(c.key).replace(/[^a-z0-9-]/gi, '-'); items.push({ key, sig: key, tag: 'Comic Desk', head: c.head, facts: `${c.caption} ${c.facts || ''} The picture shows: ${c.scene || ''} Tell it as ${DEVICES[(Number(c.week) + 4) % DEVICES.length]}, keeping every fact true.`, words: [400, 520] }); }
-    await writeupStep(items, (process.env.MANAGER_NOTES || '').trim(), brief);
-  } catch (e) { console.warn('write-ups skipped:', e.message); }
 }
 // ---- Instagram captions: a short teaser written by Claude for the Weekly Recap, Champion and Draft Order posts. The page shows it when someone taps Share to Instagram. ----
 const IGSYSTEM = `You write the Instagram caption for a post on a fantasy football league website ("The Return of the Fellowship", Lord of the Rings theme). The request gives the full post. Write a punchy teaser that makes people want to read it, in the voice of a funny league columnist.

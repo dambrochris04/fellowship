@@ -1232,13 +1232,7 @@ function renderDraftPicks() {
   sub.textContent = `${S} draft picks by round. Trades are taken into consideration in this chart.`;
   const head = '<tr><th class="team">Manager</th>' + Array.from({ length: R }, (_, k) => `<th>${k + 1}</th>`).join('') + '<th>All</th></tr>';
   const trs = rows.map(r => `<tr><td class="team">${esc(teams[r.id].name)}</td>` + Array.from({ length: R }, (_, k) => { const n = own[r.id][k + 1].length; return `<td class="${n === 0 ? 'p0' : n > 1 ? 'p2' : ''}">${n}</td>`; }).join('') + `<td><b>${r.total}</b></td></tr>`).join('');
-  const nm_ = id => esc((teams[id] || {}).name || '?');
-  const rcv = {}, sent = {};
-  moved.sort((x, y) => x.r - y.r).forEach(m => { ((rcv[m.o] = rcv[m.o] || {})[m.orig] = (rcv[m.o][m.orig] || [])).push(m.r); ((sent[m.orig] = sent[m.orig] || {})[m.o] = (sent[m.orig][m.o] || [])).push(m.r); });
-  const rl = a => a.length > 1 ? `Round ${a.join(', ')} picks` : `Round ${a[0]} pick`;
-  const who = Object.keys(Object.assign({}, rcv, sent)).map(Number).sort((x, y) => Object.keys(rcv[y] || {}).length - Object.keys(rcv[x] || {}).length || (teams[x].name).localeCompare(teams[y].name));
-  const chips = who.map(id => `<div class="pkm"><b>${nm_(id)}</b><ul>${Object.entries(rcv[id] || {}).map(([f, a]) => `<li>Received from ${nm_(+f)}: ${rl(a)}</li>`).join('')}${Object.entries(sent[id] || {}).filter(([t]) => !(rcv[id] && rcv[id][t])).map(([t, a]) => `<li>Sent to ${nm_(+t)}: ${rl(a)}</li>`).join('')}</ul></div>`).join('');
-  body.innerHTML = `<table class="pktbl"><thead>${head}</thead><tbody>${trs}</tbody></table>` + (moved.length ? `<h3>Pick trades</h3><div class="pkms">${chips}</div>` : '<p class="sub">No picks have been traded yet.</p>');
+  body.innerHTML = `<table class="pktbl"><thead>${head}</thead><tbody>${trs}</tbody></table>`;
 }
 $('dsTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('#dsTabs button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('dsLot').hidden = b.dataset.ds !== 'lot'; $('dsPicks').hidden = b.dataset.ds !== 'picks'; $('dsRoad').hidden = b.dataset.ds !== 'road'; };
 /* ---------- Draft reveal: "The Fellowship on the Road". The order comes from draft-order.json, written by the April 12th job. ---------- */
@@ -1274,8 +1268,9 @@ function draftOn() {
   return !!t && n >= t && n < draftEndMs(+DRAFT_ORDER.year);
 }
 function draftPostsOn() {
-  if (draftDemo() || !draftOn()) return [];
+  if (draftDemo()) return [];
   const prev = /[?&]preview\b/.test(location.search), n = nowMs();
+  if (!draftOn() && !(DRAFT_ORDER && Date.parse(DRAFT_ORDER.drawn) <= n && n < offseasonWindow(n).start)) return []; // the Draft Order post stays up until the Draft Recap replaces it
   return DRAFT_POSTS.filter(p => p && p.body && String(p.year) === String(DRAFT_ORDER.year) && (prev || n >= Date.parse(p.date)));
 }
 function rdTeam(o) { const t = teams[o.id]; return t && t.name === o.name ? t : (Object.values(teams).find(x => x.name === o.name) || t || { name: o.name }); }
@@ -1370,30 +1365,28 @@ function rdFinish(quiet) {
 }
 /* The short teaser under a post on the Live tab: two sentences. The job writes it; until it has, the first two sentences are used. */
 function twoSent(t) { const m = String(t || '').trim().match(/[^.!?]+[.!?]+(\s|$)/g); let o = m ? m.slice(0, 2).join('').trim() : String(t || '').trim(); if (o.length > 260) o = o.slice(0, 257).replace(/\s+\S*$/, '') + '...'; return o; }
-/* Draft Day post (that morning) and the ten draft reviews (the day after): they replace everything else on the Live tab until the first NFL game day at 6 am */
+/* The Draft Recap (the day after the draft) replaces everything else on the Live tab until the first NFL game day at 6 am */
 function draftExtraList(now) {
   if (!DRAFT_ORDER || !DRAFT_EXTRA.length) return [];
   const W = offseasonWindow(now), prev = /[?&]preview\b/.test(location.search);
   if (!prev && now >= W.start) return [];
   const ok = x => x && x.body && String(x.year) === String(DRAFT_ORDER.year) && (prev || now >= Date.parse(x.date));
-  const rev = DRAFT_EXTRA.filter(x => x.kind === 'review' && ok(x)).sort((a, b) => a.pick - b.pick), pre = DRAFT_EXTRA.filter(x => x.kind === 'preview' && ok(x));
-  const use = rev.length ? rev : pre; if (!use.length) return [];
+  const use = DRAFT_EXTRA.filter(x => x.kind === 'recap' && ok(x)); if (!use.length) return []; // the one Draft Recap post (the old Draft Day and per-manager review posts are retired)
   const fmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b class="k">$1</b>');
   return use.map((e, i) => {
     const paras = String(e.body).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean), deck = e.teaser ? String(e.teaser) : twoSent(paras[0]);
     const id = Object.keys(teams).map(Number).find(x => String(teams[x].name).toLowerCase() === String((e.managers || [])[0] || '').toLowerCase()), t = Date.parse(e.date) || now;
-    return { tag: e.tag || (e.kind === 'review' ? 'Draft Review' : 'Draft Day'), kind: 'league', head: esc(e.head), body: `<p>${fmt(deck)}</p>`, pri: 200 - i, m: id != null ? [id] : null, story: paras.map(x => `<p>${fmt(x)}</p>`).join(''), key: e.key, lore: 'done', hook: e.head, ts: Math.min(t, now - 60000) - i * 60000, poster: !!e.file, img: e.file ? `<div class="comic"><img src="${esc(e.file)}" alt="${esc(e.head)}" loading="lazy"></div>` : null };
+    return { tag: e.tag || 'Draft Recap', kind: 'league', head: esc(e.head), body: `<p>${fmt(deck)}</p>`, pri: 200 - i, m: id != null ? [id] : null, story: paras.map(x => `<p>${fmt(x)}</p>`).join(''), key: e.key, lore: 'done', hook: e.head, ts: Math.min(t, now - 60000) - i * 60000, poster: !!e.file, img: e.file ? `<div class="comic"><img src="${esc(e.file)}" alt="${esc(e.head)}" loading="lazy"></div>` : null };
   });
 }
 function draftPostList(now) {
   const ex = draftExtraList(now); if (ex.length) return ex;
-  if (DRAFT_ORDER && now >= offseasonWindow(now).draft && !/[?&]preview\b/.test(location.search)) return []; // draft day on: the April slot posts come down
   const dp = draftPostsOn(); if (!dp.length) return [];
   const fmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b class="k">$1</b>');
   return dp.slice().sort((a, b) => a.pick - b.pick).map((e, i) => {
     const paras = String(e.body).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean), deck = e.teaser ? String(e.teaser) : twoSent(paras[0]);
     const id = Object.keys(teams).map(Number).find(x => String(teams[x].name).toLowerCase() === String((e.managers || [])[0] || '').toLowerCase()), t = Date.parse(e.date) || now;
-    return { tag: 'Draft Order', kind: 'league', head: esc(e.head), body: `<p>${fmt(deck)}</p>`, pri: 100 - i, m: id != null ? [id] : null, story: paras.map(x => `<p>${fmt(x)}</p>`).join(''), key: 'draft-' + e.year + '-' + e.pick, ig: e.ig || '', lore: 'done', hook: e.head, ts: Math.min(t, now - 60000) - i * 60000, poster: !!e.file, img: e.file ? `<div class="comic"><img src="${esc(e.file)}" alt="${esc(e.head)}" loading="lazy"></div>` : null };
+    return { tag: 'Draft Order', kind: 'league', head: esc(e.head), body: `<p>${fmt(deck)}</p>`, pri: 100 - i, m: (e.managers || []).length === 1 && id != null ? [id] : null, story: paras.map(x => `<p>${fmt(x)}</p>`).join(''), key: 'draft-' + e.year + '-' + e.pick, ig: e.ig || '', lore: 'done', hook: e.head, ts: Math.min(t, now - 60000) - i * 60000, poster: !!e.file, img: e.file ? `<div class="comic"><img src="${esc(e.file)}" alt="${esc(e.head)}" loading="lazy"></div>` : null };
   });
 }
 
@@ -2546,11 +2539,12 @@ function storyBrief() {
   L.push('\nWEEK-BY-WEEK RESULTS (W/L, score-opponent score, opponent):');
   ids.forEach(id => L.push(`${nm(id)}: ` + (res.scores[id] || []).slice().sort((a, b) => a.week - b.week).map(g => `W${g.week} ${g.pts > g.oppPts ? 'W' : g.pts < g.oppPts ? 'L' : 'T'} ${g.pts.toFixed(0)}-${g.oppPts.toFixed(0)} ${nm(g.opp)}`).join('; ')));
   let pairs = [];
-  try { if (liveWeek > regEnd) { const pp = playoffPairs(liveWeek); pairs = pp.pairs.map(m => ({ a: m.a, b: m.b, tag: m.br === 'l' ? 'Toilet Bowl (the LOSER advances toward the punishment; everyone is trying to WIN)' : 'Playoffs' })); if (pp.byes.length) L.push('\nFIRST-ROUND BYES: ' + pp.byes.map(nm).join(', ')); } else pairs = liveGames(liveWeek).map(g => ({ a: g.a.roster_id, b: g.b.roster_id, tag: 'Regular season' })); } catch (e) {}
+  try { if (liveWeek > regEnd) { const pp = playoffPairs(liveWeek); pairs = pp.pairs.map(m => ({ a: m.a, b: m.b, tag: m.br === 'l' ? 'Toilet Bowl (the LOSER advances toward the punishment; everyone is trying to WIN)' : 'Playoffs' })); if (pp.byes.length) L.push('\nFIRST-ROUND BYES: ' + pp.byes.map(nm).join(', ')); } else pairs = liveGames(liveWeek).map(g => ({ a: g.a.roster_id, b: g.b.roster_id, tag: RIVALRY_WEEKS.includes(liveWeek) ? 'Rivalry Week (these two are rivals, and the winner of the game takes the rivalry point)' : 'Regular season' })); } catch (e) {}
   try { recapFacts().forEach(x => L.push(x)); } catch (e) {}
   try { const rv = rivalryBrief(); if (rv) { L.push('\nRIVALRY RECORDS FINAL (every rivalry is decided; for the Rivalry Recap story, which is written once a year):'); rv.forEach(x => L.push(x)); } } catch (e) {}
   try { const bb = bestBoard(); if (bb) { L.push(`\nPROJECTED SCORES THIS WEEK, assuming every manager starts their BEST lineup (highest-projected healthy players in the right spots). Use these for predictions:`); bb.forEach(x => L.push(x.line)); } } catch (e) {}
   try { const pk = pickBrief(); if (pk) { L.push(`\nGANDALF'S PICK OF THE WEEK MATCHUP (the matchup for the Gandalf's Pick story):`); pk.lines.forEach(x => L.push(x)); } } catch (e) {}
+  L.push(`\nMATCHUP PREVIEW WEEK: ${liveWeek > regEnd ? 'yes (playoffs and Toilet Bowl)' : RIVALRY_WEEKS.includes(liveWeek) ? 'yes (rivalry week)' : 'no, this is an ordinary regular-season week, so write NO matchup previews'}`);
   L.push('\nTHIS WEEK\'S MATCHUPS, with head-to-head history this season:');
   pairs.forEach(p => { const h = h2hSum(res, p.a, p.b); L.push(`${nm(p.a)} vs ${nm(p.b)} (${p.tag}). Series: ${h.n ? `${h.aw}-${h.bw}${h.t ? '-' + h.t : ''} in favor of ${h.aw >= h.bw ? nm(p.a) : nm(p.b)}` : 'never met'}${allSeries(nm(p.a), nm(p.b))}`); });
   try { const inj = liveWeek <= 18 ? injuryList(liveWeek) : []; if (inj.length) { L.push(`\nINJURY AND LINEUP NEWS (from Sleeper's player data right now: starters in this week's lineups who carry an injury status; statuses can change before kickoff):`);
@@ -2841,7 +2835,8 @@ function buildPosts() {
   (EXTRA_STORIES || []).forEach((e, i) => { try {
     if (!e || !e.head || !e.body || e.retired) return;
     if (isG(e) && e !== PICK_E) return; // only the newest Gandalf's Pick is shown // a retired Weekly Recap is taken off the Live tab but stays saved for the story memory
-    { const tt = Date.parse(e.date); if ((isG(e) || /^weekly recap$/i.test(e.tag || '')) && (!liveWin(isG(e)) || (tt && now - tt > 6 * 864e5))) return; }
+    { const tt = Date.parse(e.date), age = tt ? now - tt : 0; // Gandalf's Pick shows Thursday-ish through Monday night; the recap and previews stay up until the next set arrives a week later
+      if (isG(e) ? (!liveWin(true) || age > 6 * 864e5) : /^(weekly recap|playoffs|toilet bowl|rivalry week)$/i.test(e.tag || '') && age > 6.9 * 864e5) return; }
     const want = (e.managers || []).map(x => String(x).toLowerCase()), ids = Object.keys(res.scores).map(Number).filter(id => want.includes(String(res.name(id)).toLowerCase()));
     const fmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b class="k">$1</b>'), paras = tSplit(String(e.body).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean)), paraHtml = x => /^(\*\*)?teacher/i.test(x) ? `<p class="tcom">${fmt(x)}</p>` : `<p>${fmt(x)}</p>`;
     const deck = e.teaser ? String(e.teaser) : twoSent(paras[0]);
@@ -2851,6 +2846,7 @@ function buildPosts() {
     if (/^champion$/i.test(e.tag || '')) { const ci = (COMICS || []).find(x => x.kind === 'champion'); if (ci) { p.img = `<div class="comic"><img src="${esc(ci.file)}" alt="${esc(e.head)}" loading="lazy"></div>`; } p.pin = true; p.pri = 300; }
     if (/^season recap$/i.test(e.tag || '')) { const si = (COMICS || []).find(x => x.kind === 'season'); if (si) p.img = `<div class="comic"><img src="${esc(si.file)}" alt="${esc(e.head)}" loading="lazy"></div>`; p.pin = true; p.pri = 299; }
     if (/^weekly recap$/i.test(e.tag || '')) { p.slot = 1; p.poster = true; const ri = (COMICS || []).find(x => x.kind === 'recap'); p.img = ri ? `<div class="comic"><img src="${esc(ri.file)}" alt="${esc(e.head)}" loading="lazy"></div>` : (recapPoster() || null); }
+    if (/^(playoffs|toilet bowl|rivalry week)$/i.test(e.tag || '') && e.file) p.img = `<div class="comic"><img src="${esc(e.file)}" alt="${esc(e.head)}" loading="lazy"></div>`;
     if (isG(e) && ids.length === 2) { const ll = gandalfLive(ids[0], ids[1]); if (ll) { p.body += ll; p.story += ll; } }
     if (isG(e)) { p.slot = 3; p.poster = true; const pi = (COMICS || []).find(x => x.kind === 'pick'); if (pi) p.img = `<div class="comic"><img src="${esc(pi.file)}" alt="${esc(e.head)}" loading="lazy"></div>`; }
   } catch (err) { console.warn('story skipped', err); } });
@@ -2949,8 +2945,15 @@ function buildPosts() {
   }
 
   if (phase === 'regular' && week === res.regEnd) add('League', 'league', 'Final week of the regular season', `<p>Seeding, the ${usd(pay.regSeason)} regular season title, the ${usd(pay.mostPoints)} most-points prize and the draft lottery order all lock after this week.</p>`, 88);
-  if (TRADE_DL > 0 && week === TRADE_DL) add('League', 'league', 'Trade deadline: last week to make a deal', `<p>The trade deadline is Week ${TRADE_DL}. After this week, rosters can only change through the waiver wire.</p>`, 86);
-  else if (TRADE_DL > 0 && week === TRADE_DL - 1) add('League', 'league', 'One week until the trade deadline', `<p>The deadline is Week ${TRADE_DL}. Any trade talks should wrap up this week.</p>`, 60);
+  if (TRADE_DL > 0 && week === TRADE_DL) { // two reminders, no pictures: 7 days before the deadline, and again in the last 24 hours (the deadline is the end of that week, Wednesday 6 am Eastern, when Sleeper finalizes the week)
+    let dl = 0; for (let d = 0; d < 9 && !dl; d++) { const m = etMidnight(now) + d * 864e5, x = m + 6 * 36e5; if (etDay(new Date(m + 12 * 36e5)) === 'Wed' && x > now) dl = x; }
+    if (dl && !(etDay(new Date(now)) === 'Wed' && now >= etMidnight(now) + 6 * 36e5)) { // after Wednesday 6 am the deadline has passed, even if Sleeper has not moved to the next week yet
+      const dlTxt = new Date(dl).toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
+      if (dl - now > 864e5) { add('League', 'league', 'One week until the trade deadline', `<p>Trades close ${dlTxt} Eastern, at the end of Week ${TRADE_DL}. Any deals have to go through before then.</p>`, 88, null, null, 'deadline-7'); P[P.length - 1].ts = Math.min(dl - 7 * 864e5, now - 60000); }
+      else { add('League', 'league', 'Trade deadline: 24 hours left', `<p>Trades close ${dlTxt} Eastern. This is the last day to make a deal. After that, rosters can only change through the waiver wire.</p>`, 89, null, null, 'deadline-24'); P[P.length - 1].ts = Math.min(dl - 864e5, now - 60000); }
+      P[P.length - 1].lore = 'done'; P[P.length - 1].noimg = true;
+    }
+  }
 
   if (phase === 'regular' && !nflDone) {
     const n = tbl.length, pt = res.playoffTeams || 6;
@@ -3304,7 +3307,7 @@ function buildPosts() {
   }
 
   /* ---- Trade desk ---- */
-  const recentTr = (TRADES || []).filter(t => now - (t.created || 0) < 8 * 864e5 && (t.roster_ids || []).length >= 2 && (t.roster_ids || []).every(r => teams[r])).slice(0, 3);
+  const recentTr = (TRADES || []).filter(t => (t.created || 0) >= Date.parse(SEASON + '-06-01') && (t.roster_ids || []).length >= 2 && (t.roster_ids || []).every(r => teams[r])).slice(0, 12);
   const tradeC = [];
   recentTr.forEach((tx, ti) => {
     const nmP = pid => (TNAMES[pid] || { n: 'Player ' + pid, p: '', t: '' }), tag = pid => { const q = nmP(pid); return `${esc(q.n)}${q.p || q.t ? ` (${esc([q.p, q.t].filter(Boolean).join(', '))})` : ''}`; };
@@ -3340,21 +3343,15 @@ function buildPosts() {
     const keeperHTML = kLines.length ? `<p><b class="k">KEEPERS.</b> Keepers cost two rounds earlier each year, and Round 1 and 2 picks cannot be kept.</p><ul>${kLines.join('')}</ul>` : '';
     const detail = sd => `<p><b>${sd.name} receives:</b></p><ul>${sd.got.map(x => `<li>${x.tag}: ${x.v.gp ? `${x.v.ppg.toFixed(1)} points a game over ${x.v.gp} games, ${x.v.l3.toFixed(1)} over the last three` : 'no scoring history this season'}${x.started ? ', in the lineup this week' : ''}</li>`).concat(sd.pIn.map(x => `<li>${x}</li>`)).join('') || '<li>nothing</li>'}</ul>`;
     const body = `<p class="lore">${lore}</p><p><b class="k">THE DEAL.</b> ${moves}</p><p><b class="k">THE VERDICT.</b> ${verdict}</p>${odds ? `<p><b class="k">PLAYOFF ODDS.</b> ${odds}.</p>` : ''}`;
-    const story = `<p class="lore">${lore}</p><p>The trade went through ${esc(when)}.</p>${sides.map(detail).join('')}<p><b class="k">THE VERDICT.</b> ${verdict} These numbers only count points scored this season, so a hot streak, a bye week or an injury could change the story.</p>${keeperHTML}${odds ? `<p><b class="k">WHAT IT DOES FOR THE PLAYOFFS.</b> Crediting each side for the change in scoring (about 60% of the net points-per-game, since not everyone starts), our simulation moves the playoff odds like this: ${odds}.</p>` : (phase === 'regular' ? '' : '<p>The regular season is over, so there are no playoff odds to move, but the playoff matchups feel the difference immediately.</p>')}${startNote ? `<p>${startNote}</p>` : ''}<p><b class="k">FUN FACT.</b> ${sides.length === 2 ? `Together the two sides swapped ${sides[0].got.length + sides[1].got.length} player${sides[0].got.length + sides[1].got.length === 1 ? '' : 's'}${sides[0].pIn.length + sides[1].pIn.length ? ` and ${sides[0].pIn.length + sides[1].pIn.length} draft pick${sides[0].pIn.length + sides[1].pIn.length === 1 ? '' : 's'}` : ''}, and this is trade number ${TRADES.length - TRADES.indexOf(tx)} of the season in this league.` : `That is trade number ${TRADES.length - TRADES.indexOf(tx)} of the season.`}</p>`;
+    const winLose = diff >= 2 ? `<p><b class="k">THE WIN.</b> ${topS.name} comes out ahead, getting ${topS.inV.toFixed(1)} points a game back for ${topS.outV.toFixed(1)} sent away.</p><p><b class="k">THE LOSS.</b> ${botS.name} comes out behind, getting ${botS.inV.toFixed(1)} points a game back for ${botS.outV.toFixed(1)} sent away.</p>` : '';
+    const story = `<p><b class="k">THE DEAL.</b> ${moves} It went through ${esc(when)}.</p>${winLose}<p><b class="k">THE VERDICT.</b> ${verdict}</p>${sides.map(detail).join('')}`;
     add('Trade Desk', 'league', `Trade alert: ${names} make a deal`, body, 91 - ti, null, story, 'trade-' + tx.transaction_id);
     P[P.length - 1].lore = 'done';
-    P[P.length - 1].img = tradePics(sides); P[P.length - 1].ts = tx.created || undefined;
+    P[P.length - 1].noimg = true; P[P.length - 1].ts = tx.created || undefined;
     P[P.length - 1].hook = bestK ? `Keeper Alert: ${bestK.sd.name} Lands ${bestK.x.nameOnly} at a Bargain Price` : diff >= 2 ? `Did ${topS.name} Just Fleece ${botS.name}? Inside the Deal at the Prancing Pony` : `Fair Trade or Fool's Gold? ${names} Shake Hands at the Prancing Pony`;
   });
 
-  if (tradeC.length) { try {
-    const c = tradeC.slice().sort((x, y) => y.diff - x.diff)[0];
-    add('Trade Desk', 'league', `${c.topS.name} wins the trade with ${c.botS.name} on paper`, `<p>${c.moves}</p><p>On paper ${c.topS.name} gains ${c.diff.toFixed(1)} points a game of scoring over ${c.botS.name}.</p>`, 94, null,
-      `<p>${c.moves}</p><p>Counting this season's scoring only, the players ${c.topS.name} receives out-produce the players sent away by ${c.diff.toFixed(1)} points a game more than the same swap does for ${c.botS.name}. That is the biggest lean of any recent deal.</p>`, 'poster-trade');
-    SC['poster-trade'] = c.diff >= 5 ? 65 : 40;
-    const q = P[P.length - 1]; q.poster = true; q.lore = 'done'; q.ts = c.tx.created || undefined; q.hook = `Lopsided trade alert: ${c.topS.name} fleeces ${c.botS.name}?`;
-    q.img = posterWin(c.topS.rid, c.botS.rid, { kick: 'LOPSIDED TRADE ALERT', label: 'ON PAPER, BY SCORING SO FAR', score: '+' + c.diff.toFixed(1), line: 'points per game', foot: `${c.topS.name} and ${c.botS.name} made a deal` });
-  } catch (e) { console.warn('trade poster skipped', e); } }
+
 
   const comicOK = x => x.kind !== 'pick' && x.kind !== 'recap' && x.kind !== 'season' && x.kind !== 'champion' && (!x.date || now - Date.parse(x.date) < 6 * 864e5);
   if (liveWin() && (COMICS || []).some(comicOK)) { try { // this week's funny picture, drawn by the image model in the weekly job
@@ -3503,7 +3500,7 @@ function buildPosts() {
   }
   { const seenT = {}; P.forEach(p => { if (!p.key) { const t = String(p.tag).toLowerCase().replace(/[^a-z]+/g, '-'); seenT[t] = (seenT[t] || 0) + 1; p.key = 'g-' + t + '-' + seenT[t]; } if (!p.story) p.story = p.body; }); }
   P.forEach(p => { if (p.need == null) wuApply(p); }); // generic posts get their key just above
-  P.forEach(p => { try { if (!p.img) { const i = imgFor(p); if (i) p.img = i; } } catch (e) {} });
+  P.forEach(p => { try { if (!p.img && !p.noimg) { const i = imgFor(p); if (i) p.img = i; } } catch (e) {} });
   { // varied post times: stable per post, never in the future, never identical
     const etp = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: 'numeric', hour12: false, timeZone: 'America/New_York' }).formatToParts(new Date(now));
     const etMin = (+etp.find(x => x.type === 'hour').value % 24) * 60 + +etp.find(x => x.type === 'minute').value, base = now - etMin * 60000, used = new Set();
@@ -3555,6 +3552,12 @@ function buildPosts() {
       }
     }
   } catch (e) { console.warn('low-priority posts skipped', e); }
+  /* The Live tab holds only these posts: the Weekly Recap, Gandalf's Pick, the matchup previews (Rivalry Week, Playoffs, Toilet Bowl), Winners and Losers, the Primetime and Holiday cards, the Trade Desk, the two trade deadline reminders, and the Champion, Season Recap and draft posts. Stat posts, NFL boxes, the Comic Desk, the Waiver Wire and the injury reports are gone. */
+  for (let i = P.length - 1; i >= 0; i--) {
+    const p = P[i], k = String(p.key || ''), t = String(p.tag || '');
+    const ok = t === 'Primetime' || /^x-wl-/.test(k) || (/^x-/.test(k) && (/^gandalf/i.test(t) || /^(weekly recap|playoffs|toilet bowl|rivalry week|rivalry recap|champion|season recap)$/i.test(t))) || (t === 'Trade Desk' && /^trade-/.test(k)) || /^deadline-/.test(k) || (k === 'poster-records' && (TAB_PHASE === 'over' || TAB_PHASE === 'draftday'));
+    if (!ok) P.splice(i, 1);
+  }
   if (!P.length) add('League', 'league', 'A quiet day in the realm', '<p>The new week has not started. Check back when the games begin.</p>', 1);
   return P;
 }
@@ -3797,7 +3800,7 @@ function renderLive() {
   const rk = p => p.wl ? 3 : p.tag === 'Primetime' ? 2 : p.pin ? 1 : 0; // 3 = a fresh Winners and Losers post, pinned above everything for its first 36 hours
   let all = buildPosts().sort((a, b) => rk(b) - rk(a) || (b.ts || 0) - (a.ts || 0) || b.pri - a.pri); const now = nowMs();
   /* After the championship the Live tab holds only the Champion post, the Season Recap and the records poster (the April draft posts replace it later) */
-  if ((TAB_PHASE === 'over' || TAB_PHASE === 'draftday') && all.some(p => /^(champion|season recap|draft day|draft review)$/i.test(p.tag || ''))) all = all.filter(p => /^(champion|season recap|draft order|draft day|draft review)$/i.test(p.tag || '') || p.key === 'poster-records');
+  if ((TAB_PHASE === 'over' || TAB_PHASE === 'draftday') && all.some(p => /^(champion|season recap|draft day|draft review|draft recap)$/i.test(p.tag || ''))) all = all.filter(p => /^(champion|season recap|draft order|draft day|draft review|draft recap)$/i.test(p.tag || '') || p.key === 'poster-records');
   // keep the live Primetime card, then only the 10 newest posts (pinned graphics first)
   const dayKey = new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
   const pinned = all.filter(p => rk(p) === 1).sort((a, b) => b.pri - a.pri), room = Math.max(0, 10 - pinned.length - all.filter(p => rk(p) === 2 || rk(p) === 3).length),
