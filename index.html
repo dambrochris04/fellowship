@@ -1186,21 +1186,24 @@ function renderRules(league) {
   $('rKeep').innerHTML = EXTRA_RULES.map(r => `<li>${esc(r)}</li>`).join('');
   $('rules').innerHTML = HOUSE_RULES.map(r => `<li>${esc(r)}</li>`).join('');
 }
-function renderShame() {
-  const season = SEASON || String(new Date().getFullYear());
-  const map = {};
+function shameMap() {
+  const season = SEASON || String(new Date().getFullYear()), map = {};
   Object.entries(SEASON_RESULTS).forEach(([k, r]) => { if (r.punishedName) map[k] = { season: k, who: r.punishedName }; });
   PUNISHMENTS.forEach(p => { map[p.season] = Object.assign(map[p.season] || {}, p); });
   if (!map[season]) map[season] = { season };
-  const list = Object.values(map).sort((a, b) => String(b.season).localeCompare(String(a.season)));
-  $('shame').innerHTML = list.map(p => {
-    const pending = String(p.season) === String(season) && !p.photo;
-    const pic = p.photo
-      ? `<img src="${esc(p.photo)}" alt="Punishment ${esc(p.season)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><div class="ph" style="display:none">Photo not found</div>`
-      : `<div class="ph">${pending ? 'Photo coming after the punishment' : 'No photo yet'}</div>`;
-    const what = p.what || (p.who ? PUNISHMENT_TEXT : '');
-    return `<figure class="frame">${pic}<figcaption><b>${esc(p.season)}</b><br>${p.who ? esc(p.who) : 'To be decided'}${what ? ': ' + esc(what) : ''}${p.caption ? `<br><i>${esc(p.caption)}</i>` : ''}</figcaption></figure>`;
-  }).join('');
+  return map;
+}
+function shameFigure(p) { // one year's punishment: the photo (or a note) and who paid the price
+  const season = SEASON || String(new Date().getFullYear()), pending = String(p.season) === String(season) && !p.photo;
+  const pic = p.photo
+    ? `<img src="${esc(p.photo)}" alt="Punishment ${esc(p.season)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><div class="ph" style="display:none">Photo not found</div>`
+    : `<div class="ph">${pending ? 'Photo coming after the punishment' : 'No photo yet'}</div>`;
+  const what = p.what || (p.who ? PUNISHMENT_TEXT : '');
+  return `<figure class="frame">${pic}<figcaption><b>${esc(p.season)}</b><br>${p.who ? esc(p.who) : 'To be decided'}${what ? ': ' + esc(what) : ''}${p.caption ? `<br><i>${esc(p.caption)}</i>` : ''}</figcaption></figure>`;
+}
+function renderShame() {
+  const list = Object.values(shameMap()).sort((a, b) => String(b.season).localeCompare(String(a.season)));
+  $('shame').innerHTML = list.map(shameFigure).join('');
 }
 function renderToiletBowl() {}
 function regOrder() {
@@ -2009,6 +2012,7 @@ function renderSeasonPane(it, nets) {
     h += `<h3>Regular Season Standings</h3><div class="scroll"><table style="min-width:420px"><thead><tr><th></th><th class="team">Manager</th><th>Record</th><th>Points For</th></tr></thead><tbody>` +
       r.order.map((o, i) => `<tr><td class="rank">${i + 1}</td><td class="nm">${esc(nm(o.id))}</td><td>${recStr(o)}</td><td>${o.pf.toFixed(2)}</td></tr>`).join('') + '</tbody></table></div>';
   }
+  { const sp = shameMap()[String(k)] || { season: k }; h += `<h3>The Punishment</h3><div class="shame">${shameFigure(sp)}</div>`; }
   $('h-season').innerHTML = h;
 }
 
@@ -5236,7 +5240,7 @@ async function loadHistory(league) {
    draftday from 6 am on draft day (the Sunday before Labor Day) until 6 am on the day of the first NFL game. Only eight tabs show
    During "over", the Draft tab leads the menu while the April draft reveal is up.
    Test any stage: add ?phase=reg|po|over|draftday or ?asof=2027-09-05T10:00 to the address. ?preview shows every tab. */
-/* Two tabs are folded into others: the Schedule now sits at the bottom of This Week, and The Punishment at the bottom of The Spoils (Winnings). Their content keeps the same element ids, so everything that fills them still works. */
+/* Two tabs are folded into others: the Schedule now sits at the bottom of This Week, and The Punishment at the bottom of The Spoils (History, All-Time page). Their content keeps the same element ids, so everything that fills them still works. */
 (function foldTabs() {
   try {
     const fold = (fromId, toId, secId, headTxt) => {
@@ -5246,11 +5250,12 @@ async function loadHistory(league) {
       to.appendChild(sec); from.remove();
     };
     fold('p-matchups', 'p-week', 'schedSec', 'Full Schedule');
-    fold('p-punish', 'p-winnings', 'punSec', null);
+    fold('p-punish', 'h-all', 'punSec', null);
+    { const ps = document.getElementById('punSec'), h2 = ps && ps.querySelector('h2'); if (h2) { const h3 = document.createElement('h3'); h3.textContent = h2.textContent; h2.replaceWith(h3); const o = ps.querySelector('svg.orn'); if (o) o.remove(); } }
     document.querySelectorAll('nav button[data-tab="matchups"], nav button[data-tab="punish"]').forEach(b => b.remove());
   } catch (e) { console.warn('tab folding skipped', e); }
 })();
-const TAB_ALIAS = { matchups: ['week', 'schedSec'], punish: ['winnings', 'punSec'] }; // old links to the folded tabs open the tab that now holds them and scroll to the section
+const TAB_ALIAS = { matchups: ['week', 'schedSec'], punish: ['history', 'punSec', () => { try { curHist = 'all'; histPicked = true; renderHistory(); } catch (e) {} }] }; // old links to the folded tabs open the tab that now holds them and scroll to the section
 const TAB_PLANS = {
   reg: ['live', 'picks', 'week', 'standings', 'race', 'managers', 'winnings', 'odds', 'history', 'rules'],
   po: ['live', 'picks', 'week', 'race', 'winnings', 'odds', 'standings', 'managers', 'history', 'rules'],
@@ -5305,7 +5310,7 @@ function applyTabPlan() {
 /* Gandalf's Pick for Week 1 is written on the Wednesday but only goes up on the morning of the first NFL game */
 function pickHold() { try { if (/[?&]preview\b/.test(location.search) || liveWeek !== 1) return false; return nowMs() < offseasonWindow(nowMs()).start; } catch (e) { return false; } }
 function showTab(name) {
-  let scrollTo = null; if (TAB_ALIAS[name]) { scrollTo = TAB_ALIAS[name][1]; name = TAB_ALIAS[name][0]; }
+  let scrollTo = null; if (TAB_ALIAS[name]) { scrollTo = TAB_ALIAS[name][1]; const hook = TAB_ALIAS[name][2]; name = TAB_ALIAS[name][0]; if (hook) hook(); }
   if (!document.getElementById('p-' + name) || TAB_HIDDEN.has(name)) name = 'live'; // a link to a tab that is hidden right now opens the Live tab
   document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name));
   try { const nv = document.querySelector('nav'), ab = nv.querySelector('button[aria-selected=true]'); if (nv.scrollWidth > nv.clientWidth && ab) nv.scrollTo({ left: ab.offsetLeft - (nv.clientWidth - ab.offsetWidth) / 2, behavior: 'smooth' }); } catch (e) {}
