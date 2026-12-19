@@ -3,6 +3,8 @@ on:
   schedule:
     - cron: '15 10 * * *'   # Every day at 6:15 am Eastern in summer (EDT). It writes the Winners and Losers post after a primetime or holiday game, and whichever weekly post is due that day: Wednesday (once Sleeper has finalized the week) the Weekly Recap and matchup previews, the first game day Gandalf's Pick, and after the championship the Champion post and, a day later, the Season Recap. On days when nothing is due it does nothing.
     - cron: '15 11 * * *'   # same, for winter (EST). freeze.mjs skips whichever entry is not between 5 and 9 am Eastern.
+    - cron: '15 22 * * *'   # Every day at 6:15 pm Eastern in summer (EDT): about 12 hours after the Weekly Recap, the matchup previews for the new week (Wednesday; Thursday or Friday if it was missed). On other days it does nothing.
+    - cron: '15 23 * * *'   # same, for winter (EST). freeze.mjs skips whichever entry is not between 5 and 8 pm Eastern.
     - cron: '0 0 13 4 *'    # April 12th, 8:00 pm Eastern (that is 00:00 UTC on the 13th; April is always daylight time): draw the draft order
     - cron: '40 13 13 4 *'  # April 13th, 9:40 am Eastern: write the Draft Order post (about 1,500 words, with a picture)
     - cron: '5 10 31 8 *'   # Draft day morning, 6:05 am Eastern (Aug 31): the Draft Day post (about 1,000 words, with a picture). The draft is on the Sunday before Labor Day, so the script only acts if today is that Sunday.
@@ -14,7 +16,7 @@ on:
       draft:
         description: 'none = write every weekly post now (recap, previews, Gandalf). daily = do what the 6:15 am run would do today. The others are special jobs.'
         type: choice
-        options: [none, daily, draw, posts, day, review, projection, art, chars, portraits, standees, holidays, themes, winners]
+        options: [none, daily, evening, monday, bigcards, draw, posts, day, review, projection, art, chars, portraits, standees, holidays, themes, winners]
         default: none
       only:
         description: 'Only with draft = portraits or standees: redo just these managers (for example ty or ty, jp). Leave empty for all ten.'
@@ -58,7 +60,7 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           MANAGER_NOTES: ${{ secrets.MANAGER_NOTES }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          DRAFT_MODE: ${{ ((github.event.schedule == '15 10 * * *' || github.event.schedule == '15 11 * * *') && 'daily') || (github.event.schedule == '0 0 13 4 *' && 'draw') || (github.event.schedule == '40 13 13 4 *' && 'posts') || (github.event.schedule == '40 13 1-7 9 *' && 'review') || ((github.event.schedule == '5 10 31 8 *' || github.event.schedule == '5 10 1-6 9 *') && 'day') || (github.event.schedule == '5 10 1-7 9 *' && 'projection') || (github.event.inputs.draft != 'none' && github.event.inputs.draft) || '' }}
+          DRAFT_MODE: ${{ ((github.event.schedule == '15 10 * * *' || github.event.schedule == '15 11 * * *') && 'daily') || ((github.event.schedule == '15 22 * * *' || github.event.schedule == '15 23 * * *') && 'evening') || (github.event.schedule == '0 0 13 4 *' && 'draw') || (github.event.schedule == '40 13 13 4 *' && 'posts') || (github.event.schedule == '40 13 1-7 9 *' && 'review') || ((github.event.schedule == '5 10 31 8 *' || github.event.schedule == '5 10 1-6 9 *') && 'day') || (github.event.schedule == '5 10 1-7 9 *' && 'projection') || (github.event.inputs.draft != 'none' && github.event.inputs.draft) || '' }}
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
           ONLY: ${{ github.event.inputs.only }}
           DRAFT_FORCE: ${{ github.event.inputs.redraw }}
@@ -85,4 +87,5 @@ jobs:
           [ -d posters ] && git add posters || true
           [ -d holiday ] && git add holiday || true
           [ -d themes ] && git add themes || true
+          [ -d bigcards ] && git add bigcards || true
           git diff --cached --quiet || (git commit -m "New weekly stories" && git push)
