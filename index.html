@@ -1371,18 +1371,28 @@ function rdFinish(quiet) {
 /* The short teaser under a post on the Live tab: two sentences. The job writes it; until it has, the first two sentences are used. */
 function twoSent(t) { const m = String(t || '').trim().match(/[^.!?]+[.!?]+(\s|$)/g); let o = m ? m.slice(0, 2).join('').trim() : String(t || '').trim(); if (o.length > 260) o = o.slice(0, 257).replace(/\s+\S*$/, '') + '...'; return o; }
 /* The Draft Recap (the day after the draft) replaces everything else on the Live tab until the first NFL game day at 6 am */
+function extraPost(e, i, now) {
+  const fmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b class="k">$1</b>');
+  const paras = String(e.body).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean), deck = e.teaser ? String(e.teaser) : twoSent(paras[0]);
+  const id = Object.keys(teams).map(Number).find(x => String(teams[x].name).toLowerCase() === String((e.managers || [])[0] || '').toLowerCase()), t = Date.parse(e.date) || now;
+  return { tag: e.tag || 'Draft Recap', kind: 'league', head: esc(e.head), body: `<p>${fmt(deck)}</p>`, pri: 200 - i, m: id != null ? [id] : null, story: paras.map(x => `<p>${fmt(x)}</p>`).join(''), key: e.key, lore: 'done', hook: e.head, ts: Math.min(t, now - 60000) - i * 60000, poster: !!e.file, img: e.file ? `<div class="comic"><img src="${esc(e.file)}" alt="${esc(e.head)}" loading="lazy"></div>` : '', ig: e.ig || '' };
+}
 function draftExtraList(now) {
   if (!DRAFT_ORDER || !DRAFT_EXTRA.length) return [];
   const W = offseasonWindow(now), prev = /[?&]preview\b/.test(location.search);
   if (!prev && now >= W.start) return [];
   const ok = x => x && x.body && String(x.year) === String(DRAFT_ORDER.year) && (prev || now >= Date.parse(x.date));
-  const use = DRAFT_EXTRA.filter(x => x.kind === 'recap' && ok(x)); if (!use.length) return []; // the one Draft Recap post (the old Draft Day and per-manager review posts are retired)
-  const fmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b class="k">$1</b>');
-  return use.map((e, i) => {
-    const paras = String(e.body).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean), deck = e.teaser ? String(e.teaser) : twoSent(paras[0]);
-    const id = Object.keys(teams).map(Number).find(x => String(teams[x].name).toLowerCase() === String((e.managers || [])[0] || '').toLowerCase()), t = Date.parse(e.date) || now;
-    return { tag: e.tag || 'Draft Recap', kind: 'league', head: esc(e.head), body: `<p>${fmt(deck)}</p>`, pri: 200 - i, m: id != null ? [id] : null, story: paras.map(x => `<p>${fmt(x)}</p>`).join(''), key: e.key, lore: 'done', hook: e.head, ts: Math.min(t, now - 60000) - i * 60000, poster: !!e.file, img: e.file ? `<div class="comic"><img src="${esc(e.file)}" alt="${esc(e.head)}" loading="lazy"></div>` : null };
-  });
+  // Draft Day (draft morning), Draft Recap (the day after) and Season Projection (the day before the NFL opener): each newer one replaces the one before it
+  const use = DRAFT_EXTRA.filter(x => ['day', 'recap', 'projection'].includes(x.kind) && ok(x)).sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, 1);
+  return use.map((e, i) => extraPost(e, i, now));
+}
+/* The Season Projection stays on the Live tab for the first week of the NFL season, next to the regular posts */
+function seasonProjectionPosts(now) {
+  try {
+    const W = offseasonWindow(now); if (now < W.start || now > W.start + 7 * 864e5) return [];
+    const e = DRAFT_EXTRA.filter(x => x.kind === 'projection' && x.body && now >= Date.parse(x.date)).sort((a, b) => Date.parse(b.date) - Date.parse(a.date))[0];
+    return e ? [extraPost(e, 0, now)] : [];
+  } catch (er) { return []; }
 }
 function draftPostList(now) {
   const ex = draftExtraList(now); if (ex.length) return ex;
@@ -1423,7 +1433,7 @@ function tbShowHTML() {
   const VOLCANO = '<svg class="tbvolc" viewBox="0 0 120 100" aria-hidden="true"><path d="M2 100L40 34Q60 20 80 34L118 100Z" fill="#3b2d1a" stroke="#1d150a" stroke-width="2" stroke-linejoin="round"/><path d="M40 34Q60 24 80 34L74 44Q60 38 46 44Z" fill="#8cae1c"/><path d="M52 40Q50 62 44 78Q58 70 56 100H64Q62 72 76 82Q68 62 68 40Z" fill="#8cae1c" opacity=".92"/><path d="M60 34Q60 26 60 26" stroke="#c9e05a" stroke-width="3" stroke-linecap="round"/><ellipse cx="60" cy="33" rx="22" ry="5" fill="#a6c42a"/><path d="M22 70L36 60M90 62L102 74M30 86L44 80" stroke="#251a0b" stroke-width="2" stroke-linecap="round"/></svg>';
   const blobs = [[-6, 30, 0], [4, 40, .5], [-14, 26, 1.1], [12, 34, 1.7], [0, 46, 2.3], [-9, 38, 2.8]].map(b => `<i class="vb" style="--dx:${b[0]}px;--h:${b[1]}px;animation-delay:${b[2]}s"></i>`).join('');
   const deco = `<div class="tbdeco" aria-hidden="true">${TOILET}<div class="tbv">${blobs}${VOLCANO}</div></div><span class="fl" style="left:20%;top:90px;animation-delay:.4s">🪰</span><span class="fl" style="left:78%;top:120px;animation-delay:1.6s">🪰</span>`;
-  const head = `${TB_DRIP}${bubs}<small class="tbk">TOILET BOWL CHAMPION</small><span class="tbamt">${esc(PUNISHMENT_TEXT)}</span>`;
+  const head = `${TB_DRIP}${bubs}<small class="tbk">${holder ? 'TOILET BOWL CHAMPION' : 'PROJECTED TOILET BOWL CHAMPION'}</small><span class="tbamt">${esc(PUNISHMENT_TEXT)}</span>`;
   const holderTeam = holder ? Object.values(teams).find(t => t.name === holder) : null;
   let body;
   if (holder) body = `<div class="tbvs one"><div class="tbf tblead">${fig(holder, 'shame')}<b>${esc(holder)}</b><span>Official</span></div></div><em class="tbrg">Wades the Dead Marshes of shame</em>`;
@@ -3582,9 +3592,10 @@ function buildPosts() {
     }
   } catch (e) { console.warn('low-priority posts skipped', e); }
   /* The Live tab holds only these posts: the Weekly Recap, Gandalf's Pick, the matchup previews (Rivalry Week, Playoffs, Toilet Bowl), Winners and Losers, the Primetime and Holiday cards, the Trade Desk, the two trade deadline reminders, and the Champion, Season Recap and draft posts. Stat posts, NFL boxes, the Comic Desk, the Waiver Wire and the injury reports are gone. */
+  try { seasonProjectionPosts(now).forEach(p => P.push(p)); } catch (e) { console.warn(e); }
   for (let i = P.length - 1; i >= 0; i--) {
     const p = P[i], k = String(p.key || ''), t = String(p.tag || '');
-    const ok = t === 'Primetime' || t === 'Big Game' || /^x-wl-/.test(k) || (/^x-/.test(k) && (/^gandalf/i.test(t) || /^(weekly recap|playoffs|toilet bowl|rivalry week|rivalry recap|champion|season recap)$/i.test(t))) || (t === 'Trade Desk' && /^trade-/.test(k)) || /^deadline-/.test(k) || (k === 'poster-records' && (TAB_PHASE === 'over' || TAB_PHASE === 'draftday'));
+    const ok = t === 'Primetime' || t === 'Big Game' || /^seasonproj-/.test(k) || /^x-wl-/.test(k) || (/^x-/.test(k) && (/^gandalf/i.test(t) || /^(weekly recap|playoffs|toilet bowl|rivalry week|rivalry recap|champion|season recap)$/i.test(t))) || (t === 'Trade Desk' && /^trade-/.test(k)) || /^deadline-/.test(k) || (k === 'poster-records' && (TAB_PHASE === 'over' || TAB_PHASE === 'draftday'));
     if (!ok) P.splice(i, 1);
   }
   if (!P.length) add('League', 'league', 'A quiet day in the realm', '<p>The new week has not started. Check back when the games begin.</p>', 1);
@@ -3829,7 +3840,7 @@ function renderLive() {
   const rk = p => p.tag === 'Big Game' ? 5 : p.tag === 'Primetime' ? 4 : p.wl ? 3 : p.pin ? 1 : 0; // 4 = Primetime cards (earliest kickoff first, a finished game drops off so the next one moves up), then 3 = a fresh Winners and Losers post // 3 = a fresh Winners and Losers post, pinned above everything for its first 36 hours
   let all = buildPosts().sort((a, b) => rk(b) - rk(a) || (b.ts || 0) - (a.ts || 0) || b.pri - a.pri); const now = nowMs();
   /* After the championship the Live tab holds only the Champion post, the Season Recap and the records poster (the April draft posts replace it later) */
-  if ((TAB_PHASE === 'over' || TAB_PHASE === 'draftday') && all.some(p => /^(champion|season recap|draft day|draft review|draft recap)$/i.test(p.tag || ''))) all = all.filter(p => /^(champion|season recap|draft order|draft day|draft review|draft recap)$/i.test(p.tag || '') || p.key === 'poster-records');
+  if ((TAB_PHASE === 'over' || TAB_PHASE === 'draftday') && all.some(p => /^(champion|season recap|draft day|draft review|draft recap|season projection)$/i.test(p.tag || ''))) all = all.filter(p => /^(champion|season recap|draft order|draft day|draft review|draft recap|season projection)$/i.test(p.tag || '') || p.key === 'poster-records');
   // keep the live Primetime card, then only the 10 newest posts (pinned graphics first)
   const dayKey = new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
   const pinned = all.filter(p => rk(p) === 1).sort((a, b) => b.pri - a.pri), room = Math.max(0, 10 - pinned.length - all.filter(p => rk(p) >= 3).length),
@@ -4774,7 +4785,7 @@ function renderBracket(pm, res, opts) {
   }
   $('raceTable').innerHTML = `<div id="crownShow">${crownShowHTML()}</div>` +
     `<h3>The Crown</h3>${section('w')}<div class="btab">${crownTbl}</div>` +
-    (bm.nodesL.length ? `<h3>The Toilet Bowl</h3><p class="sub" style="text-align:left">${esc(PUNISHMENT_TEXT)}. The manager who scores the fewest points in each game moves on, and whoever scores the fewest in the final pays it.</p>${section('l')}<div id="tbShow">${tbShowHTML()}</div><div class="btab">${tbTbl}</div>` : '');
+    (bm.nodesL.length ? `<h3>The Toilet Bowl</h3><p class="sub" style="text-align:left">${esc(PUNISHMENT_TEXT)}. The manager who scores the fewest points in each game moves on, and whoever scores the fewest in the final pays it.</p>${section('l')}<div class="btab">${tbTbl}</div><div id="tbShow">${tbShowHTML()}</div>` : '');
   $('racePaths').innerHTML = ''; $('racePaths').className = '';
   document.querySelectorAll('#p-race h3').forEach(h => { if (h.textContent === 'Playoff Pathways') h.hidden = true; });
   $('pathSub').textContent = '';
@@ -5316,10 +5327,10 @@ async function loadHistory(league) {
 })();
 const TAB_ALIAS = { matchups: ['week', 'schedSec'], punish: ['history', 'punSec', () => { try { curHist = 'all'; histPicked = true; renderHistory(); } catch (e) {} }] }; // old links to the folded tabs open the tab that now holds them and scroll to the section
 const TAB_PLANS = {
-  reg: ['live', 'picks', 'week', 'standings', 'race', 'managers', 'winnings', 'odds', 'history', 'rules'],
-  po: ['live', 'picks', 'week', 'race', 'winnings', 'odds', 'standings', 'managers', 'history', 'rules'],
-  over: ['live', 'history', 'winnings', 'standings', 'race', 'managers', 'odds', 'rules'], // the long off-season: History and Winnings lead; the Draft tab jumps to the front for the April reveal (see applyTabPlan)
-  draftday: ['live', 'odds', 'standings', 'managers', 'winnings', 'history', 'rules']
+  reg: ['live', 'picks', 'week', 'standings', 'winnings', 'managers', 'odds', 'history', 'rules'], // the Playoff Race tab ('race') only appears in weeks 12 to 14 (see applyTabPlan)
+  po: ['live', 'picks', 'week', 'race', 'winnings', 'managers', 'history', 'rules'],
+  over: ['live', 'odds', 'history', 'winnings', 'managers', 'rules'], // the long off-season: History and Winnings lead; the Draft tab jumps to the front for the April reveal (see applyTabPlan)
+  draftday: ['live', 'odds', 'history', 'winnings', 'managers', 'rules']
 };
 let TAB_HIDDEN = new Set(), TAB_PHASE = '';
 function offseasonWindow(now) { // draft day 6 am and the first NFL game day 6 am (Thursday after Labor Day, or the date Sleeper gives), for the calendar year of "now"
@@ -5348,17 +5359,15 @@ function applyTabPlan() {
     if (!phase || !TAB_PLANS[phase]) return;
     if (ready && !forced) lsSet('fellowship-tabphase', phase);
     let order = TAB_PLANS[phase].slice();
-    if (phase === 'over' && dataReady && Object.keys(teams).length >= 10 && draftOn()) order = ['odds'].concat(order.filter(x => x !== 'odds'));
-    if (phase === 'reg') { // weeks 1 and 2: Managers and Rules move up (keepers, who is who); weeks 12 to 14: the Draft tab (lottery odds) moves up next to Standings
-      const mv = (id, after) => { order = order.filter(x => x !== id); order.splice(order.indexOf(after) + 1, 0, id); };
-      if (ready && liveWeek <= 2) { mv('rules', 'week'); mv('managers', 'week'); }
-      else if (ready && liveWeek >= 12 && liveWeek <= regEnd) mv('odds', 'standings');
-      else if (!ready) { const sv = (lsGet('fellowship-taborder') || '').split(','); if (sv.length === order.length && order.every(x => sv.includes(x))) order = sv; } // before the data is in, keep the order this device saw last time
+    if (phase === 'reg') { // weeks 1-2: Managers moves up; weeks 3-11: the base order; weeks 12-14: Playoff Race and the Draft tab (lottery odds) move up
+      if (ready && liveWeek <= 2) order = ['live', 'picks', 'week', 'managers', 'standings', 'winnings', 'odds', 'history', 'rules'];
+      else if (ready && liveWeek >= 12 && liveWeek <= regEnd) order = ['live', 'picks', 'week', 'race', 'standings', 'odds', 'winnings', 'managers', 'history', 'rules'];
+      else if (!ready) { const sv = (lsGet('fellowship-taborder') || '').split(','); if (sv.length >= 9 && sv.every(x => TAB_PLANS.reg.includes(x) || x === 'race')) order = sv; } // before the data is in, keep the order this device saw last time
       if (ready && !forced) lsSet('fellowship-taborder', order.join());
     }
-    if (prev) order = TAB_PLANS.reg.slice();
+    if (prev) order = TAB_PLANS.reg.concat(['race']);
     const all = Array.from(nav.querySelectorAll('button[data-tab]')), by = {}; all.forEach(b => { by[b.dataset.tab] = b; });
-    const full = order.concat(TAB_PLANS.reg.filter(t => !order.includes(t))), hidden = new Set(full.filter(t => !order.includes(t)));
+    const full = order.concat(TAB_PLANS.reg.concat(['race']).filter(t => !order.includes(t))), hidden = new Set(full.filter(t => !order.includes(t)));
     if (all.map(b => b.dataset.tab).join() !== full.join()) full.forEach(t => { if (by[t]) nav.appendChild(by[t]); });
     all.forEach(b => { b.hidden = hidden.has(b.dataset.tab); });
     const changed = TAB_PHASE !== phase; TAB_HIDDEN = hidden; TAB_PHASE = phase;

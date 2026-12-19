@@ -16,7 +16,7 @@ if (want != null) {
   if (!ok) { frozen = true; console.log(`It is ${h}:xx Eastern, so this schedule entry is skipped.`); }
 }
 // The April 12th draw and April 13th draft posts run even during the off-season freeze.
-const draftRun = /^(0 0 13 4|40 13 13 4|40 13 1-7 9) \*$/.test(sched); // April 12 draw, April 13 posts, and the Labor Day run (the script itself only acts on the day after the draft)
+const draftRun = /^(0 0 13 4|40 13 13 4|40 13 1-7 9|5 10 31 8|5 10 1-6 9|5 10 1-7 9) \*$/.test(sched); // April 12 draw, April 13 posts, the Draft Day post (draft morning), the Draft Recap and the Season Projection (the script itself only acts on the right day)
 if (draftRun) console.log('Draft reveal run: the off-season freeze does not apply.');
 if (!frozen && !draftRun && d && d.since && d.resume) {
   const start = Date.parse(d.since) + 7 * 864e5, resume = Date.parse(d.resume);

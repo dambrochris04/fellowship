@@ -830,20 +830,26 @@ Rules:
 - Roast fantasy football decisions without mercy but fairly, and never joke about health, money struggles or family. Teasing about fandom, quirks and league history is fine. Never quote lines from books or films. No emoji.
 - The private background notes may be used only as light quips, only where it is funny and flows, never listed or repeated word for word.
 - "scene" is one or two sentences describing a funny picture of the end of the draft: a grand Middle-earth style hall after a long feast, draft boards and scrolls scattered, ten managers reacting (some celebrating, some in despair). Family friendly, no text or lettering, no exact film characters.`;
-const draftReviewSystem = kind => `You are the fact-checking editor for the blog of a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme). You get the FACTS (the only source of truth) and a draft of ${kind === 'order' ? 'the Draft Order post, written right after the lottery and before the draft' : 'the Draft Recap post, written after the whole draft was finished'}. Check it and return the final version.
+const REVIEW_KIND = {
+  order: { what: 'the Draft Order post, written right after the lottery and before the draft', fact: 'Make sure traded picks are handled right: a manager does NOT get picks they traded away, and the new owner gets them.', two: 'No real NFL player names and no predictions about which players get drafted: remove them.', len: 'between 1,500 and 1,580 words (never under 1,450)', scene: 'a grand Middle-earth style hall with a giant lottery drum and numbered banners (no people described)' },
+  day: { what: 'the Draft Day post, written on the morning of the draft', fact: 'Make sure traded picks and keepers are handled right: a manager does NOT get picks they traded away, and the new owner gets them. Claims about players may rest only on position, NFL team, Sleeper rank and keeper status.', two: 'Every one of the ten managers must be covered. Predictions are fine if they rest on the facts and are clearly predictions.', len: 'between 1,000 and 1,080 words (never under 950)', scene: 'a grand Middle-earth style hall at dawn before the draft, a huge draft board and scrolls ready, ten seats waiting' },
+  recap: { what: 'the Draft Recap post, written after the whole draft was finished', fact: 'Judgments about picks must rest only on round, pick number, position, keeper status and Sleeper rank; remove claims about stats, injuries, age or talent.', two: 'Every manager must be covered and get a letter grade.', len: 'between 2,000 and 2,080 words (never under 1,930)', scene: 'a grand Middle-earth style hall after the draft, ten managers reacting, some celebrating and some in despair' },
+  projection: { what: 'the Season Projection post, written the day before the NFL season starts', fact: 'Judgments about rosters may rest only on the roster lists, positions, NFL teams, Sleeper ranks, roster strength numbers, last season finishes and Week 1 matchups in the facts; remove claims about stats, injuries, age, schedules or talent that are not there.', two: 'Every one of the ten managers must be covered and appear in the projected order, and the projected order must follow the roster strength order in the facts unless the post gives a reason from the facts.', len: 'between 1,500 and 1,580 words (never under 1,430)', scene: 'a grand Middle-earth style war room on the eve of a great journey, a big map table with ten banners, ten managers studying it' }
+};
+const draftReviewSystem = kind => { const K = REVIEW_KIND[kind]; return `You are the fact-checking editor for the blog of a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme). You get the FACTS (the only source of truth) and a draft of ${K.what}. Check it and return the final version.
 Check and fix:
-1. Every name, slot, round, pick number, owner, trade and history claim must be in the facts and correct. Fix or remove anything wrong or unsupported. Never add a fact that is not in the facts. ${kind === 'order' ? 'Make sure traded picks are handled right: a manager does NOT get picks they traded away, and the new owner gets them.' : 'Judgments about picks must rest only on round, pick number, position, keeper status and Sleeper rank; remove claims about stats, injuries, age or talent.'}
-2. ${kind === 'order' ? 'No real NFL player names and no predictions about which players get drafted: remove them.' : 'Every manager must be covered and get a letter grade.'}
+1. Every name, slot, round, pick number, owner, trade, roster and history claim must be in the facts and correct. Fix or remove anything wrong or unsupported. Never add a fact that is not in the facts. ${K.fact}
+2. ${K.two}
 3. No jokes about health, money struggles or family. No quotes from books or films. Private background notes may appear only as light quips, never word for word.
 4. It must stay savage and very funny about fantasy football decisions. Tighten flat, repetitive or confusing writing.
-5. Length: ${kind === 'order' ? 'between 1,500 and 1,580 words (never under 1,450)' : 'between 2,000 and 2,080 words (never under 1,930)'}, plain text, paragraphs separated by a blank line, no bullets, no bold.
-6. Rewrite "scene" as one or two sentences describing ONLY the setting of a funny picture that matches the final post: ${kind === 'order' ? 'a grand Middle-earth style hall with a giant lottery drum and numbered banners (no people described)' : 'a grand Middle-earth style hall after the draft, ten managers reacting, some celebrating and some in despair'}. Family friendly, no text or lettering, no exact film characters.
-Return ONLY one JSON object, no commentary, no code fences: {"head":"headline","body":"paragraphs separated by a blank line","scene":"...","changes":"one sentence on what you fixed, or none"}`;
+5. Length: ${K.len}, plain text, paragraphs separated by a blank line, no bullets, no bold.
+6. Rewrite "scene" as one or two sentences describing ONLY the setting of a funny picture that matches the final post: ${K.scene}. Family friendly, no text or lettering, no exact film characters.
+Return ONLY one JSON object, no commentary, no code fences: {"head":"headline","body":"paragraphs separated by a blank line","scene":"...","changes":"one sentence on what you fixed, or none"}`; };
 async function draftAiPost({ label, system, kind, ask, facts, lo, hi, minParas }) {
   const check = x => {
     if (!x || !x.head || typeof x.body !== 'string') throw new Error('missing head or body');
     const body = x.body.replace(/\*\*/g, '').trim(), w = body.split(/\s+/).length;
-    if (w < lo || w > hi) throw new Error(`the post is ${w} words, wanted ${kind === 'order' ? '1,500 to 1,580' : '2,000 to 2,080'} (never under ${lo})`);
+    if (w < lo || w > hi) throw new Error(`the post is ${w} words, wanted at least ${lo} and at most ${hi}`);
     if (body.split(/\n\s*\n/).length < minParas) throw new Error('needs more paragraphs, separated by blank lines');
     if (typeof x.scene !== 'string' || x.scene.length < 20) throw new Error('missing scene');
     return { head: String(x.head).trim(), body, scene: x.scene.trim() };
@@ -870,6 +876,24 @@ function saveDraftExtra(entries) {
   const keys = new Set(entries.map(x => x.key));
   fs.writeFileSync('draftextra.json', JSON.stringify(entries.concat(a.filter(x => !keys.has(x.key))), null, 1) + '\n');
 }
+const DAYSYSTEM = `You write ONE blog post for the website of a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme): the DRAFT DAY post, published on the morning of the league's draft. You are a savage, very funny league columnist.
+Rules:
+- Return ONLY one JSON object, no commentary, no code fences: {"head":"headline","body":"paragraph one\\n\\nparagraph two","scene":"..."}.
+- The body is 1,000 to 1,080 words (never under 950), 10 to 13 paragraphs, no bullet lists, no bold, no section labels.
+- Set the scene for tonight: the draft order, who picks where (accounting for every traded pick, so say who really holds the early picks), what the keepers already locked in mean for the board, which managers have the most to prove, and bold predictions for how each manager will approach the draft. Cover all ten managers.
+- Use ONLY the facts given. Judge players only by position, NFL team, Sleeper rank and keeper status. Never invent a pick, a trade or a keeper. Predictions are fine if clearly predictions.
+- Roast fantasy football decisions without mercy but fairly, and never joke about health, money struggles or family. Teasing about fandom, quirks and league history is fine. Never quote lines from books or films. No emoji.
+- The private background notes may be used only as light quips, only where it is funny and flows, never listed or repeated word for word.
+- "scene" is one or two sentences describing a funny picture of the morning of the draft: a grand Middle-earth style hall at dawn, a huge draft board, scrolls and ten empty seats waiting. Family friendly, no text or lettering, no exact film characters.`;
+const PROJSYSTEM = `You write ONE long blog post for the website of a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme): the SEASON PROJECTION, published the day before the NFL season starts. You are a savage, very funny league columnist.
+Rules:
+- Return ONLY one JSON object, no commentary, no code fences: {"head":"headline","body":"paragraph one\\n\\nparagraph two","scene":"..."}.
+- The body is 1,500 to 1,580 words (never under 1,430), 13 to 17 paragraphs, no bullet lists, no bold, no section labels.
+- Project the whole season. Give a projected finish order for all ten managers, from first to tenth, following the ROSTER STRENGTH ORDER in the facts (you may swap two neighbors only if you give a reason from the facts). Every manager gets real attention: what their roster is built on, where it is thin, and a prediction. Name the projected champion, the runner-up, the manager most likely to take the Toilet Bowl punishment, one surprise team and one disappointment. Mention how each manager did last season where the facts give it. Preview the Week 1 matchups when the facts list them.
+- Use ONLY the facts given: rosters, positions, NFL teams, Sleeper ranks, the roster strength numbers, last season's finishes and Week 1 matchups. Do NOT claim anything about a player's stats, injuries, age, schedule or talent beyond that. Never invent a player or a result. Predictions are fine because this is a projection, but say they are predictions.
+- Roast fantasy football decisions without mercy but fairly, and never joke about health, money struggles or family. Teasing about fandom, quirks and league history is fine. Never quote lines from books or films. No emoji.
+- The private background notes may be used only as light quips, only where it is funny and flows, never listed or repeated word for word.
+- "scene" is one or two sentences describing a funny picture on the eve of the season: a grand Middle-earth style war room with a big map table, ten banners and ten managers studying it. Family friendly, no text or lettering, no exact film characters.`;
 // the schedule runs every day of the possible draft week; only the real draft day (the Sunday before Labor Day) and the day after do anything
 function draftWeekCheck(mode) {
   if (process.env.GITHUB_EVENT_NAME !== 'schedule') return true; // a run started by hand always goes ahead
@@ -879,6 +903,82 @@ function draftWeekCheck(mode) {
   const ok = mode === 'preview' ? today.getTime() === draft.getTime() : today.getTime() === labor.getTime();
   if (!ok) console.log(`Today is not ${mode === 'preview' ? 'draft day' : 'the day after the draft'}: nothing to do.`);
   return ok;
+}
+async function draftDayWrite() { // the Draft Day post: ONE 1,000-word post on the morning of the draft, with one picture
+  if (!draftWeekCheck('preview')) return;
+  let o; try { o = JSON.parse(fs.readFileSync('draft-order.json', 'utf8')); } catch { throw new Error('draft-order.json is missing'); }
+  const info = await withPage(page => page.evaluate(() => ({ lid: LEAGUE_ID, teams: Object.fromEntries(Object.entries(teams).map(([id, t]) => [id, t.name])) })));
+  const get = async u => { const r = await fetch('https://api.sleeper.app/v1' + u); if (!r.ok) throw new Error('Sleeper said ' + r.status + ' for ' + u); return r.json(); };
+  let keep = '';
+  try {
+    const d = (await get(`/league/${info.lid}/drafts`)).sort((a, b) => (b.start_time || 0) - (a.start_time || 0))[0];
+    if (d) {
+      const picks = (await get(`/draft/${d.draft_id}/picks`)).filter(p => p.is_keeper && info.teams[p.roster_id]);
+      if (picks.length) { let pdb = {}; try { pdb = await get('/players/nfl'); } catch {} keep = `\n\nKEEPERS ALREADY LOCKED IN ON SLEEPER:\n` + picks.map(p => { const m = p.metadata || {}, r = (pdb[p.player_id] || {}).search_rank; return `${info.teams[p.roster_id]} keeps ${[m.first_name, m.last_name].filter(Boolean).join(' ')} (${m.position || '?'}, ${m.team || '?'}) in round ${p.round}${r && r < 1500 ? `, Sleeper rank ${r}` : ''}`; }).join('\n'); }
+    }
+  } catch (e) { console.warn('keepers unavailable:', e.message.slice(0, 100)); }
+  let brief = await withPage(async page => { await page.evaluate(x => { DRAFT_ORDER = x; }, o); return page.evaluate(() => draftBrief()); });
+  if (process.env.MANAGER_NOTES) brief += '\n\n' + process.env.MANAGER_NOTES.trim();
+  const facts = `${brief}${keep}`;
+  const post = await draftAiPost({ label: 'the Draft Day post', system: DAYSYSTEM, kind: 'day', ask: `Write the Draft Day post covering all ten managers.\n\n${facts}`, facts, lo: 950, hi: 1250, minParas: 9 });
+  let file = '';
+  if (process.env.OPENAI_API_KEY) {
+    try {
+      const refs = MANAGER_NAMES.map(n => [n, costumeRef(n)]).filter(x => x[1]);
+      const scene = post.scene + (refs.length ? ' The managers shown are ' + refs.map((x, i) => `${x[0]} (the costumed character in attached picture ${i + 1})`).join(', ') + '.' : '');
+      const png = await makeImage(scene + ' ' + styleFor(47, 1), refs.map(x => x[1]));
+      fs.mkdirSync('posters', { recursive: true }); file = `posters/draft-day-${o.year}.jpg`; toJpg(png, file, 1400); console.log('made', file);
+    } catch (e) { console.warn('Draft Day picture skipped:', e.message.slice(0, 150)); }
+  }
+  saveDraftExtra([{ key: `draftday-${o.year}`, year: String(o.year), kind: 'day', tag: 'Draft Day', pick: 0, managers: [], head: post.head, body: post.body, scene: post.scene, file, date: new Date(Date.now() - 60000).toISOString() }]);
+  console.log(`wrote the Draft Day post for ${o.year}: ${post.body.split(/\s+/).length} words`);
+}
+async function projectionWrite() { // the Season Projection: ONE 1,500-word post the day before the NFL season starts (the Thursday after Labor Day)
+  const et = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' })), y = et.getFullYear();
+  const lab = new Date(Date.UTC(y, 8, 1)); while (lab.getUTCDay() !== 1) lab.setUTCDate(lab.getUTCDate() + 1);
+  const opener = new Date(y, 8, lab.getUTCDate() + 3), today = new Date(y, et.getMonth(), et.getDate());
+  if (process.env.GITHUB_EVENT_NAME === 'schedule' && today.getTime() !== opener.getTime() - 864e5) { console.log('Today is not the day before the NFL opener: nothing to do.'); return; }
+  const info = await withPage(page => page.evaluate(() => ({ lid: LEAGUE_ID, teams: Object.fromEntries(Object.entries(teams).map(([id, t]) => [id, t.name])) })));
+  const get = async u => { const r = await fetch('https://api.sleeper.app/v1' + u); if (!r.ok) throw new Error('Sleeper said ' + r.status + ' for ' + u); return r.json(); };
+  const lg = await get(`/league/${info.lid}`), year = String(lg.season || y);
+  let ex = []; try { ex = JSON.parse(fs.readFileSync('draftextra.json', 'utf8')); } catch {}
+  if (process.env.GITHUB_EVENT_NAME === 'schedule' && ex.some(x => x.key === `seasonproj-${year}`)) { console.log('The Season Projection is already written.'); return; }
+  const rosters = await get(`/league/${info.lid}/rosters`), pdb = await get('/players/nfl');
+  const rk = p => { const r = (pdb[p] || {}).search_rank; return r && r < 1500 ? r : null; }, val = p => { const r = rk(p); return r ? Math.max(0, 320 - r) : 0; };
+  const nameOf = p => { const x = pdb[p] || {}; return x.full_name || [x.first_name, x.last_name].filter(Boolean).join(' ') || 'unknown'; };
+  const teams = rosters.filter(r => info.teams[r.roster_id]).map(r => {
+    const pl = (r.players || []).filter(p => pdb[p] && ['QB', 'RB', 'WR', 'TE'].includes(pdb[p].position)), by = pos => pl.filter(p => pdb[p].position === pos).sort((a, b) => val(b) - val(a));
+    const qb = by('QB').slice(0, 1), rb = by('RB').slice(0, 2), wr = by('WR').slice(0, 3), te = by('TE').slice(0, 1), used = new Set([].concat(qb, rb, wr, te));
+    const flex = pl.filter(p => !used.has(p) && ['RB', 'WR', 'TE'].includes(pdb[p].position)).sort((a, b) => val(b) - val(a)).slice(0, 1); flex.forEach(p => used.add(p));
+    const starters = [].concat(qb, rb, wr, te, flex), bench = pl.filter(p => !used.has(p)).sort((a, b) => val(b) - val(a)).slice(0, 4);
+    const fmt = p => `${nameOf(p)} (${pdb[p].position}, ${pdb[p].team || 'FA'}${rk(p) ? `, rank ${rk(p)}` : ', unranked'})`;
+    return { id: r.roster_id, owner: r.owner_id, name: info.teams[r.roster_id], strength: starters.reduce((t, p) => t + val(p), 0), starters: starters.map(fmt), bench: bench.map(fmt), thin: [qb.length ? '' : 'QB', rb.length < 2 ? 'RB' : '', wr.length < 3 ? 'WR' : '', te.length ? '' : 'TE'].filter(Boolean) };
+  }).sort((a, b) => b.strength - a.strength);
+  if (teams.length < 10) throw new Error('only ' + teams.length + ' teams found');
+  let last = '';
+  try {
+    if (lg.previous_league_id) {
+      const pr = (await get(`/league/${lg.previous_league_id}/rosters`)).map(r => ({ owner: r.owner_id, w: r.settings.wins || 0, l: r.settings.losses || 0, pf: (r.settings.fpts || 0) + (r.settings.fpts_decimal || 0) / 100 })).sort((a, b) => b.w - a.w || b.pf - a.pf);
+      last = '\n\nLAST SEASON\'S REGULAR-SEASON FINISH:\n' + teams.map(t => { const i = pr.findIndex(x => x.owner === t.owner); return i < 0 ? `${t.name}: no record` : `${t.name}: finished ${i + 1} of ${pr.length} (${pr[i].w}-${pr[i].l}, ${pr[i].pf.toFixed(1)} points)`; }).join('\n');
+    }
+  } catch (e) { console.warn('last season unavailable:', e.message.slice(0, 100)); }
+  let wk1 = '';
+  try { const m = await get(`/league/${info.lid}/matchups/1`), g = {}; m.forEach(x => { if (x.matchup_id != null) (g[x.matchup_id] = g[x.matchup_id] || []).push(info.teams[x.roster_id]); }); const L = Object.values(g).filter(a => a.length === 2); if (L.length) wk1 = '\n\nWEEK 1 MATCHUPS:\n' + L.map(a => `${a[0]} vs ${a[1]}`).join('\n'); } catch {}
+  const board = 'ROSTER STRENGTH ORDER (strongest first; the number is the sum of 9 starting slots, each worth 320 minus the player\'s Sleeper rank, a rough guide only):\n' + teams.map((t, i) => `${i + 1}. ${t.name}: strength ${t.strength}. Starters: ${t.starters.join('; ')}. Best bench: ${t.bench.join('; ') || 'none'}.${t.thin.length ? ' THIN AT: ' + t.thin.join(', ') + '.' : ''}`).join('\n');
+  const notes = process.env.MANAGER_NOTES ? '\n\n' + process.env.MANAGER_NOTES.trim() : '';
+  const facts = `THE ${year} SEASON STARTS TOMORROW. The league is a 1 QB, 2 RB, 3 WR, 1 TE, 1 FLEX keeper league with 10 teams; the top 6 make the playoffs (top 2 get byes) and the Toilet Bowl punishment is 18 holes caddying for the champion.\n\n${board}${last}${wk1}${notes}`;
+  const post = await draftAiPost({ label: 'the Season Projection', system: PROJSYSTEM, kind: 'projection', ask: `Write the Season Projection covering all ten managers.\n\n${facts}`, facts, lo: 1430, hi: 1800, minParas: 12 });
+  let file = '';
+  if (process.env.OPENAI_API_KEY) {
+    try {
+      const refs = MANAGER_NAMES.map(n => [n, costumeRef(n)]).filter(x => x[1]);
+      const scene = post.scene + (refs.length ? ' The managers shown are ' + refs.map((x, i) => `${x[0]} (the costumed character in attached picture ${i + 1})`).join(', ') + '.' : '');
+      const png = await makeImage(scene + ' ' + styleFor(53, 2), refs.map(x => x[1]));
+      fs.mkdirSync('posters', { recursive: true }); file = `posters/season-projection-${year}.jpg`; toJpg(png, file, 1400); console.log('made', file);
+    } catch (e) { console.warn('Season Projection picture skipped:', e.message.slice(0, 150)); }
+  }
+  saveDraftExtra([{ key: `seasonproj-${year}`, year, kind: 'projection', tag: 'Season Projection', pick: 0, managers: [], head: post.head, body: post.body, scene: post.scene, file, date: new Date(Date.now() - 60000).toISOString() }]);
+  console.log(`wrote the Season Projection for ${year}: ${post.body.split(/\s+/).length} words`);
 }
 async function draftReviewWrite() { // the Draft Recap: ONE 2,000-word post on the finished draft, with one picture (written the day after the draft)
   if (!draftWeekCheck('review')) return;
@@ -974,7 +1074,8 @@ async function main() {
   if (process.env.DRAFT_MODE === 'chars') return charsStep();
   if (process.env.DRAFT_MODE === 'draw') return draftDraw();
   if (process.env.DRAFT_MODE === 'posts') return draftWrite();
-  if (process.env.DRAFT_MODE === 'preview') { console.log('The Draft Day post has been retired.'); return; }
+  if (process.env.DRAFT_MODE === 'preview' || process.env.DRAFT_MODE === 'day') return draftDayWrite();
+  if (process.env.DRAFT_MODE === 'projection') return projectionWrite();
   if (process.env.DRAFT_MODE === 'review') return draftReviewWrite();
   return weeklyRun();
 }
