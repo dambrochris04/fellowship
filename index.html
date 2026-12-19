@@ -3802,16 +3802,16 @@ function teaserOf(p) {
   return t && t.toLowerCase() !== plain(p.head).toLowerCase() && t.toLowerCase() !== h.toLowerCase() ? `<p class="tz">${esc(t)}</p>` : '';
 }
 function renderLive() {
-  const rk = p => p.wl ? 3 : p.tag === 'Primetime' ? 2 : p.pin ? 1 : 0; // 3 = a fresh Winners and Losers post, pinned above everything for its first 36 hours
+  const rk = p => p.tag === 'Primetime' ? 4 : p.wl ? 3 : p.pin ? 1 : 0; // 4 = Primetime cards (earliest kickoff first, a finished game drops off so the next one moves up), then 3 = a fresh Winners and Losers post // 3 = a fresh Winners and Losers post, pinned above everything for its first 36 hours
   let all = buildPosts().sort((a, b) => rk(b) - rk(a) || (b.ts || 0) - (a.ts || 0) || b.pri - a.pri); const now = nowMs();
   /* After the championship the Live tab holds only the Champion post, the Season Recap and the records poster (the April draft posts replace it later) */
   if ((TAB_PHASE === 'over' || TAB_PHASE === 'draftday') && all.some(p => /^(champion|season recap|draft day|draft review|draft recap)$/i.test(p.tag || ''))) all = all.filter(p => /^(champion|season recap|draft order|draft day|draft review|draft recap)$/i.test(p.tag || '') || p.key === 'poster-records');
   // keep the live Primetime card, then only the 10 newest posts (pinned graphics first)
   const dayKey = new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
-  const pinned = all.filter(p => rk(p) === 1).sort((a, b) => b.pri - a.pri), room = Math.max(0, 10 - pinned.length - all.filter(p => rk(p) === 2 || rk(p) === 3).length),
+  const pinned = all.filter(p => rk(p) === 1).sort((a, b) => b.pri - a.pri), room = Math.max(0, 10 - pinned.length - all.filter(p => rk(p) >= 3).length),
     lows = all.filter(p => rk(p) === 0 && p.low), mains = all.filter(p => rk(p) === 0 && !p.low), nLow = Math.min(lows.length, Math.max(Math.min(4, lows.length), room - mains.length)),
     rest = mains.slice(0, Math.max(0, room - nLow)).concat(lows.slice(0, nLow));
-  const P = all.filter(p => rk(p) === 3).concat(all.filter(p => rk(p) === 2), pinned, rest);
+  const P = all.filter(p => rk(p) === 4).concat(all.filter(p => rk(p) === 3), pinned, rest);
   $('liveDate').textContent = `Week ${liveWeek}, ` + new Date(now).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
   const live = (NFL || []).some(e => e.state === 'in');
   $('liveBadge').innerHTML = live ? '<span class="livebadge on"><i></i>Live now</span>' : `<span class="livebadge off"><i></i>Updated ${new Date(now).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>`;
