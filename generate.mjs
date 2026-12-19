@@ -424,7 +424,7 @@ async function themesStep() {
   }
 }
 // ---- Primetime "Winners & Losers": after each finished primetime or holiday game, Claude writes a ~1,000-word fantasy post about who beat or missed Sleeper's projections in that game, with an AI picture. Saved in winners.json (the Live tab shows each for 36 hours; the file keeps them for the league's memory). ----
-const WLSYSTEM = `You write ONE live-blog post for the website of a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme). The post is "Primetime Winners and Losers": it is about ONE finished NFL primetime or holiday game and what it did to the league's fantasy managers.
+const WLSYSTEM = `You write ONE live-blog post for the website of a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme). The post is "Primetime Winners and Losers": it is a next-morning wrap-up of the NFL game or games played on ONE day that are not Sunday-afternoon games (Thursday, Friday, Saturday, Sunday night, Monday night or holiday games). When the FACTS list several games, cover them together as one post and say which game each player or moment came from. It covers what those games did to the league's fantasy managers.
 How to write it:
 - Use ONLY the numbers in the FACTS. Never invent a stat, a score, a projection or a player. Every player's real points and Sleeper projection are given.
 - Winners and losers come in many kinds. Use whichever kinds the FACTS support and pick the 7 to 9 most interesting, and label them in the writing (for example "Winner: ..." and "Loser: ..."):
@@ -432,13 +432,13 @@ How to write it:
   LOSERS: a player who missed his projection by the most; a dud (a starter with a tiny score, especially next to a big projection); bench regret, meaning a manager who left a big scorer on the bench (say what the player scored and, when given, what the player he started instead scored); a manager who lost ground on his matchup opponent from this game.
   Give the biggest gaps the most space, and say the real numbers (points, projection, margin).
 - Also say what the game did to each manager's matchup this week (who gained ground, who is in trouble, who still has players to play), using the matchup context in the FACTS.
-- Structure: a hook paragraph about the game itself, then the winners, then the losers, then a short bench-regret paragraph if the FACTS have bench scorers, then what it means for the rest of the week. Paragraphs separated by a blank line, 11 to 14 paragraphs.
+- Structure: a hook paragraph about the game or games themselves, then the winners, then the losers, then a short bench-regret paragraph if the FACTS have bench scorers, then what it means for the rest of the week. Paragraphs separated by a blank line, 11 to 14 paragraphs.
 - Length: between 1,000 and 1,080 words, 11 to 14 paragraphs. Never under 950.
 - Voice: a funny, opinionated league columnist with a light Lord of the Rings flavor. Do not quote the books or films. Be savage only about fantasy decisions and fantasy results. Never joke about anyone's health, money, family or personal life. Be respectful to real NFL players: joke about their fantasy production, never about them as people, and be gentle if a player left hurt.
 - Call managers by the first names given, exactly. Do not use any league notes or personal details.
-- Return ONLY one JSON object, no commentary, no code fences: {"head":"punchy headline that names the game","body":"paragraphs separated by a blank line","scene":"one or two sentences describing a picture","gist":"up to 70 words with the key facts, for the league's memory"}.
-- "scene": a funny cartoon in a Middle-earth style setting with a football tied to this game. Call the two managers only "the winner" (the biggest winner: celebrating in golden sunlight, and the only one who gets any victory prop such as a golden ring, trophy or laurel crown) and "the loser" (the biggest loser: slumped and being rained on by a small storm cloud, with no prize or trophy). Never swap those two roles. No text, no letters, no logos, no real players' faces, no named movie characters.`;
-const WLCHECK = `You are the fact-checker and editor of ONE fantasy football post. Compare the DRAFT to the FACTS. Fix any number, name, score or claim that the FACTS do not support; remove anything invented; keep the voice, the length (650 to 750 words) and the structure. Make sure no joke touches anyone's health, money, family or personal life. Return ONLY one JSON object: {"head":"...","body":"...","scene":"...","gist":"...","changes":"one sentence on what you changed, or none"}.`;
+- Return ONLY one JSON object, no commentary, no code fences: {"head":"punchy headline that names the game or the night","body":"paragraphs separated by a blank line","scene":"one or two sentences describing a picture","gist":"up to 70 words with the key facts, for the league's memory"}.
+- "scene": a funny cartoon in a Middle-earth style setting with a football. Call the two managers only "the winner" (the biggest winner: celebrating in golden sunlight, and the only one who gets any victory prop such as a golden ring, trophy or laurel crown) and "the loser" (the biggest loser: slumped and being rained on by a small storm cloud, with no prize or trophy). Never swap those two roles. No text, no letters, no logos, no real players' faces, no named movie characters.`;
+const WLCHECK = `You are the fact-checker and editor of ONE fantasy football post. Compare the DRAFT to the FACTS. Fix any number, name, score or claim that the FACTS do not support; remove anything invented; keep the voice, the length (1,000 to 1,080 words) and the structure. Make sure no joke touches anyone's health, money, family or personal life. Return ONLY one JSON object: {"head":"...","body":"...","scene":"...","gist":"...","changes":"one sentence on what you changed, or none"}.`;
 async function winnersPicture(scene, win, lose, styleN, styleK, file) { // win and lose are manager names (or null); the costumed characters are attached in that order and the prompt pins each role to its picture
   const refs = [win, lose].map(n => n && costumeRef(n) ? [n, costumeRef(n)] : null);
   const have = refs.filter(Boolean);
@@ -490,7 +490,10 @@ async function primetimeStep() {
     } catch (e) { console.warn('ESPN scoreboard problem:', e.message.slice(0, 160)); } const r = await page.evaluate(() => { const f = primetimeFacts(); return { f, dbg: f.dbg }; }); console.log('Primetime check: ' + r.dbg); return r.f; }); } catch (e) { console.warn('could not read the primetime games:', e.message.slice(0, 160)); return; }
   let all = []; try { all = JSON.parse(fs.readFileSync('winners.json', 'utf8')); if (!Array.isArray(all)) all = []; } catch {}
   const have = new Set(all.map(x => x.key));
-  const todo = games.filter(g => !have.has(`${g.season}-${g.week}-${g.id}`) && g.rows.length);
+  // One post per game day, written the morning after: every primetime, holiday and other non-Sunday game played on the same Eastern day is covered together.
+  const todayET = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), byDay = {};
+  games.filter(g => g.day && g.day < todayET && !have.has(`${g.season}-${g.week}-${g.id}`)).forEach(g => { (byDay[g.day] = byDay[g.day] || []).push(g); });
+  const todo = Object.keys(byDay).sort().map(day => { const gs = byDay[day], mg = {}; gs.forEach(x => Object.assign(mg, x.mg)); return { id: 'd' + day, day, season: gs[0].season, week: gs[0].week, tag: gs.length === 1 ? gs[0].tag : 'Primetime', games: gs, away: gs[0].away, home: gs[0].home, rows: [].concat(...gs.map(x => x.rows)), bench: [].concat(...gs.map(x => x.bench)), mg }; }).filter(g => g.rows.length && !have.has(`${g.season}-${g.week}-${g.id}`));
   if (!todo.length) { console.log('No new finished primetime games to write about.'); return; }
   for (const g of todo) {
     const key = `${g.season}-${g.week}-${g.id}`, f1 = x => Number(x).toFixed(1);
@@ -508,7 +511,7 @@ async function primetimeStep() {
       const ranked = Object.entries(score).sort((a, b) => b[1] - a[1]);
       const topHaul = g.rows.slice().sort((a, b) => b.pts - a.pts).slice(0, 4), duds = g.rows.filter(r => r.pts <= 4 && (r.proj == null || r.proj >= 8)).sort((a, b) => a.pts - b.pts).slice(0, 4);
       const sg = x => (x >= 0 ? '+' : '') + f1(x);
-      const facts = [`GAME: ${g.away.name} ${g.away.score} at ${g.home.name} ${g.home.score}, final. ${g.tag === 'Primetime' ? 'A primetime game' : g.tag + ' game'}${g.tv ? ' on ' + g.tv : ''}. Season ${g.season}, Week ${g.week}.`,
+      const facts = [`GAMES PLAYED ON ${g.day} (all finished; write about them together as one night/day of football): ${g.games.map(x => `${x.away.name} ${x.away.score} at ${x.home.name} ${x.home.score}${x.tag && x.tag !== 'Primetime' ? ' (' + x.tag + ')' : ''}${x.tv ? ' on ' + x.tv : ''}`).join('; ')}. Season ${g.season}, Week ${g.week}.`,
         `LEAGUE STARTERS IN THIS GAME (every one):\n${g.rows.slice().sort((a, b) => (gap(b) ?? -99) - (gap(a) ?? -99)).map(line).join('\n')}`,
         `NET FOR EACH MANAGER vs SLEEPER'S PROJECTIONS (actual minus projection, summed over their starters in this game): ${Object.entries(net).sort((a, b) => b[1] - a[1]).map(([n, v]) => `${n} ${sg(v)}`).join('; ') || 'not available'}`,
         `BIGGEST RAW HAULS: ${topHaul.map(r => `${r.name} (${r.mgr}) ${f1(r.pts)}`).join('; ') || 'none'}`,
@@ -542,7 +545,7 @@ async function primetimeStep() {
         } catch (e) { console.warn('winners picture skipped:', e.message.slice(0, 150)); }
       }
       const managers = ranked.length > 1 ? [ranked[0][0], ranked[ranked.length - 1][0]] : ranked.map(x => x[0]);
-      all.unshift({ key, season: String(g.season), week: g.week, tag: 'Winners & Losers', game: `${g.away.name} at ${g.home.name}`, head: post.head, body: post.body, gist: post.gist, scene: post.scene, file, managers, ig: caps.ig || '', teaser: caps.teaser || '', date: new Date(Date.now() - 60000).toISOString() });
+      all.unshift({ key, season: String(g.season), week: g.week, tag: 'Winners & Losers', game: g.games.map(x => `${x.away.name} at ${x.home.name}`).join('; '), head: post.head, body: post.body, gist: post.gist, scene: post.scene, file, managers, ig: caps.ig || '', teaser: caps.teaser || '', date: new Date(Date.now() - 60000).toISOString() });
       fs.writeFileSync('winners.json', JSON.stringify(all, null, 1) + '\n'); console.log('wrote the winners and losers post for ' + key);
     } catch (e) { console.warn('winners post skipped for', key, ':', e.message.slice(0, 200)); }
   }
