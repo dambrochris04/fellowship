@@ -4392,8 +4392,11 @@ async function shareLink(url, title, btn, wizard) {
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-sharepage]'); if (!b) return; e.preventDefault(); const k = b.dataset.sharepage, base = location.origin + location.pathname;
   if (k === 'picks') shareLink(base + '#picks', "Gandalf's Pick of the week", b); else shareLink(base + '#mgr=' + encodeURIComponent(k), k + ' in The Return of the Fellowship', b); });
+const shareSlug = k => String(k).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
 async function sharePost(key, btn) {
-  const p = buildPosts().find(x => x.key === key), url = location.origin + location.pathname + '#post=' + encodeURIComponent(key);
+  const p = buildPosts().find(x => x.key === key); let url = location.origin + location.pathname + '#post=' + encodeURIComponent(key);
+  /* a post with a picture has a small share page (written by the job) so the pasted link shows that graphic; use it when it exists */
+  if (p && p.img) { try { const sp = location.origin + location.pathname.replace(/[^/]*$/, '') + 's/' + shareSlug(key) + '.html', r = await fetch(sp, { method: 'HEAD', cache: 'no-store' }); if (r.ok) url = sp; } catch (e) {} }
   const title = p ? plainText(p.hook || p.head) : 'The Return of the Fellowship', text = p ? title + ' - The Return of the Fellowship' : title;
   try { if (navigator.share) { const d = { title, text, url }; await navigator.share(d); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   let ok = false; try { await navigator.clipboard.writeText(url); ok = true; } catch (e) {}

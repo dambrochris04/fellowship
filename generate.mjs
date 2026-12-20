@@ -307,14 +307,14 @@ export async function comicStep(comics, week, now = Date.now()) {
 }
 
 // ---- April draft reveal: DRAFT_MODE=draw (April 12th) writes draft-order.json; DRAFT_MODE=posts (April 13th) writes draftposts.json ----
-async function withPage(fn) {
+async function withPage(fn, query = '') {
   const html = fs.readFileSync('index.html');
   const srv = http.createServer((q, r) => { const js = /^\/(stories|snapshots|predictions|injuries|posters|writeups|draft-order|draftposts|draftextra|matchup-notes|winners)\.json/.test(q.url); r.setHeader('Content-Type', js ? 'application/json' : 'text/html'); r.end(js ? '[]' : html); });
   await new Promise(ok => srv.listen(0, ok));
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
-    await page.goto(`http://localhost:${srv.address().port}/`);
+    await page.goto(`http://localhost:${srv.address().port}/${query}`);
     await page.waitForFunction(() => typeof drawLottery === 'function' && typeof SEASON_RESULTS !== 'undefined' && SEASON_RESULTS[SEASON] && typeof TPICKS !== 'undefined' && TPICKS !== null, null, { timeout: 120000 });
     await page.waitForTimeout(2000);
     return await fn(page);
@@ -686,6 +686,27 @@ async function charsStep() {
 }
 // Posts to a Discord channel so it can be copied into the group chat. Needs the DISCORD_WEBHOOK secret.
 const siteUrl = () => { const repo = process.env.GITHUB_REPOSITORY || ''; return process.env.SITE_URL || (repo ? `https://${repo.split('/')[0]}.github.io/${repo.split('/')[1]}/` : ''); };
+/* Share pages: a tiny page per post with a picture, so a pasted link (iMessage, Discord and so on) shows that post's graphic and headline instead of the site banner. Opening the link goes straight to the post. Written into the s/ folder; never deleted, so old links keep working. */
+const shareSlug = k => String(k).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
+async function sharePages() {
+  try {
+    const base = siteUrl(); if (!base) { console.log('share pages skipped: no site address'); return; }
+    const posts = await withPage(page => page.evaluate(() => buildPosts().filter(p => p.key && p.img).map(p => { const m = String(p.img).match(/src="([^"]+)"/); return { key: p.key, src: m ? m[1].replace(/&amp;/g, '&') : '', title: plainText(p.hook || p.head).replace(/\s+/g, ' ').trim(), tag: p.tag || '', desc: plainText(p.ig || p.story || '').replace(/\s+/g, ' ').trim().slice(0, 190) }; })), '?preview');
+    const esc = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    fs.mkdirSync('s', { recursive: true }); let n = 0;
+    for (const p of posts) {
+      if (!p.src || /^data:/.test(p.src)) continue;
+      const img = new URL(p.src, base).href, page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(p.title)}</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta property="og:type" content="article"><meta property="og:site_name" content="The Return of the Fellowship"><meta property="og:title" content="${esc(p.title)}"><meta property="og:description" content="${esc(p.desc)}"><meta property="og:image" content="${esc(img)}"><meta property="og:url" content="${esc(new URL('s/' + shareSlug(p.key) + '.html', base).href)}">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(p.title)}"><meta name="twitter:description" content="${esc(p.desc)}"><meta name="twitter:image" content="${esc(img)}">
+<meta http-equiv="refresh" content="0;url=../index.html#post=${encodeURIComponent(p.key)}"><script>location.replace('../index.html#post=${encodeURIComponent(p.key)}');</script></head><body><p><a href="../index.html#post=${encodeURIComponent(p.key)}">${esc(p.title)}</a></p></body></html>
+`;
+      const file = path.join('s', shareSlug(p.key) + '.html'); let old = ''; try { old = fs.readFileSync(file, 'utf8'); } catch {}
+      if (old !== page) { fs.writeFileSync(file, page); n++; }
+    }
+    console.log(`share pages: ${posts.length} posts with a picture, ${n} written or updated`);
+  } catch (e) { console.warn('share pages skipped:', String(e.message || e).slice(0, 160)); }
+}
 async function discordSend(text, imgFile) {
   const hook = process.env.DISCORD_WEBHOOK; if (!hook) return 0;
   const chunks = []; let cur = '';
@@ -1174,6 +1195,7 @@ async function main() {
   if (process.env.DRAFT_MODE === 'evening') return dailyStep('evening');
   if (process.env.DRAFT_MODE === 'monday') return mondayStep();
   if (process.env.DRAFT_MODE === 'bigcards') return bigcardsStep();
+  if (process.env.DRAFT_MODE === 'sharepages') return;
   if (process.env.DRAFT_MODE === 'chars') return charsStep();
   if (process.env.DRAFT_MODE === 'draw') return draftDraw();
   if (process.env.DRAFT_MODE === 'posts') return draftWrite();
@@ -1331,4 +1353,4 @@ async function matchupNotes() {
     if (n) { fs.writeFileSync('matchup-notes.json', JSON.stringify(old, null, 1) + '\n'); console.log('wrote', n, 'matchup notes'); }
   } catch (e) { console.warn('matchup notes skipped:', e.message.slice(0, 160)); }
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) main().then(() => igCaptions()).then(() => teasers()).then(() => matchupNotes()).catch(e => { console.error(e); process.exit(1); });
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) main().then(() => igCaptions()).then(() => teasers()).then(() => matchupNotes()).then(() => sharePages()).catch(e => { console.error(e); process.exit(1); });
