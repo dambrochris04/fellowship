@@ -265,6 +265,10 @@ article.hl:hover .hook{color:var(--ember)}
 .nfsc{font-family:'Cinzel',serif;font-size:clamp(22px,4vw,32px);margin:4px 0}
 .nfmeta{color:var(--mute);font-size:16px;margin-bottom:6px}
 .plin{list-style:none;margin:6px 0 0;padding:0}
+.lvbox{margin:8px 0 10px;padding:8px 10px;border:1px solid rgba(90,60,20,.35);border-radius:8px;background:rgba(255,248,225,.35)}
+.lvbox p{margin:0 0 2px}.lvk{margin:0 0 2px}.lvfield{display:block;width:100%;height:auto;margin:4px 0}
+.lvline{font-size:15px;margin:2px 0}.lvrz{color:#b3261e;font-weight:700}.lvdr{font-size:13px;color:var(--mute);margin:2px 0 4px}
+.lvfeed{list-style:none;margin:4px 0 0;padding:0;font-size:13.5px;line-height:1.35}.lvfeed li{padding:3px 0;border-top:1px dotted rgba(90,60,20,.3)}.lvfeed li.now{font-weight:700}.lvfeed li.sc{color:#1c6b2a;font-weight:700}.lvt{display:inline-block;min-width:62px;color:var(--mute);font-weight:400;font-variant-numeric:tabular-nums}
 .plin li{padding:5px 0;border-top:1px dashed rgba(0,0,0,.18);font-size:16px}
 .plin .ppt{font-weight:700;color:var(--ember);white-space:nowrap}
 .pktbl{min-width:0;table-layout:fixed;width:100%;font-size:14px}
@@ -2106,10 +2110,10 @@ function parseNfl(d) {
     const c = (ev.competitions || [])[0] || {}, cs = c.competitors || [];
     const home = cs.find(x => x.homeAway === 'home') || cs[0] || {}, away = cs.find(x => x.homeAway === 'away') || cs[1] || {};
     const stt = ev.status || c.status || {}, ty = stt.type || {};
-    const side = x => ({ name: (x.team && (x.team.shortDisplayName || x.team.displayName)) || '?', ab: (x.team && x.team.abbreviation) || '?', score: Number(x.score) || 0 });
+    const side = x => ({ id: String((x.team && x.team.id) || ''), name: (x.team && (x.team.shortDisplayName || x.team.displayName)) || '?', ab: (x.team && x.team.abbreviation) || '?', score: Number(x.score) || 0 });
     return { id: ev.id, date: new Date(ev.date), state: ty.state || 'pre', detail: ty.shortDetail || ty.detail || '', period: stt.period || 0,
       home: side(home), away: side(away), odds: ((c.odds || [])[0] || {}).details || '',
-      tv: ((((c.broadcasts || [])[0]) || {}).names || [])[0] || '' };
+      tv: ((((c.broadcasts || [])[0]) || {}).names || [])[0] || '', sit: c.situation || null };
   }).filter(e => !isNaN(e.date.getTime()));
 }
 async function loadNfl() {
@@ -2117,7 +2121,45 @@ async function loadNfl() {
     const r = await fetch(NFL_URL);
     if (!r.ok) throw new Error('nfl ' + r.status);
     NFL = parseNfl(await r.json()); NFL_ERR = false;
+    await Promise.all(NFL.filter(e => e.state === 'in' && (etDay(e.date) !== 'Sun' || Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hour12: false, timeZone: 'America/New_York' }).format(e.date)) % 24 >= 19)).map(async e => { e.feed = await liveFeed(e.id); }));
   } catch (e) { console.warn(e); NFL = null; NFL_ERR = true; }
+}
+/* Live play-by-play for the Primetime card: the newest plays and the current drive, straight from ESPN. Never cached, since it is polled while a game is on. */
+async function liveFeed(eid) {
+  try {
+    const r = await fetch('https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=' + eid); if (!r.ok) return null;
+    const d = await r.json(), all = [], dr = d.drives || {};
+    const take = p => all.push({ txt: String(p.text || p.shortText || ''), scoring: !!p.scoringPlay, q: (p.period || {}).number || 0, clock: (p.clock || {}).displayValue || '' });
+    (dr.previous || []).forEach(x => (x.plays || []).forEach(take)); if (dr.current) (dr.current.plays || []).forEach(take);
+    if (!all.length) (d.plays || []).forEach(take);
+    return { plays: all.filter(p => p.txt).slice(-6).reverse(), drive: dr.current ? String(dr.current.description || '') : '' };
+  } catch (e) { return null; }
+}
+/* The little field: where the ball is, who has it, which way they are going, the first-down line. */
+function liveBox(g) {
+  const si = g.sit, fd = g.feed;
+  if (!si && !(fd && fd.plays.length)) return '';
+  let svg = '', line = '';
+  if (si) {
+    const poss = si.possession != null ? String(si.possession) : '', pt = poss === g.home.id ? g.home : poss === g.away.id ? g.away : null;
+    const dd = String(si.downDistanceText || si.shortDownDistanceText || ''), ps = String(si.possessionText || '');
+    let m = dd.match(/\bat\s+([A-Z]{2,4})\s+(\d+)/) || ps.match(/^([A-Z]{2,4})\s+(\d+)/), at = null;
+    if (m) at = (normAb(m[1]) === normAb(g.away.ab) ? +m[2] : normAb(m[1]) === normAb(g.home.ab) ? 100 - +m[2] : null);
+    else if (/\bat\s+50\b/.test(dd) || /^50$/.test(ps)) at = 50;
+    if (pt && at != null && at >= 0 && at <= 100) {
+      const dir = pt === g.away ? 1 : -1, dist = Number(si.distance) || 0, fdl = Math.max(0, Math.min(100, at + dir * dist)), X = y => 50 + y * 5;
+      const rz = si.isRedZone ? '<rect x="' + (dir === 1 ? 450 : 50) + '" y="12" width="100" height="76" fill="rgba(200,40,30,.16)"/>' : '';
+      let ys = ''; for (let y = 10; y <= 90; y += 10) ys += `<line x1="${X(y)}" y1="12" x2="${X(y)}" y2="88" stroke="rgba(60,40,10,.25)"/><text x="${X(y)}" y="101" text-anchor="middle" font-size="9" fill="rgba(60,40,10,.6)">${y <= 50 ? y : 100 - y}</text>`;
+      svg = `<svg class="lvfield" viewBox="0 0 600 108" role="img" aria-label="Field position"><rect x="0" y="12" width="600" height="76" rx="5" fill="#5c7a3c"/><rect x="0" y="12" width="50" height="76" fill="rgba(0,0,0,.28)"/><rect x="550" y="12" width="50" height="76" fill="rgba(0,0,0,.28)"/>${rz}${ys}` +
+        `<text x="25" y="56" text-anchor="middle" font-size="11" font-weight="700" fill="#fff" transform="rotate(-90 25 52)">${esc(g.away.ab)}</text><text x="575" y="56" text-anchor="middle" font-size="11" font-weight="700" fill="#fff" transform="rotate(90 575 52)">${esc(g.home.ab)}</text>` +
+        (dist > 0 ? `<line x1="${X(fdl)}" y1="12" x2="${X(fdl)}" y2="88" stroke="#f2c61f" stroke-width="3"/>` : '') + `<line x1="${X(at)}" y1="12" x2="${X(at)}" y2="88" stroke="#3a6fd8" stroke-width="3"/>` +
+        `<path d="M${X(at)} 50 L${X(at) + dir * 38} 50" stroke="#fff" stroke-width="3" stroke-dasharray="5 4" fill="none"/><path d="M${X(at) + dir * 46} 50 l${-dir * 11} -7 v14z" fill="#fff"/>` +
+        `<circle cx="${X(at)}" cy="50" r="11" fill="#fff" stroke="#3b2a12" stroke-width="2"/><text x="${X(at)}" y="55" text-anchor="middle" font-size="14">🏈</text></svg>`;
+    }
+    line = (pt ? `<b>${esc(pt.name)} have the ball</b>` : '') + (dd ? `${pt ? ' · ' : ''}${esc(dd)}` : '') + (si.isRedZone ? ' · <span class="lvrz">Red zone</span>' : '');
+  }
+  const feed = fd && fd.plays.length ? `<ul class="lvfeed">${fd.plays.map((p, i) => `<li class="${p.scoring ? 'sc' : ''}${i === 0 ? ' now' : ''}"><span class="lvt">${p.q ? 'Q' + (p.q > 4 ? 'OT' : p.q) : ''} ${esc(p.clock)}</span> ${esc(p.txt)}</li>`).join('')}</ul>` : '';
+  return `<div class="lvbox"><p class="k lvk"><b class="k">LIVE ON THE FIELD</b></p>${svg}${line ? `<div class="lvline">${line}</div>` : ''}${fd && fd.drive ? `<div class="lvdr">Current drive: ${esc(fd.drive)}</div>` : ''}${feed}</div>`;
 }
 
 function finalTable(res) {
@@ -3335,7 +3377,7 @@ function buildPosts() {
     primes.forEach((g, k) => {
       const dt = g.date.getTime() - now, isLive = g.state === 'in';
       const sc = isLive ? `<div class="nfsc">${esc(g.away.ab)} ${g.away.score} &ndash; ${esc(g.home.ab)} ${g.home.score}</div><div class="nfmeta">${esc(g.detail)}${g.tv ? ' · ' + esc(g.tv) : ''}</div>` : `<div class="nfmeta">Kickoff ${esc(when(g.date))}${dt > 0 ? ` (in <span class="cd-num" data-hm="1" data-ts="${g.date.getTime()}">${hm(dt)}</span>)` : ''}${g.tv ? ' · ' + esc(g.tv) : ''}${g.odds ? ' · ' + esc(g.odds) : ''}</div>`;
-      add('Primetime', 'nfl', `${esc(g.away.name)} at ${esc(g.home.name)}`, sc + lineup([g]), 112 - k);
+      add('Primetime', 'nfl', `${esc(g.away.name)} at ${esc(g.home.name)}`, sc + (isLive ? liveBox(g) : '') + lineup([g]), 112 - k);
       { const hd = holiday(g); P[P.length - 1].tagLabel = hd ? 'Primetime · ' + hd : 'Primetime'; if (hd) P[P.length - 1].hslug = hd.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, ''); }
     });
     const todayD = etDay(new Date(now)), today = nfl.filter(e => etDay(e.date) === todayD).sort((a, b) => a.date - b.date);
@@ -3939,6 +3981,7 @@ function startLive() {
   setInterval(() => { if (!document.hidden) { LAST_REFRESH = Date.now(); refreshLive(); } }, 300000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - LAST_REFRESH > 120000) { LAST_REFRESH = Date.now(); refreshLive(); } });
   setInterval(tick, 1000);
+  setInterval(async () => { try { if (document.hidden || !NFL || !NFL.some(e => e.state === 'in' && e.feed !== undefined)) return; await loadNfl(); renderLive(); } catch (e) {} }, 30000);
 }
 
 /* ---------------- Matchups tab: each manager's schedule ---------------- */
