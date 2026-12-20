@@ -1,1 +1,55 @@
-[]
+[
+ {
+  "season": "2026",
+  "week": 15,
+  "slot": "sun",
+  "ts": 1797763876988,
+  "list": [
+   {
+    "rid": 8,
+    "name": "Saquon Barkley",
+    "pos": "RB",
+    "team": "PHI",
+    "status": "Out",
+    "part": "Shoulder",
+    "note": "Stinger"
+   },
+   {
+    "rid": 8,
+    "name": "Zach Charbonnet",
+    "pos": "RB",
+    "team": "SEA",
+    "status": "Out",
+    "part": "Concussion",
+    "note": ""
+   },
+   {
+    "rid": 8,
+    "name": "Mike Evans",
+    "pos": "WR",
+    "team": "SF",
+    "status": "Out",
+    "part": "Achilles",
+    "note": "Tendinitis"
+   },
+   {
+    "rid": 5,
+    "name": "DeVonta Smith",
+    "pos": "WR",
+    "team": "PHI",
+    "status": "Questionable",
+    "part": "Back",
+    "note": ""
+   },
+   {
+    "rid": 10,
+    "name": "T.J. Hockenson",
+    "pos": "TE",
+    "team": "MIN",
+    "status": "Questionable",
+    "part": "Illness",
+    "note": ""
+   }
+  ]
+ }
+]
