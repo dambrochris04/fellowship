@@ -2132,7 +2132,7 @@ async function liveFeed(eid) {
     const take = p => all.push({ txt: String(p.text || p.shortText || ''), scoring: !!p.scoringPlay, q: (p.period || {}).number || 0, clock: (p.clock || {}).displayValue || '' });
     (dr.previous || []).forEach(x => (x.plays || []).forEach(take)); if (dr.current) (dr.current.plays || []).forEach(take);
     if (!all.length) (d.plays || []).forEach(take);
-    return { plays: all.filter(p => p.txt).slice(-6).reverse(), drive: dr.current ? String(dr.current.description || '') : '' };
+    return { plays: all.filter(p => p.txt).slice(-1), drive: dr.current ? String(dr.current.description || '') : '' };
   } catch (e) { return null; }
 }
 /* The little field: where the ball is, who has it, which way they are going, the first-down line. */
