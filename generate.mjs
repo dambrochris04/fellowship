@@ -553,7 +553,8 @@ async function primetimeStep() {
 // ---- Monday Morning Outlook: early Monday, where every matchup stands with players still to play and what has to happen in the Monday night game. About 700 words, with an AI picture. Saved in winners.json (tag "Monday Outlook"). ----
 const MONDAYSYSTEM = `You write ONE live-blog post for the website of a fantasy football league called "The Return of the Fellowship" (Lord of the Rings theme): the MONDAY MORNING OUTLOOK, published early Monday morning. It explains where each league matchup stands going into the Monday night game and what has to happen for each manager to win.
 Rules:
-- Return ONLY one JSON object, no commentary, no code fences: {"head":"punchy headline","body":"paragraph one\\n\\nparagraph two","scene":"one or two sentences describing a picture","gist":"up to 60 words with the key facts"}.
+- Return ONLY one JSON object, no commentary, no code fences: {"head":"punchy headline","body":"paragraph one\\n\\nparagraph two","scene":"one or two sentences describing a picture","managers":["First name","First name"],"gist":"up to 60 words with the key facts"}.
+- "managers" lists the two managers the headline and the picture are about, as the first names given in the FACTS, spelled exactly. If the headline names two managers, they are those two. The picture shows exactly these two.
 - The body is 680 to 740 words (never under 640), 8 to 11 paragraphs, no bullet lists, no bold, no section labels.
 - Open with the Monday night game or games (teams, kickoff, channel) and how many league matchups still hang on them. Then go matchup by matchup through the ones that are still alive: who leads, by how much, which players each manager still has left to play (names, positions and Sleeper projections are in the FACTS), and what has to happen: for the trailing manager, how many points the remaining players must score and whether the Sleeper projections cover it; for the leader, how safe the lead is. Say plainly when a matchup is already decided because the trailing manager has nobody left to play. Give the closest or highest-stakes matchup (playoffs, Toilet Bowl, championship, rivalry) the most space. In the Toilet Bowl everyone is trying to WIN: the loser of a Toilet Bowl game moves toward the punishment, so the trailing manager there is the one in danger.
 - Use ONLY the numbers in the FACTS. Never invent a score, a projection, a player or a stat. Do the subtraction carefully and use the numbers as given.
@@ -595,22 +596,30 @@ async function mondayStep() {
       if (!x.head || w < 640 || w > 820) throw new Error(`the post is ${w} words, wanted 680 to 740`);
       if (body.split(/\n\s*\n/).length < 7) throw new Error('needs 8 to 11 paragraphs, separated by blank lines');
       if (typeof x.scene !== 'string' || x.scene.length < 20) throw new Error('missing scene');
-      post = { head: String(x.head).trim(), body, scene: x.scene.trim(), gist: String(x.gist || '').trim().split(/\s+/).slice(0, 70).join(' ') };
+      post = { head: String(x.head).trim(), body, scene: x.scene.trim(), managers: Array.isArray(x.managers) ? x.managers.map(String) : [], gist: String(x.gist || '').trim().split(/\s+/).slice(0, 70).join(' ') };
     } catch (e) { err = e.message; console.warn('monday draft attempt', tr + 1, 'failed:', err.slice(0, 140)); }
   }
   if (!post) throw new Error('no valid Monday Outlook after 3 attempts: ' + err);
   try {
     const r = jsonObj(await claudeText(MONDAYCHECK, `FACTS:\n${facts}\n\nDRAFT:\nHeadline: ${post.head}\n\n${post.body}\n\nScene idea: ${post.scene}\nGist: ${post.gist}`));
     const body = String(r.body || '').replace(/\*\*/g, '').trim(), w = body.split(/\s+/).length;
-    if (r.head && w >= 640 && w <= 820 && body.split(/\n\s*\n/).length >= 7) { post = { head: String(r.head).trim(), body, scene: String(r.scene || post.scene).trim(), gist: String(r.gist || post.gist).trim().split(/\s+/).slice(0, 70).join(' ') }; console.log('checked the Monday Outlook: ' + String(r.changes || 'none').slice(0, 160)); }
+    if (r.head && w >= 640 && w <= 820 && body.split(/\n\s*\n/).length >= 7) { post = { head: String(r.head).trim(), body, scene: String(r.scene || post.scene).trim(), managers: Array.isArray(r.managers) ? r.managers.map(String) : post.managers, gist: String(r.gist || post.gist).trim().split(/\s+/).slice(0, 70).join(' ') }; console.log('checked the Monday Outlook: ' + String(r.changes || 'none').slice(0, 160)); }
   } catch (e) { console.warn('Monday Outlook fact check skipped, keeping the draft:', e.message.slice(0, 120)); }
-  const close = alive.slice().sort((a, b) => Math.abs(a.a.cur - a.b.cur) - Math.abs(b.a.cur - b.b.cur))[0], mgrs = [close.a.name, close.b.name];
+  // The picture must show the managers the headline is about. Priority: the managers named in the headline, then the two the writer listed, then the closest matchup.
+  const close = alive.slice().sort((a, b) => Math.abs(a.a.cur - a.b.cur) - Math.abs(b.a.cur - b.b.cur))[0];
+  const known = [...new Set(f.ms.flatMap(m => [m.a.name, m.b.name]))];
+  const inHead = known.map(n => ({ n, i: post.head.search(new RegExp('\\b' + n.replace(/[^\w]/g, '') + '\\b', 'i')) })).filter(x => x.i >= 0).sort((a, b) => a.i - b.i).map(x => x.n);
+  const listed = (post.managers || []).map(x => known.find(n => n.toLowerCase() === String(x).trim().toLowerCase())).filter(Boolean);
+  const foe = n => { const m = f.ms.find(m => m.a.name === n || m.b.name === n); return m ? (m.a.name === n ? m.b.name : m.a.name) : null; };
+  let mgrs = inHead.length >= 2 ? inHead.slice(0, 2) : inHead.length === 1 ? [inHead[0], listed.find(n => n !== inHead[0]) || foe(inHead[0])] : listed.length >= 2 ? listed.slice(0, 2) : [close.a.name, close.b.name];
+  mgrs = mgrs.filter(Boolean); if (mgrs.length < 2) mgrs = [close.a.name, close.b.name];
+  console.log('Monday Outlook picture managers:', mgrs.join(' and '), '| headline:', post.head);
   const caps = { head: post.head, body: post.body, key }; await winnersCaptions(caps);
   let file = '';
   if (process.env.OPENAI_API_KEY) {
     try {
       const refs = mgrs.map(n => [n, costumeRef(n)]).filter(x => x[1]);
-      const scene = post.scene + (refs.length ? ' The managers shown are ' + refs.map((x, i) => `${x[0]} (the costumed character in attached picture ${i + 1})`).join(' and ') + '.' : '');
+      const scene = post.scene + (refs.length ? ' Show exactly these ' + refs.length + ' people and nobody else: ' + refs.map((x, i) => `${x[0]} (the costumed character in attached picture ${i + 1}, keep that character\'s face and costume)`).join(' and ') + '.' : '');
       const png = await makeImage(scene + ' ' + styleFor(all.length + 5, 2), refs.map(x => x[1]));
       fs.mkdirSync('posters', { recursive: true }); file = `posters/${key}.jpg`; toJpg(png, file, 1400); console.log('made', file);
     } catch (e) { console.warn('Monday Outlook picture skipped:', e.message.slice(0, 150)); }
