@@ -193,7 +193,35 @@ export async function makeImage(prompt, photo, size) {
   return await tryModels(false, prompt, undefined, size);
 }
 // ---- Longer write-ups for the graphic posts (Claude): 100-200 words each, 150-300 for the weekly picture ----
+/* ---- Memes: now and then a post borrows one trending meme or bit of internet slang that fits something that really happened. The list below was refreshed December 21, 2026; ask for a refresh every month or two. Text may name or play on a meme; pictures may re-stage the same SITUATION with the costumed managers, never the meme's own character, photo or footage, and never any letters. ---- */
+const MEME_BANK = [
+  { m: '"6-7" (six seven)', use: 'a nonsense catchphrase with no fixed meaning, said with a wobbling-hands shrug; works for a score, a margin or a result that is meh, or just as a random aside', pic: 'a manager wobbling both hands up and down with a blank shrugging face' },
+  { m: '"Huss, huss, huss" / "in this town everybody goes out partying except me"', use: 'a lone person grinding or staying in while everyone else is out; works for a manager left on the sidelines, on a bye, or stuck with a roster full of players on the bench', pic: 'one manager sitting alone on the sidelines breathing in a controlled way while everybody else parties in the distance' },
+  { m: 'the "Nihilist Penguin"', use: 'a lone penguin that calmly walks away from the group toward the distant mountains; works for a manager giving up on the season, abandoning a lineup, or walking away from a lost cause', pic: 'a lone cartoon penguin (an ordinary penguin, not a famous clip) waddling away from the group toward far mountains, with a manager watching it go' },
+  { m: '"the recorder in the corner"', use: 'the joke about being left out of the fun; works for an eliminated manager, a team on a bye, or a team nobody talks about', pic: 'a manager standing alone in the corner of the stadium holding a recorder while the rest of the league plays' },
+  { m: '"the saxophone gets louder"', use: 'a dramatic soundtrack that keeps swelling until the punchline; works for a tense comeback, a Monday night finish or a lead shrinking by the minute', pic: 'a manager sweating at a scoreboard while a huge golden saxophone blasts in the background' },
+  { m: '"mogged" and the "-maxxing" suffix', use: 'slang for being dominated or outdone; works for blowouts ("got mogged") and for lineup moves ("bench-maxxing", "waiver-maxxing")', pic: 'a towering manager casting a huge shadow over a tiny shrunken rival' },
+  { m: '"cooked" and "locked in"', use: 'slang for a manager who is finished ("cooked") or fully focused ("locked in"); works for blowout losers and hot streaks', pic: 'a manager sitting in a cooking pot with a spoon, or another one with laser focus and a headband' },
+  { m: '"fairs" / "fair enough"', use: 'a shrugging agreement; works after a harsh but accurate verdict ("harsh, but fairs")', pic: '' },
+  { m: '"LARP" / "larping"', use: 'pretending to be something you are not; works for a manager larping as a contender, a champion or a genius', pic: 'a manager in an oversized homemade crown pretending to be royalty' },
+  { m: 'the Randy Marsh side-step dance loop', use: 'a looping side-step dance out of a situation; works for a manager sneaking away from a bad decision', pic: 'a manager looping a casual side-step away from a smoking pile of a lineup' },
+  { m: '"This is fine" (the calm figure in the burning room)', use: 'calm denial while everything burns; works for a manager whose team is collapsing but who stays optimistic', pic: 'a manager calmly sipping coffee in a room full of cartoon flames, with no famous character shown' },
+  { m: '"Surprised Pikachu" face', use: 'fake shock at an obvious outcome; works for a predictable collapse or a player that finally busted', pic: 'a manager with a hilariously shocked wide-open mouth at an obvious result, with no famous character shown' },
+  { m: 'the "distracted boyfriend" format', use: 'a manager eyeing a shiny new thing while the old one looks on; works for waiver pickups, trades and dropping a loyal player', pic: 'a manager turning his head toward a shiny new player while a glaring old player stands behind him' },
+  { m: 'the conspiracy-board "red string" meme', use: 'a frantic investigator connecting everything with red string; works for far-fetched theories about why a result happened', pic: 'a manager at a wall of photos and notes linked by red string, looking unhinged' },
+  { m: '"NPC" behaviour', use: 'doing the same scripted thing every time; works for a manager who always makes the same predictable move', pic: 'a manager standing perfectly still with a blank stare and a repeating loop of the same action' }
+];
+function memeNote() {
+  const odds = Number(process.env.MEME_ODDS ?? 0.4);
+  if (!(Math.random() < odds)) return '';
+  const pool = MEME_BANK.slice().sort(() => Math.random() - 0.5), picks = pool.slice(0, Math.random() < 0.2 ? 2 : 1);
+  return `\n\nMEME OPTION FOR THIS POST (use ONLY if it genuinely fits something that really happened in the FACTS; if it does not fit, skip it without comment): ${picks.map(p => `${p.m}: ${p.use}${p.pic ? ` (a picture can re-stage the situation as: ${p.pic})` : ''}`).join(' | ')}.
+Meme rules: work in at most ${picks.length === 1 ? 'one meme' : 'two memes'}, as a short natural aside in the columnist's voice, the way a funny friend in the group chat would drop it; never explain the meme, never caption it, never force it, never use it on anything about health, money, family or personal life, and keep it about fantasy results only. In an all-praise post only use it in a flattering way. Do not quote any film, show or song lyric: refer to the meme only by its name or phrase. If the "scene" uses the meme, re-stage the same situation with the costumed managers as an original cartoon, never the actual meme character, photo or footage, and no text or letters anywhere.`;
+}
+const KEEP_MEMES = '\n\nA light internet-meme reference or slang term in the draft is intentional: keep it (fix it only if it is wrong, unkind or off-topic), and keep any meme-style picture idea in the "scene".';
 async function claudeText(system, user) {
+  const checker = /fact-check(er|ing)|editor of/i.test(system);
+  if (!checker && (/"scene"/.test(system) || /You write the weekly stories/.test(system))) system += memeNote(); else if (checker && /"scene"|Headline/.test(system)) system += KEEP_MEMES;
   const call = (extra, max) => fetch(API_URL, { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY || '', 'anthropic-version': '2023-06-01' }, body: JSON.stringify(Object.assign({ model: MODEL, max_tokens: max, system, messages: [{ role: 'user', content: user }] }, extra)) });
   let r = await call({ thinking: { type: 'disabled' } }, 12000);
   if (r.status === 400) r = await call({}, 40000);
@@ -509,11 +537,13 @@ async function primetimeStep() {
       g.bench.forEach(r => { if (r.startedInstead != null && r.pts > r.startedInstead) regret[r.mgr] = (regret[r.mgr] || 0) + (r.pts - r.startedInstead); });
       const score = {}; mgrs.forEach(n => { score[n] = (net[n] || 0) + 0.5 * (swing[n] || 0) - (regret[n] || 0); });
       const ranked = Object.entries(score).sort((a, b) => b[1] - a[1]);
+      const win0 = ranked.length && ranked[0][1] > 0 ? ranked[0][0] : null, lose0 = ranked.length > 1 && ranked[ranked.length - 1][1] < 0 ? ranked[ranked.length - 1][0] : null;
       const topHaul = g.rows.slice().sort((a, b) => b.pts - a.pts).slice(0, 4), duds = g.rows.filter(r => r.pts <= 4 && (r.proj == null || r.proj >= 8)).sort((a, b) => a.pts - b.pts).slice(0, 4);
       const sg = x => (x >= 0 ? '+' : '') + f1(x);
       const facts = [`GAMES PLAYED ON ${g.day} (all finished; write about them together as one night/day of football): ${g.games.map(x => `${x.away.name} ${x.away.score} at ${x.home.name} ${x.home.score}${x.tag && x.tag !== 'Primetime' ? ' (' + x.tag + ')' : ''}${x.tv ? ' on ' + x.tv : ''}`).join('; ')}. Season ${g.season}, Week ${g.week}.`,
         `LEAGUE STARTERS IN THIS GAME (every one):\n${g.rows.slice().sort((a, b) => (gap(b) ?? -99) - (gap(a) ?? -99)).map(line).join('\n')}`,
         `NET FOR EACH MANAGER vs SLEEPER'S PROJECTIONS (actual minus projection, summed over their starters in this game): ${Object.entries(net).sort((a, b) => b[1] - a[1]).map(([n, v]) => `${n} ${sg(v)}`).join('; ') || 'not available'}`,
+        `THE PICTURE SHOWS: ${win0 ? win0 + ' as the biggest winner' : 'no winner'} and ${lose0 ? lose0 + ' as the biggest loser' : 'no loser'}. If the headline names a manager, it must be one of these two, and a headline that names two managers must name exactly these two.`,
         `BIGGEST RAW HAULS: ${topHaul.map(r => `${r.name} (${r.mgr}) ${f1(r.pts)}`).join('; ') || 'none'}`,
         `DUDS (starters who scored 4 or fewer): ${duds.map(r => `${r.name} (${r.mgr}) scored ${f1(r.pts)}${r.proj != null ? ` against a ${f1(r.proj)} projection` : ''}`).join('; ') || 'none'}`,
         `MATCHUP SWING FROM THIS GAME (points the manager's starters scored in this game minus the points his opponent's starters scored in it): ${mgrs.map(n => `${n} ${sg(swing[n] || 0)}${g.mg[n] && g.mg[n].opp ? ' vs ' + g.mg[n].opp : ''}`).join('; ')}`,
@@ -537,14 +567,21 @@ async function primetimeStep() {
         if (r.head && w >= 950 && w <= 1250 && body.split(/\n\s*\n/).length >= 9) { post = { head: String(r.head).trim(), body, scene: String(r.scene || post.scene).trim(), gist: String(r.gist || post.gist).trim().split(/\s+/).slice(0, 80).join(' ') }; console.log('checked the winners post: ' + String(r.changes || 'none').slice(0, 160)); }
       } catch (e) { console.warn('winners fact check skipped, keeping the draft:', e.message.slice(0, 120)); }
       const caps = { head: post.head, body: post.body, key }; await winnersCaptions(caps);
+      let win = win0, lose = lose0;
+      // The picture must show the managers the headline names. If the headline names someone other than the computed winner or loser, the named managers take the roles by their swing.
+      const named = ranked.map(x => x[0]).filter(n => new RegExp('\\b' + n.replace(/[^\w]/g, '') + '\\b', 'i').test(post.head)).sort((a, b) => post.head.search(new RegExp('\\b' + a + '\\b', 'i')) - post.head.search(new RegExp('\\b' + b + '\\b', 'i')));
+      if (named.length && named.some(n => n !== win0 && n !== lose0)) {
+        const sw = n => (ranked.find(x => x[0] === n) || [n, 0])[1], two = named.slice(0, 2).sort((a, b) => sw(b) - sw(a));
+        if (two.length === 2) { win = two[0]; lose = two[1]; } else if (sw(two[0]) >= 0) { win = two[0]; lose = null; } else { win = null; lose = two[0]; }
+        console.log('Winners picture follows the headline:', JSON.stringify({ win, lose }), '| headline:', post.head);
+      }
       let file = '';
       if (process.env.OPENAI_API_KEY) {
         try {
-          const win = ranked.length && ranked[0][1] > 0 ? ranked[0][0] : null, lose = ranked.length > 1 && ranked[ranked.length - 1][1] < 0 ? ranked[ranked.length - 1][0] : null;
           file = await winnersPicture(post.scene, win, lose, all.length + 1, all.length % 3, `posters/winners-${key.replace(/[^a-z0-9-]/gi, '-')}.jpg`);
         } catch (e) { console.warn('winners picture skipped:', e.message.slice(0, 150)); }
       }
-      const managers = ranked.length > 1 ? [ranked[0][0], ranked[ranked.length - 1][0]] : ranked.map(x => x[0]);
+      const managers = [win, lose].filter(Boolean).length ? [win, lose].filter(Boolean) : (ranked.length > 1 ? [ranked[0][0], ranked[ranked.length - 1][0]] : ranked.map(x => x[0]));
       all.unshift({ key, season: String(g.season), week: g.week, tag: 'Winners & Losers', game: g.games.map(x => `${x.away.name} at ${x.home.name}`).join('; '), head: post.head, body: post.body, gist: post.gist, scene: post.scene, file, managers, ig: caps.ig || '', teaser: caps.teaser || '', date: new Date(Date.now() - 60000).toISOString() });
       fs.writeFileSync('winners.json', JSON.stringify(all, null, 1) + '\n'); console.log('wrote the winners and losers post for ' + key);
     } catch (e) { console.warn('winners post skipped for', key, ':', e.message.slice(0, 200)); }
@@ -1175,20 +1212,24 @@ async function espnWeek() { // the NFL games ESPN lists for the current week
 }
 async function dailyStep(when = 'morning') {
   let old = []; try { old = JSON.parse(fs.readFileSync('stories.json', 'utf8')); if (!Array.isArray(old)) old = old.stories || []; } catch {}
-  const recent = re => old.some(s => re.test(s.tag || '') && !s.retired && Date.now() - Date.parse(s.date) < 5 * 864e5);
+  const recent = (re, days = 5) => old.some(s => re.test(s.tag || '') && !s.retired && Date.now() - Date.parse(s.date) < days * 864e5);
   const dow = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short' }).format(new Date()), today = etYmd(Date.now());
-  if (when === 'evening') { // about 12 hours after the Weekly Recap: the matchup previews for the new week (only rivalry weeks, the playoffs and the Toilet Bowl have them)
-    if (['Wed', 'Thu', 'Fri'].includes(dow) && !recent(/^(playoffs|toilet bowl|rivalry week)$/i)) { KIND = new Set(['previews']); console.log(`Evening check: ${dow} ${today}; writing the matchup previews.`); await weeklyRun(); }
-    else console.log(`Evening check: ${dow} ${today}; no matchup previews due.`);
+  if (when === 'noon') { // Wednesday around noon (Thursday or Friday if that run was missed): the matchup previews (only rivalry weeks, the playoffs and the Toilet Bowl have them) and Gandalf's Pick for the new week
+    const kinds = [];
+    if (['Wed', 'Thu', 'Fri'].includes(dow) && !recent(/^(playoffs|toilet bowl|rivalry week)$/i)) kinds.push('previews');
+    if (['Wed', 'Thu', 'Fri'].includes(dow) && !recent(/^gandalf/i, 3)) kinds.push('pick');
+    console.log(`Noon check: ${dow} ${today}; writing: ${kinds.join(', ') || 'nothing'}.`);
+    if (kinds.length) { KIND = new Set(kinds); await weeklyRun(); }
     return;
   }
+  if (dow === 'Tue' && process.env.GITHUB_EVENT_NAME === 'schedule') { console.log('Tuesday: no posts, because Sleeper does not finalize the week until Wednesday morning.'); return; }
   try { await primetimeStep(); } catch (e) { console.warn('winners and losers step failed:', e.message); }
   if (dow === 'Mon') { try { await mondayStep(); } catch (e) { console.warn('Monday Outlook step failed:', e.message); } }
   const ev = await espnWeek(), first = ev.length ? Math.min(...ev.map(x => x.t).filter(Boolean)) : 0, kinds = [];
   // Wednesday morning (or Thursday or Friday, if Wednesday's run was missed): Sleeper has finalized the week, so the Weekly Recap (the previews follow about 12 hours later)
   if (['Wed', 'Thu', 'Fri'].includes(dow) && !recent(/^weekly recap$/i)) kinds.push('recap');
   // the morning of the week's first game: Gandalf's Pick
-  if (first && etYmd(first) === today && !recent(/^gandalf/i)) kinds.push('pick');
+  if (first && etYmd(first) === today && !recent(/^gandalf/i, 3)) kinds.push('pick'); // normally written Wednesday at noon; this is the backup
   console.log(`Daily check: ${dow} ${today}; ESPN games ${ev.length}; first game ${first ? new Date(first).toISOString() : 'unknown'}; writing: ${kinds.join(', ') || 'nothing from the weekly set'}.`);
   KIND = new Set(kinds);
   await weeklyRun(); // with nothing to write it still checks whether the champion is decided (then the Champion post, and the Season Recap a day later)
@@ -1201,7 +1242,7 @@ async function main() {
   if (process.env.DRAFT_MODE === 'themes') return themesStep();
   if (process.env.DRAFT_MODE === 'winners') return primetimeStep();
   if (process.env.DRAFT_MODE === 'daily') return dailyStep('morning');
-  if (process.env.DRAFT_MODE === 'evening') return dailyStep('evening');
+  if (process.env.DRAFT_MODE === 'noon' || process.env.DRAFT_MODE === 'evening') return dailyStep('noon');
   if (process.env.DRAFT_MODE === 'monday') return mondayStep();
   if (process.env.DRAFT_MODE === 'bigcards') return bigcardsStep();
   if (process.env.DRAFT_MODE === 'sharepages') return;

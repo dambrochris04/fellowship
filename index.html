@@ -2094,7 +2094,7 @@ function liveWin(pick) {
     const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(new Date(nowMs())).reduce((o, x) => (o[x.type] = x.value, o), {});
     const d = p.weekday, h = (+p.hour % 24) + (+p.minute) / 60;
     if (d === 'Thu' || d === 'Fri') return true;
-    if (d === 'Wed') return h >= 9.5;
+    if (d === 'Wed') return pick ? h >= 12 : h >= 6; // the recap is up from 6 am, previews and Gandalf's Pick from noon
     if (d === 'Sat') return pick ? true : h < 8; // recap, Comic Desk and records come down Saturday 8 am ET; Gandalf's Pick stays through Monday night
     if (d === 'Sun' || d === 'Mon') return !!pick; // Gandalf's Pick stays up until Monday midnight so it can be followed through the whole matchup
     return false;
@@ -3939,7 +3939,7 @@ function renderLive() {
   const dayKey = new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
   const pinned = all.filter(p => rk(p) === 1).sort((a, b) => b.pri - a.pri), room = Math.max(0, 10 - pinned.length - all.filter(p => rk(p) >= 3).length),
     lows = all.filter(p => rk(p) === 0 && p.low), mains = all.filter(p => rk(p) === 0 && !p.low), nLow = Math.min(lows.length, Math.max(Math.min(4, lows.length), room - mains.length)),
-    rest = mains.slice(0, Math.max(0, room - nLow)).concat(lows.slice(0, nLow));
+    rest = mains.slice(0, Math.max(0, room - nLow)).concat(lows.slice(0, nLow)).sort((a, b) => (b.ts || 0) - (a.ts || 0) || b.pri - a.pri); // everything that is not a big-game, primetime, fresh Winners and Losers or pinned post runs strictly newest to oldest
   const P = all.filter(p => rk(p) === 5).concat(all.filter(p => rk(p) === 4)).concat(all.filter(p => rk(p) === 3), pinned, rest);
   $('liveDate').textContent = `Week ${liveWeek}, ` + new Date(now).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
   const live = (NFL || []).some(e => e.state === 'in');
