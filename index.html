@@ -2449,7 +2449,7 @@ let EXTRA_STORIES = [];
 /* A teacher's comment (report-card style posts) always gets its own paragraph, set off from the body by a line. */
 const tSplit = arr => arr.flatMap(x => x.split(/(?=(?:\*\*)?Teacher['’]?s? (?:comments?|notes?|remarks?|says?)\s*:)/i).map(y => y.trim()).filter(y => y && !/^(?:\*\*)?teacher['’]?s? (?:comments?|notes?|remarks?|says?)/i.test(y)));
 async function loadExtraStories() {
-  try { const r = await fetch('stories.json?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const a = await r.json(); EXTRA_STORIES = Array.isArray(a) ? a : (a.stories || []); } catch (e) { /* no file is fine */ }
+  try { const r = await fetch('stories.json?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const a = await r.json(); EXTRA_STORIES = Array.isArray(a) ? a : (a.stories || []); { const seen = {}; EXTRA_STORIES = EXTRA_STORIES.slice().sort((x, y) => Date.parse(x.date) - Date.parse(y.date)).filter(e => { if (!e || !/^weekly recap$/i.test(e.tag || '') || !e.head) return true; const k = e.head + '|' + String(e.date).slice(0, 4); if (seen[k]) return false; seen[k] = 1; return true; }); } /* a second recap with the same title (written before Sleeper moved to the new week) is hidden; the first one stays */ } catch (e) { /* no file is fine */ }
 }
 /* Private background notes, used only in the "Story brief" that you hand to Claude. Never shown on the page. */
 const MANAGER_NOTES = {}; // personal notes now live in a private GitHub secret, not in this public page
@@ -2482,7 +2482,7 @@ function wlExpiry(t) {
   }
   return t + 7 * 864e5;
 }
-async function loadWinners() { try { const r = await fetch('winners.json?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const o = await r.json(); if (Array.isArray(o)) WINNERS = o; } catch (e) { /* none yet */ } }
+async function loadWinners() { try { const r = await fetch('winners.json?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const o = await r.json(); if (Array.isArray(o)) { const seen = {}; WINNERS = o.slice().sort((x, y) => Date.parse(x.date) - Date.parse(y.date)).filter(e => { if (!e || !e.game) return true; const k = String(e.tag || '') + '|' + e.game; if (seen[k]) return false; seen[k] = 1; return true; }); } /* a repeat post about the same games is hidden; the first one stays */ } catch (e) { /* none yet */ } }
 let MNOTES = {};
 async function loadMatchupNotes() { try { const r = await fetch('matchup-notes.json?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const o = await r.json(); if (o && typeof o === 'object' && !Array.isArray(o)) MNOTES = o; } catch (e) { /* none yet */ } }
 const mnKey = (aid, bid) => `${SEASON}-${liveWeek}-${[teams[aid].name, teams[bid].name].sort().join('|')}`;
@@ -2967,7 +2967,7 @@ function buildPosts() {
   (WINNERS || []).forEach((e, i) => { try { // Primetime "Winners & Losers" posts stay on the Live tab for 36 hours, then come off (the job keeps them for the league's memory)
     if (!e || !e.head || !e.body) return;
     const t = Date.parse(e.date), prev = /[?&]preview\b/.test(location.search); if (!prev && (!t || t > now + 60000 || now > wlExpiry(t))) return;
-    const fresh = prev || now - t <= 36 * 3600e3; // pinned at the very top for 36 hours, then an ordinary post until the next weekly edition
+    const fresh = false; // no pinning: it sorts by date like every other post and stays until wlExpiry rolls it off
     const want = (e.managers || []).map(x => String(x).toLowerCase()), ids = Object.keys(res.scores).map(Number).filter(id => want.includes(String(res.name(id)).toLowerCase()));
     const fmt = t2 => esc(t2).replace(/\*\*(.+?)\*\*/g, '<b class="k">$1</b>'), paras = String(e.body).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
     const deck = e.teaser ? String(e.teaser) : twoSent(paras[0]);
@@ -3937,7 +3937,7 @@ function teaserOf(p) {
   return t && t.toLowerCase() !== plain(p.head).toLowerCase() && t.toLowerCase() !== h.toLowerCase() ? `<p class="tz">${esc(t)}</p>` : '';
 }
 function renderLive() {
-  const rk = p => p.tag === 'Primetime' ? 5 : p.tag === 'Big Game' ? 4 : p.wl ? 3 : p.pin ? 1 : 0; // 4 = Primetime cards (earliest kickoff first, a finished game drops off so the next one moves up), then 3 = a fresh Winners and Losers post // 3 = a fresh Winners and Losers post, pinned above everything for its first 36 hours
+  const rk = p => p.tag === 'Primetime' ? 5 : p.tag === 'Big Game' ? 4 : 0; // only the Primetime and Big Game cards sit above the rest; everything else runs strictly newest to oldest // 4 = Primetime cards (earliest kickoff first, a finished game drops off so the next one moves up), then 3 = a fresh Winners and Losers post // 3 = a fresh Winners and Losers post, pinned above everything for its first 36 hours
   let all = buildPosts().sort((a, b) => rk(b) - rk(a) || (b.ts || 0) - (a.ts || 0) || b.pri - a.pri); const now = nowMs();
   /* After the championship the Live tab holds only the Champion post, the Season Recap and the records poster (the April draft posts replace it later) */
   if ((TAB_PHASE === 'over' || TAB_PHASE === 'draftday') && all.some(p => /^(champion|season recap|draft day|draft review|draft recap|season projection)$/i.test(p.tag || ''))) all = all.filter(p => /^(champion|season recap|draft order|draft day|draft review|draft recap|season projection)$/i.test(p.tag || '') || p.key === 'poster-records');

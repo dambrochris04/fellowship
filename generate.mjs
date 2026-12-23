@@ -1218,6 +1218,7 @@ async function dailyStep(when = 'morning') {
     const kinds = [];
     if (['Wed', 'Thu', 'Fri'].includes(dow) && !recent(/^(playoffs|toilet bowl|rivalry week)$/i)) kinds.push('previews');
     if (['Wed', 'Thu', 'Fri'].includes(dow) && !recent(/^gandalf/i, 3)) kinds.push('pick');
+    if (dow === 'Wed') kinds.push('recap'); // backup: written only if the morning run found Sleeper still on the old week (weeklyRun drops it when that week already has its recap)
     console.log(`Noon check: ${dow} ${today}; writing: ${kinds.join(', ') || 'nothing'}.`);
     if (kinds.length) { KIND = new Set(kinds); await weeklyRun(); }
     return;
@@ -1291,6 +1292,13 @@ async function weeklyRun() {
   const week = (brief.match(/Current week: (\d+)/) || [])[1] || '0', season = (brief.match(/Season: (\d{4})/) || [])[1] || '';
   if (names.length < 4) throw new Error('could not read standings from the brief');
   if (OVER) { await finalStep(brief, season, week); return; }
+  { // never write a second Weekly Recap for a week that already has one (Sleeper may not have moved to the new week yet): wait for the next run instead
+    const lcw = (brief.match(/LAST COMPLETED WEEK (\d+)/) || [])[1];
+    if (KIND.has('recap') && lcw) {
+      let st0 = []; try { st0 = JSON.parse(fs.readFileSync('stories.json', 'utf8')); if (!Array.isArray(st0)) st0 = st0.stories || []; } catch {}
+      if (st0.some(x => /^weekly recap$/i.test(x.tag || '') && !x.retired && new RegExp(`Week ${lcw}\\b`).test(x.head || '') && Date.now() - Date.parse(x.date) < 40 * 864e5)) { KIND.delete('recap'); console.log(`A Weekly Recap for week ${lcw} already exists, so none is written now. The next run will write the new week's recap once Sleeper has moved on.`); }
+    }
+  }
   if (!KIND.size) { console.log('No weekly post is due today.'); return; } // after the championship: only the Champion post and the Season Recap (no weekly recap, pick, Comic Desk, matchup or stat posts)
   let stories, err = '';
   for (let t = 0; t < 3 && !stories; t++) {
