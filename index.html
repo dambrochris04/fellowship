@@ -2278,8 +2278,12 @@ async function renderKeeper(refocus) {
     try { if (!PDB_RAW) PDB_RAW = await j('/players/nfl'); await loadDraft(); } catch (e) { console.warn(e); }
     KP_BUSY = false;
   }
+  if (!TPICKS) { try { await loadTradedPicks(); } catch (e) { console.warn(e); } }
   const t = list.find(x => x.name === curKeep), KR = KEEPER_RULES, nT = Math.max(1, list.length);
   if (!DRAFT || !PDB_RAW) { body.innerHTML = '<p class="sub">The draft board or player list is not available right now. Try again in a moment.</p>'; return; }
+  const S_ = NEXT_SEASON || String((+SEASON || 0) + 1), tids = list.map(x => x.id), own = {}; // how many picks this manager holds in each round of next year's draft, trades included
+  if (TPICKS) { const holder = {}; tids.forEach(id => { for (let r = 1; r <= 30; r++) holder[id + '-' + r] = id; }); TPICKS.filter(x => String(x.season) === S_).forEach(x => { holder[x.roster_id + '-' + x.round] = x.owner_id; }); Object.entries(holder).forEach(([k, o]) => { const r = k.split('-')[1]; own[o + '-' + r] = (own[o + '-' + r] || 0) + 1; }); }
+  const picksIn = r => TPICKS ? (own[t.id + '-' + r] || 0) : null;
   const rows = (t.players || []).map(pid => {
     const p = PDB_RAW[pid]; if (!p) return null;
     const ki = keeperInfo(pid); if (!ki) return null;
@@ -2287,11 +2291,11 @@ async function renderKeeper(refocus) {
     const cost = ki.keep ? Math.min(KR.latestRound, ki.cost) : null;
     const dr = DRAFT[pid];
     const how = dr ? `${dr.keeper ? 'Kept' : 'Drafted'} in Round ${dr.round}` : 'Added from waivers or free agency';
-    return { pid, name: ((p.first_name || '') + ' ' + (p.last_name || '')).trim() || 'Player ' + pid, pos: p.position || (p.fantasy_positions || [])[0] || '', team: normAb(p.team || ''), how, adp, cost, keep: ki.keep, edge: adp != null && cost != null ? adp - cost : null, waiver: !dr };
+    return { pid, name: ((p.first_name || '') + ' ' + (p.last_name || '')).trim() || 'Player ' + pid, pos: p.position || (p.fantasy_positions || [])[0] || '', team: normAb(p.team || ''), how, adp, cost, keep: ki.keep, edge: adp != null && cost != null ? adp - cost : null, waiver: !dr, pk: cost != null && dr ? picksIn(cost) : null };
   }).filter(Boolean).sort((a, b) => (b.keep - a.keep) || (a.waiver - b.waiver) || ((a.cost || 99) - (b.cost || 99)) || ((a.adp || 99) - (b.adp || 99)) || a.name.localeCompare(b.name));
-  const tr = rows.map(r => `<tr${r.keep ? '' : ' style="opacity:.55"'}><td class="nm">${esc(r.name)}<br><small>${esc(r.pos)}${r.team ? ' &middot; ' + esc(r.team) : ''}</small></td><td>${esc(r.how)}</td><td>TBD</td><td>${!r.keep ? 'Cannot be kept' : r.waiver ? 'TBD<br><small>set by his ADP</small>' : '<b>Round ' + r.cost + '</b>'}</td></tr>`).join('');
-  body.innerHTML = `<p class="sub">${esc(t.name)}'s roster. A manager keeps up to ${KR.maxKeepers} players, and a kept player costs the draft pick shown. A player taken in Round ${KR.earliestRound} costs a Round ${Math.max(1, KR.earliestRound - KR.roundsPerYear)} pick, a player taken in Round 1 or 2 cannot be kept, and a waiver pickup costs ${KR.roundsPerYear} rounds later than his ADP round (never later than Round ${KR.latestRound}).</p>`
-    + (rows.length ? `<div style="overflow-x:auto"><table style="min-width:420px"><thead><tr><th class="team">Player</th><th>How he joined</th><th>ADP next season</th><th>Keeper cost</th></tr></thead><tbody>${tr}</tbody></table></div>` : '<p class="sub">No players found on this roster.</p>')
+  const tr = rows.map(r => `<tr${r.keep ? '' : ' style="opacity:.55"'}><td class="nm">${esc(r.name)}<br><small>${esc(r.pos)}${r.team ? ' &middot; ' + esc(r.team) : ''}</small></td><td>${esc(r.how)}</td><td>TBD</td><td>${!r.keep ? 'Cannot be kept' : r.waiver ? 'TBD<br><small>set by his ADP</small>' : '<b>Round ' + r.cost + '</b>'}</td><td>${!r.keep ? '&ndash;' : r.waiver ? 'TBD' : r.pk == null ? '<small>Checking</small>' : r.pk > 0 ? `<b>Yes</b><br><small>${r.pk === 1 ? 'Owns his Round ' + r.cost + ' pick' : 'Owns ' + r.pk + ' Round ' + r.cost + ' picks'}</small>` : `<b>No</b><br><small>Round ${r.cost} pick was traded away</small>`}</td></tr>`).join('');
+  body.innerHTML = `<p class="sub">Please look at league rules for keeper guidelines.</p>`
+    + (rows.length ? `<div style="overflow-x:auto"><table style="min-width:520px"><thead><tr><th class="team">Player</th><th>How he joined</th><th>ADP next season</th><th>Keeper cost</th><th>Has the pick?</th></tr></thead><tbody>${tr}</tbody></table></div>` : '<p class="sub">No players found on this roster.</p>')
     + `<p class="sub" style="font-size:12px">ADP for next season is TBD until next year's rankings go live. Players picked up off waivers or free agency show a TBD keeper cost until then, because it depends on their ADP.</p>`;
 }
 $('kpTabs').onclick = e => { const b = e.target.closest('button'); if (b) { curKeep = b.dataset.k; renderKeeper(true); } };
@@ -5497,8 +5501,8 @@ const TAB_ALIAS = { matchups: ['week', 'schedSec'], punish: ['history', 'punSec'
 const TAB_PLANS = {
   reg: ['live', 'picks', 'week', 'standings', 'winnings', 'managers', 'keeper', 'odds', 'history', 'rules'], // the Playoff Race tab ('race') only appears in weeks 12 to 14 (see applyTabPlan)
   po: ['live', 'picks', 'week', 'race', 'winnings', 'managers', 'keeper', 'history', 'rules'],
-  over: ['live', 'odds', 'history', 'winnings', 'managers', 'keeper', 'rules'], // the long off-season: History and Winnings lead; the Draft tab jumps to the front for the April reveal (see applyTabPlan)
-  draftday: ['live', 'odds', 'history', 'winnings', 'managers', 'keeper', 'rules']
+  over: ['live', 'odds', 'keeper', 'history', 'winnings', 'managers', 'rules'], // the long off-season: History and Winnings lead; the Draft tab jumps to the front for the April reveal (see applyTabPlan)
+  draftday: ['live', 'odds', 'keeper', 'history', 'winnings', 'managers', 'rules']
 };
 let TAB_HIDDEN = new Set(), TAB_PHASE = '';
 function offseasonWindow(now) { // draft day 6 am and the first NFL game day 6 am (Thursday after Labor Day, or the date Sleeper gives), for the calendar year of "now"
