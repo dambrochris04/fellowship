@@ -2548,9 +2548,12 @@ function injurySnapshot() { try { if (!PDB_RAW) return null; return { season: St
 function recapFacts() {
   const res = SEASON_RESULTS[SEASON]; if (!res || !res.scores) return [];
   let lastW = 0; Object.values(res.scores).forEach(l => l.forEach(g => { if (g.week > lastW) lastW = g.week; }));
+  let poGames = null; // the season totals only hold regular season weeks, so a finished playoff week comes straight from Sleeper's bracket and matchups
+  { const pw = Math.min(curWeek - 1, regEnd + 3); if (pw > lastW && pw > res.regEnd) { try { const g = liveGames(pw).filter(x => x.played); if (g.length) { lastW = pw; poGames = g; } } catch (e) { console.warn(e); } } }
   if (!lastW) return [];
   const nm = id => res.name(id), f = x => x.toFixed(2), L = [], po = lastW > res.regEnd;
-  const wk = []; Object.entries(res.scores).forEach(([id, l]) => l.forEach(g => { if (g.week === lastW) wk.push({ id: +id, pts: g.pts, opp: g.opp, op: g.oppPts }); }));
+  const wk = []; if (poGames) poGames.forEach(g => { wk.push({ id: g.a.roster_id, pts: g.a.points || 0, opp: g.b.roster_id, op: g.b.points || 0 }, { id: g.b.roster_id, pts: g.b.points || 0, opp: g.a.roster_id, op: g.a.points || 0 }); });
+  else Object.entries(res.scores).forEach(([id, l]) => l.forEach(g => { if (g.week === lastW) wk.push({ id: +id, pts: g.pts, opp: g.opp, op: g.oppPts }); }));
   if (!wk.length) return [];
   L.push(`\nLAST COMPLETED WEEK ${lastW}${po ? ' (playoffs)' : ''}: results for the Weekly Recap story`);
   let br = {}; try { if (po) { const pp = playoffPairs(lastW); (pp ? pp.pairs : []).forEach(m => { br[[m.a, m.b].sort((x, y) => x - y).join(',')] = m.br === 'l' ? 'Toilet Bowl (the loser advances toward the punishment)' : 'Playoffs'; }); } } catch (e) {}
