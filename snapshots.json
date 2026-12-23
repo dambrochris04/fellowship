@@ -48,5 +48,15 @@
    "Hailey": 0.222,
    "Chandler": 0.168
   }
+ },
+ {
+  "week": 16,
+  "ts": 1798023565119,
+  "pun": {
+   "Llorente": 0.693,
+   "Chandler": 0.307,
+   "Bryce": 0.451,
+   "Hailey": 0.549
+  }
  }
 ]
