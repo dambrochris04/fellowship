@@ -4517,7 +4517,7 @@ function renderStory() {
   const box = $('liveDetail'), back = '<button class="back" id="liveBack">← Back to the Gazette</button>';
   const p = buildPosts().find(x => x.key === liveDetail.s);
   if (!p) { box.innerHTML = back + '<p class="sub">This story has moved off the front page. A new edition starts each week.</p>'; return; }
-  box.innerHTML = back + `<span class="ptag">${esc(p.tag)}</span><h3 class="arth">${p.hook || p.head}</h3>${p.hook && p.hook !== p.head ? `<p class="deck">${p.head}</p>` : ''}${p.img ? `<div class="himg">${p.img}</div>` : ''}<p class="byline">By The Fellowship Statistician · Week ${liveWeek}${p.ts ? ' · ' + esc(fmtPostTime(p.ts)) : ''}</p><p><button class="sharebtn big" data-share="${esc(p.key)}">${SHARE_ICON} Share this post</button>${/^(weekly recap|champion|draft order|winners & losers)$/i.test(p.tag || '') ? ` <button class="sharebtn big" data-igshare="${esc(p.key)}">${SHARE_ICON} Share to Instagram</button>` : ''}</p><div class="art">${p.story}</div>`;
+  box.innerHTML = back + `<span class="ptag">${esc(p.tag)}</span><h3 class="arth">${p.hook || p.head}</h3>${p.hook && p.hook !== p.head ? `<p class="deck">${p.head}</p>` : ''}${p.img ? `<div class="himg">${p.img}</div>` : ''}<p class="byline">By The Fellowship Statistician · Week ${liveWeek}${p.ts ? ' · ' + esc(fmtPostTime(p.ts)) : ''}</p><p><button class="sharebtn big" data-share="${esc(p.key)}">${SHARE_ICON} Share this post</button> <button class="sharebtn big" data-igshare="${esc(p.key)}">${SHARE_ICON} Share to Instagram</button></p><div class="art">${p.story}</div>`;
 }
 function openStory(key) {
   liveDetail = { s: key };
