@@ -1228,7 +1228,7 @@ async function dailyStep(when = 'morning') {
   if (dow === 'Mon') { try { await mondayStep(); } catch (e) { console.warn('Monday Outlook step failed:', e.message); } }
   const ev = await espnWeek(), first = ev.length ? Math.min(...ev.map(x => x.t).filter(Boolean)) : 0, kinds = [];
   // Wednesday morning (or Thursday or Friday, if Wednesday's run was missed): Sleeper has finalized the week, so the Weekly Recap (the previews follow about 12 hours later)
-  if (['Wed', 'Thu', 'Fri'].includes(dow) && !recent(/^weekly recap$/i)) kinds.push('recap');
+  if (['Wed', 'Thu', 'Fri'].includes(dow)) kinds.push('recap'); // weeklyRun skips it when that week already has a recap, so a wrongly numbered earlier post can no longer block the real one
   // Gandalf's Pick goes up with the recap on Wednesday morning (decided Dec 23, 2026); Thursday or Friday only if Wednesday's run was missed
   if (['Wed', 'Thu', 'Fri'].includes(dow) && !recent(/^gandalf/i, 3)) kinds.push('pick');
   // the morning of the week's first game: Gandalf's Pick
