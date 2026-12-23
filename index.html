@@ -5402,8 +5402,8 @@ $('rTabs').onclick = e => {
   ['general', 'scoring', 'keeper', 'draft', 'winnings'].forEach(k => { $('r-' + k).hidden = k !== b.dataset.k; });
   [...$('rTabs').children].forEach(x => x.setAttribute('aria-pressed', x === b));
 };
-/* Every manager's name written out anywhere on the site is a link to that manager on the Managers tab. It looks like ordinary text: same color, no underline. */
-const MN_SKIP = 'a,button,input,select,textarea,script,style,nav,svg,th,option,label,.tabs,.back,#mgrBody .mhead,[contenteditable]';
+/* Every manager's name written out anywhere on the site (except on the Gandalf's Pick tab, where taps are for voting) is a link to that manager on the Managers tab. It looks like ordinary text: same color, no underline. */
+const MN_SKIP = '#p-picks,a,button,input,select,textarea,script,style,nav,svg,th,option,label,.tabs,.back,#mgrBody .mhead,[contenteditable]';
 let MN_BUSY = false;
 function linkNames(root) {
   try {
