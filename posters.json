@@ -1,5 +1,20 @@
 [
  {
+  "key": "wk16-pick",
+  "kind": "pick",
+  "week": 16,
+  "date": "2026-12-23T12:02:50.244Z",
+  "head": "Gandalf's Pick of the Week: Llorente vs Chandler",
+  "caption": "",
+  "facts": "",
+  "scene": "A funny, epic cartoon scene: a wise old wizard with a long grey beard, a tall pointed grey hat and a gnarled wooden staff, wearing grey robes, stands between two comical fantasy heroes who are squaring off, nose to nose, with exaggerated determined faces and silly oversized foam weapons. The wizard looks amused and holds up a glowing crystal ball as if making a prediction. Cheering hobbits watch nearby. The background setting comes from the setting instruction that follows this scene.",
+  "file": "posters/wk16-pick.png",
+  "managers": [
+   "Llorente",
+   "Chandler"
+  ]
+ },
+ {
   "key": "wk15-pick",
   "kind": "pick",
   "week": 15,
