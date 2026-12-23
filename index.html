@@ -2221,7 +2221,7 @@ async function loadTrades(onlyCur) {
   if (need.size) {
     try {
       if (!PDB_RAW) PDB_RAW = await j('/players/nfl');
-      need.forEach(id => { const p = PDB_RAW[id]; TNAMES[id] = p ? { n: ((p.first_name || '') + ' ' + (p.last_name || '')).trim() || 'Player ' + id, p: p.position || (p.fantasy_positions || [])[0] || '', t: normAb(p.team || '') } : { n: 'Player ' + id, p: '', t: '' }; });
+      need.forEach(id => { const p = PDB_RAW[id]; TNAMES[id] = p ? { n: plName(p) || 'Player ' + id, p: p.position || (p.fantasy_positions || [])[0] || '', t: normAb(p.team || '') } : { n: 'Player ' + id, p: '', t: '' }; });
     } catch (e) { console.warn(e); }
   }
 }
@@ -2291,7 +2291,7 @@ async function renderKeeper(refocus) {
     const cost = ki.keep ? Math.min(KR.latestRound, ki.cost) : null;
     const dr = DRAFT[pid];
     const how = dr ? `${dr.keeper ? 'Kept' : 'Drafted'} in Round ${dr.round}` : 'Added from waivers or free agency';
-    return { pid, name: ((p.first_name || '') + ' ' + (p.last_name || '')).trim() || 'Player ' + pid, pos: p.position || (p.fantasy_positions || [])[0] || '', team: normAb(p.team || ''), how, adp, cost, keep: ki.keep, edge: adp != null && cost != null ? adp - cost : null, waiver: !dr, pk: cost != null && dr ? picksIn(cost) : null };
+    return { pid, name: plName(p) || 'Player ' + pid, pos: p.position || (p.fantasy_positions || [])[0] || '', team: normAb(p.team || ''), how, adp, cost, keep: ki.keep, edge: adp != null && cost != null ? adp - cost : null, waiver: !dr, pk: cost != null && dr ? picksIn(cost) : null };
   }).filter(Boolean).sort((a, b) => (b.keep - a.keep) || (a.waiver - b.waiver) || ((a.cost || 99) - (b.cost || 99)) || ((a.adp || 99) - (b.adp || 99)) || a.name.localeCompare(b.name));
   const tr = rows.map(r => `<tr${r.keep ? '' : ' style="opacity:.55"'}><td class="nm">${esc(r.name)}<br><small>${esc(r.pos)}${r.team ? ' &middot; ' + esc(r.team) : ''}</small></td><td>${esc(r.how)}</td><td>TBD</td><td>${!r.keep ? 'Cannot be kept' : r.waiver ? 'TBD<br><small>set by his ADP</small>' : '<b>Round ' + r.cost + '</b>'}</td><td>${!r.keep ? '&ndash;' : r.waiver ? 'TBD' : r.pk == null ? '<small>Checking</small>' : r.pk > 0 ? `<b>Yes</b><br><small>${r.pk === 1 ? 'Owns his Round ' + r.cost + ' pick' : 'Owns ' + r.pk + ' Round ' + r.cost + ' picks'}</small>` : `<b>No</b><br><small>Round ${r.cost} pick was traded away</small>`}</td></tr>`).join('');
   body.innerHTML = `<p class="sub">Please look at league rules for keeper guidelines.</p>`
@@ -4167,6 +4167,9 @@ function renderSchedule(refocus) {
 let ROSTER_POS = [], SCORING_FIELD = 'pts_ppr', PLAYERS = null, PLAYERS_ERR = false, PROJ = { w: 0, t: 0, map: null }, liveDetail = null;
 const POS_DEF = { QB: 16, RB: 10, WR: 10, TE: 7, K: 7, DEF: 7 };
 const normAb = ab => ({ WSH: 'WAS', JAC: 'JAX' }[ab] || ab);
+/* Defenses go by the team's nickname (Bengals, Panthers, Commanders) everywhere a player name is shown */
+const NFL_NICK = { ARI: 'Cardinals', ATL: 'Falcons', BAL: 'Ravens', BUF: 'Bills', CAR: 'Panthers', CHI: 'Bears', CIN: 'Bengals', CLE: 'Browns', DAL: 'Cowboys', DEN: 'Broncos', DET: 'Lions', GB: 'Packers', HOU: 'Texans', IND: 'Colts', JAX: 'Jaguars', KC: 'Chiefs', LV: 'Raiders', LAC: 'Chargers', LAR: 'Rams', MIA: 'Dolphins', MIN: 'Vikings', NE: 'Patriots', NO: 'Saints', NYG: 'Giants', NYJ: 'Jets', PHI: 'Eagles', PIT: 'Steelers', SF: '49ers', SEA: 'Seahawks', TB: 'Buccaneers', TEN: 'Titans', WAS: 'Commanders' };
+const plName = p => { if (!p) return ''; if (p.position === 'DEF') { const n = NFL_NICK[normAb(p.team || p.player_id || '')]; if (n) return n; } return ((p.first_name || '') + ' ' + (p.last_name || '')).trim(); };
 const mlink = (a, b, txt) => `<button class="mlink" data-a="${a}" data-b="${b}">${txt}</button>`;
 const erf = x => { const sg_ = x < 0 ? -1 : 1; x = Math.abs(x); const t = 1 / (1 + 0.3275911 * x); return sg_ * (1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x)); };
 const phi = z => 0.5 * (1 + erf(z / Math.SQRT2));
@@ -4183,7 +4186,7 @@ async function loadPlayers() {
   if (PLAYERS && !miss.length) return;
   try {
     const d = PDB_RAW || (PDB_RAW = await j('/players/nfl')), o = PLAYERS || {};
-    miss.forEach(id => { const p = d[id]; o[id] = p ? { n: ((p.first_name || '') + ' ' + (p.last_name || '')).trim() || 'Player ' + id, p: p.position || (p.fantasy_positions || [])[0] || '', t: normAb(p.team || '') } : { n: 'Player ' + id, p: '', t: '' }; });
+    miss.forEach(id => { const p = d[id]; o[id] = p ? { n: plName(p) || 'Player ' + id, p: p.position || (p.fantasy_positions || [])[0] || '', t: normAb(p.team || '') } : { n: 'Player ' + id, p: '', t: '' }; });
     PLAYERS = o; PLAYERS_ERR = false;
   } catch (e) { console.warn(e); PLAYERS_ERR = true; }
 }
