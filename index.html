@@ -672,6 +672,7 @@ footer p+p{bottom:42px}
   <button role="tab" data-tab="race" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0zM5 5H3v2a3 3 0 0 0 3 3M19 5h2v2a3 3 0 0 1-3 3M12 14v4M8 20h8"/></svg>Playoff Race</button>
   <button role="tab" data-tab="matchups" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M5 4l9 9M19 4l-9 9M4 20l4-4M20 20l-4-4M13 16l3 3M11 16l-3 3"/></svg>Schedule</button>
   <button role="tab" data-tab="managers" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 11a2.6 2.6 0 1 0 0-5.2M17 14.2c2.4.4 4 2.4 4 5.8"/></svg>Managers</button>
+  <button role="tab" data-tab="keeper" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v4M15 12v3"/></svg>Keeper</button>
   <button role="tab" data-tab="winnings" aria-selected="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v10M9 10h5a2 2 0 0 1 0 4H9"/></svg>Winnings</button>
   <button role="tab" data-tab="odds" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="9" r="1.2"/><circle cx="9" cy="15" r="1.2"/><circle cx="15" cy="15" r="1.2"/></svg>Draft</button>
   <button role="tab" data-tab="punish" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M6 21V4M6 5h12l-3 4 3 4H6"/></svg>Punishment</button>
@@ -729,6 +730,12 @@ footer p+p{bottom:42px}
     <h2>The Managers</h2><svg class="orn"><use href="#orn"/></svg>
     <div class="tabs" id="mgrTabs"></div>
     <div id="mgrBody"><p class="sub">Gathering the records…</p></div>
+  </section>
+
+  <section class="panel" id="p-keeper" role="tabpanel" hidden>
+    <h2>The Keepers</h2><svg class="orn"><use href="#orn"/></svg>
+    <div class="tabs" id="kpTabs"></div>
+    <div id="kpBody"><p class="sub">Gathering the rosters…</p></div>
   </section>
 
   <section class="panel" id="p-week" role="tabpanel" hidden>
@@ -899,7 +906,7 @@ const HOUSE_RULES = [
 ];
 
 /* Keeper rules Sleeper does not hold (shown on the Keeper Rules tab). Edit freely. */
-const KEEPER_RULES = { earliestRound: 3, latestRound: 12, roundsPerYear: 2 };
+const KEEPER_RULES = { earliestRound: 3, latestRound: 12, roundsPerYear: 2, maxKeepers: 3 };
 const EXTRA_RULES = [];   // any extra keeper rules, one sentence each
 
 /* Hall of Shame: one entry per season. Put the photo in a folder next to index.html
@@ -931,6 +938,7 @@ const usd = n => '$' + (Number.isInteger(n) ? n : (Math.abs(n) < 0.005 ? '0' : n
 const sg = n => (n > 0.004 ? '+' : n < -0.004 ? '−' : '') + usd(Math.abs(n));
 let teams = {}, weeks = {}, maxWeek = 1, curWeek = 1, regEnd = 14, dataReady = false, sleeperFailed = false, SEASON = '', TB = '';
 let isFinal = () => false;
+let CLOCK_ROLL = false; // true when the page moved to the new week by the clock because Sleeper was still on last week
 let WB = [], LB = [], TRADE_DL = 0, liveWeek = 1, NFL = null, NFL_ERR = false, NOW_OVERRIDE = null, curHist = '', histPicked = false;
 const SEASON_RESULTS = {};
 const ODDS = DRAFT_ODDS.map((p, i) => ({ label: ord(i + 1) + ' pick', pct: p }));
@@ -952,6 +960,7 @@ function buildTeams(users, rosters) {
       name: managerFor(u.display_name, team) || ('Team ' + r.roster_id),
       team, handle: u.display_name || '',
       avatar: u.avatar ? 'https://sleepercdn.com/avatars/thumbs/' + u.avatar : '',
+      players: r.players || [],
       w: s.wins || 0, l: s.losses || 0, t: s.ties || 0,
       pf: (s.fpts || 0) + (s.fpts_decimal || 0) / 100,
       pa: (s.fpts_against || 0) + (s.fpts_against_decimal || 0) / 100
@@ -1477,7 +1486,7 @@ function tbShowHTML() {
   if (holder) body = `<div class="tbvs one"><div class="tbf tblead">${fig(holder, 'shame')}<b>${esc(holder)}</b><span>Official</span></div></div><em class="tbrg">Wades the Dead Marshes of shame</em>`;
   else if (TB_TOP && TB_TOP.length === 2 && TB_TOP.every(x => teams[x.id])) {
     const f = (x, k) => { const n = teams[x.id].name; return `<div class="tbf${k ? '' : ' tblead'}">${fig(n, 'shame')}<b>${esc(n)}</b><span>${P_(x.p)} chance</span></div>`; };
-    body = `<div class="tbvs">${f(TB_TOP[0], 0)}<div class="tbx">VS</div>${f(TB_TOP[1], 1)}</div><em class="tbrg">The two most likely to wade the Dead Marshes</em>`;
+    body = `<div class="tbvs">${f(TB_TOP[0], 0)}<div class="tbx">VS</div>${f(TB_TOP[1], 1)}</div><em class="tbrg">The two most likely to earn the punishment</em>`;
   } else body = '<em class="tbrg">Decided in the Toilet Bowl once the playoffs begin</em>';
   return `<div class="tbbox">${head}${body}</div>`;
 }
@@ -2125,6 +2134,13 @@ async function loadNfl() {
     const r = await fetch(NFL_URL);
     if (!r.ok) throw new Error('nfl ' + r.status);
     NFL = parseNfl(await r.json()); NFL_ERR = false;
+    { // ESPN can still be showing last week's games on Wednesday morning, which made the new week's Gandalf's Pick look locked and final. A fantasy week starts Wednesday 6 am ET, so older games are ignored.
+      const now = nowMs(), p = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: 'numeric', second: 'numeric', hour12: false }).formatToParts(new Date(now)).forEach(x => { p[x.type] = x.value; });
+      const dow = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday), hr = Number(p.hour) % 24;
+      let back = (dow - 3 + 7) % 7; if (back === 0 && hr < 6) back = 7;
+      const cut = now - (hr * 3600 + Number(p.minute) * 60 + Number(p.second)) * 1000 - back * 864e5 + 6 * 3600e3;
+      NFL = NFL.filter(e => e.date.getTime() >= cut);
+    }
     await Promise.all(NFL.filter(e => e.state === 'in' && (etDay(e.date) !== 'Sun' || Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hour12: false, timeZone: 'America/New_York' }).format(e.date)) % 24 >= 19)).map(async e => { e.feed = await liveFeed(e.id); }));
   } catch (e) { console.warn(e); NFL = null; NFL_ERR = true; }
 }
@@ -2249,6 +2265,36 @@ function keeperInfo(pid) {
   return { keep: true, cost, how: 'added from waivers or free agency', rk, valRound, surplus: valRound ? cost - valRound : null, est: true, pos };
 }
 const pickNote = r => r <= 2 ? `Round ${r} picks are premium draft capital, but a player taken there cannot be kept the following year.` : r === 3 ? `Round 3 is the sweet spot for keepers: a player taken there costs only a Round 1 pick to keep.` : `A player taken in Round ${r} costs a Round ${Math.max(1, r - KEEPER_RULES.roundsPerYear)} pick to keep next year.`;
+/* ---------------- Keeper tab: one sub tab per manager, listing the roster with next year's ADP and the keeper cost ---------------- */
+let curKeep = '', KP_BUSY = false;
+async function renderKeeper(refocus) {
+  const body = $('kpBody'); if (!body || KP_BUSY) return;
+  const list = Object.values(teams).sort((a, b) => a.name.localeCompare(b.name)); if (!list.length) return;
+  if (!list.some(t => t.name === curKeep)) curKeep = list[0].name;
+  $('kpTabs').innerHTML = list.map(t => `<button data-k="${esc(t.name)}" aria-pressed="${t.name === curKeep}">${esc(t.name)}</button>`).join('');
+  if (refocus) { const f = document.querySelector('#kpTabs button[aria-pressed="true"]'); if (f && f.focus) f.focus(); }
+  if (!DRAFT || !PDB_RAW) {
+    body.innerHTML = '<p class="sub">Gathering the draft and player data…</p>'; KP_BUSY = true;
+    try { if (!PDB_RAW) PDB_RAW = await j('/players/nfl'); await loadDraft(); } catch (e) { console.warn(e); }
+    KP_BUSY = false;
+  }
+  const t = list.find(x => x.name === curKeep), KR = KEEPER_RULES, nT = Math.max(1, list.length);
+  if (!DRAFT || !PDB_RAW) { body.innerHTML = '<p class="sub">The draft board or player list is not available right now. Try again in a moment.</p>'; return; }
+  const rows = (t.players || []).map(pid => {
+    const p = PDB_RAW[pid]; if (!p) return null;
+    const ki = keeperInfo(pid); if (!ki) return null;
+    const sr = p.search_rank, adp = sr && sr < 9000 ? Math.ceil(sr / nT) : null;
+    const cost = ki.keep ? Math.min(KR.latestRound, ki.cost) : null;
+    const dr = DRAFT[pid];
+    const how = dr ? `${dr.keeper ? 'Kept' : 'Drafted'} in Round ${dr.round}` : 'Added from waivers or free agency';
+    return { pid, name: ((p.first_name || '') + ' ' + (p.last_name || '')).trim() || 'Player ' + pid, pos: p.position || (p.fantasy_positions || [])[0] || '', team: normAb(p.team || ''), how, adp, cost, keep: ki.keep, edge: adp != null && cost != null ? adp - cost : null, waiver: !dr };
+  }).filter(Boolean).sort((a, b) => (b.keep - a.keep) || (a.waiver - b.waiver) || ((a.cost || 99) - (b.cost || 99)) || ((a.adp || 99) - (b.adp || 99)) || a.name.localeCompare(b.name));
+  const tr = rows.map(r => `<tr${r.keep ? '' : ' style="opacity:.55"'}><td class="nm">${esc(r.name)}<br><small>${esc(r.pos)}${r.team ? ' &middot; ' + esc(r.team) : ''}</small></td><td>${esc(r.how)}</td><td>TBD</td><td>${!r.keep ? 'Cannot be kept' : r.waiver ? 'TBD<br><small>set by his ADP</small>' : '<b>Round ' + r.cost + '</b>'}</td></tr>`).join('');
+  body.innerHTML = `<p class="sub">${esc(t.name)}'s roster. A manager keeps up to ${KR.maxKeepers} players, and a kept player costs the draft pick shown. A player taken in Round ${KR.earliestRound} costs a Round ${Math.max(1, KR.earliestRound - KR.roundsPerYear)} pick, a player taken in Round 1 or 2 cannot be kept, and a waiver pickup costs ${KR.roundsPerYear} rounds later than his ADP round (never later than Round ${KR.latestRound}).</p>`
+    + (rows.length ? `<div style="overflow-x:auto"><table style="min-width:420px"><thead><tr><th class="team">Player</th><th>How he joined</th><th>ADP next season</th><th>Keeper cost</th></tr></thead><tbody>${tr}</tbody></table></div>` : '<p class="sub">No players found on this roster.</p>')
+    + `<p class="sub" style="font-size:12px">ADP for next season is TBD until next year's rankings go live. Players picked up off waivers or free agency show a TBD keeper cost until then, because it depends on their ADP.</p>`;
+}
+$('kpTabs').onclick = e => { const b = e.target.closest('button'); if (b) { curKeep = b.dataset.k; renderKeeper(true); } };
 /* ---------------- Lord of the Rings narrator ---------------- */
 const hsh = str => { let h = 7; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0; return h; };
 const LORE = {
@@ -2951,6 +2997,8 @@ function buildPosts() {
     if (isG(e) && e !== PICK_E) return; // only the newest Gandalf's Pick is shown // a retired Weekly Recap is taken off the Live tab but stays saved for the story memory
     { const tt = Date.parse(e.date), age = tt ? now - tt : 0; // Gandalf's Pick shows Thursday-ish through Monday night; the recap and previews stay up until the next set arrives a week later
       if (isG(e) ? (!liveWin(true) || age > 6 * 864e5) : /^(weekly recap|playoffs|toilet bowl|rivalry week)$/i.test(e.tag || '') && age > 6.9 * 864e5) return; }
+    { const kw = /^(playoffs|toilet bowl|rivalry week)$/i.test(e.tag || '') ? String(e.key || '').match(/wk(\d+)-/) : null; // once a week's Weekly Recap is posted, that week's matchup previews come down
+      if (kw && EXTRA_STORIES.some(r => r && !r.retired && /^weekly recap$/i.test(r.tag || '') && new RegExp('Week ' + kw[1] + '\\b').test(r.head || ''))) return; }
     const want = (e.managers || []).map(x => String(x).toLowerCase()), ids = Object.keys(res.scores).map(Number).filter(id => want.includes(String(res.name(id)).toLowerCase()));
     const fmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b class="k">$1</b>'), paras = tSplit(String(e.body).split(/\n\s*\n/).map(x => x.trim()).filter(Boolean)), paraHtml = x => /^(\*\*)?teacher/i.test(x) ? `<p class="tcom">${fmt(x)}</p>` : `<p>${fmt(x)}</p>`;
     const deck = e.teaser ? String(e.teaser) : twoSent(paras[0]);
@@ -3054,7 +3102,7 @@ function buildPosts() {
       if (res.third != null) parts.push(`${nm(res.third)} takes ${usd(pay.third)} for third place.`);
       add('League', 'league', `${nm(res.champion)} wins the ${esc(res.season)} title`, `<p>${parts.join(' ')}</p>`, 100);
     }
-    if (res.punished != null) add('Punishment', 'league', `${nm(res.punished)} wins the Toilet Bowl`, `<p>${esc(PUNISHMENT_TEXT)}. The Punishment tab keeps the record, and the photo goes there.</p>`, 95);
+    if (res.punished != null) add('Punishment', 'league', `${nm(res.punished)} earns the punishment`, `<p>${esc(PUNISHMENT_TEXT)}. The Punishment tab keeps the record, and the photo goes there.</p>`, 95);
     if (tbl.length > 1) add('Draft', 'league', `${nm(tbl[tbl.length - 1].id)} holds the best draft lottery odds`, `<p>${nm(tbl[tbl.length - 1].id)} has ${ODDS[0].pct}% for the 1st pick and ${nm(tbl[tbl.length - 2].id)} has ${ODDS[1].pct}%. The Draft Lottery Odds tab shows the full order.</p>`, 80);
   }
 
@@ -3970,6 +4018,7 @@ async function refreshLive() {
     const state = await j('/state/nfl'), lg = await j('/league/' + LEAGUE_ID);
     const off = state.season_type === 'post' || state.season_type === 'off' || String(state.season) !== String(lg.season);
     let nw = off ? 19 : Math.max(1, state.week || 1); if (nw > ((lg.settings || {}).playoff_week_start || 15) + 2) nw = 19;
+    if (CLOCK_ROLL) nw = Math.min(nw + 1, ((lg.settings || {}).playoff_week_start || 15) + 2);
     if (nw !== curWeek) { location.reload(); return; }
     weeks[liveWeek] = await j(`/league/${LEAGUE_ID}/matchups/${liveWeek}`);
     if (liveWeek > regEnd) { WB = await j('/league/' + LEAGUE_ID + '/winners_bracket').catch(() => WB); LB = await j('/league/' + LEAGUE_ID + '/losers_bracket').catch(() => LB); }
@@ -5446,10 +5495,10 @@ async function loadHistory(league) {
 })();
 const TAB_ALIAS = { matchups: ['week', 'schedSec'], punish: ['history', 'punSec', () => { try { curHist = 'all'; histPicked = true; renderHistory(); } catch (e) {} }] }; // old links to the folded tabs open the tab that now holds them and scroll to the section
 const TAB_PLANS = {
-  reg: ['live', 'picks', 'week', 'standings', 'winnings', 'managers', 'odds', 'history', 'rules'], // the Playoff Race tab ('race') only appears in weeks 12 to 14 (see applyTabPlan)
-  po: ['live', 'picks', 'week', 'race', 'winnings', 'managers', 'history', 'rules'],
-  over: ['live', 'odds', 'history', 'winnings', 'managers', 'rules'], // the long off-season: History and Winnings lead; the Draft tab jumps to the front for the April reveal (see applyTabPlan)
-  draftday: ['live', 'odds', 'history', 'winnings', 'managers', 'rules']
+  reg: ['live', 'picks', 'week', 'standings', 'winnings', 'managers', 'keeper', 'odds', 'history', 'rules'], // the Playoff Race tab ('race') only appears in weeks 12 to 14 (see applyTabPlan)
+  po: ['live', 'picks', 'week', 'race', 'winnings', 'managers', 'keeper', 'history', 'rules'],
+  over: ['live', 'odds', 'history', 'winnings', 'managers', 'keeper', 'rules'], // the long off-season: History and Winnings lead; the Draft tab jumps to the front for the April reveal (see applyTabPlan)
+  draftday: ['live', 'odds', 'history', 'winnings', 'managers', 'keeper', 'rules']
 };
 let TAB_HIDDEN = new Set(), TAB_PHASE = '';
 function offseasonWindow(now) { // draft day 6 am and the first NFL game day 6 am (Thursday after Labor Day, or the date Sleeper gives), for the calendar year of "now"
@@ -5479,9 +5528,9 @@ function applyTabPlan() {
     if (ready && !forced) lsSet('fellowship-tabphase', phase);
     let order = TAB_PLANS[phase].slice();
     if (phase === 'reg') { // weeks 1-2: Managers moves up; weeks 3-11: the base order; weeks 12-14: Playoff Race and the Draft tab (lottery odds) move up
-      if (ready && liveWeek <= 2) order = ['live', 'picks', 'week', 'managers', 'standings', 'winnings', 'odds', 'history', 'rules'];
-      else if (ready && liveWeek >= 12 && liveWeek <= regEnd) order = ['live', 'picks', 'week', 'race', 'standings', 'odds', 'winnings', 'managers', 'history', 'rules'];
-      else if (!ready) { const sv = (lsGet('fellowship-taborder') || '').split(','); if (sv.length >= 9 && sv.every(x => TAB_PLANS.reg.includes(x) || x === 'race')) order = sv; } // before the data is in, keep the order this device saw last time
+      if (ready && liveWeek <= 2) order = ['live', 'picks', 'week', 'managers', 'keeper', 'standings', 'winnings', 'odds', 'history', 'rules'];
+      else if (ready && liveWeek >= 12 && liveWeek <= regEnd) order = ['live', 'picks', 'week', 'race', 'standings', 'odds', 'winnings', 'managers', 'keeper', 'history', 'rules'];
+      else if (!ready) { const sv = (lsGet('fellowship-taborder') || '').split(','); if (sv.length >= 10 && sv.every(x => TAB_PLANS.reg.includes(x) || x === 'race')) order = sv; } // before the data is in, keep the order this device saw last time
       if (ready && !forced) lsSet('fellowship-taborder', order.join());
     }
     if (prev) order = TAB_PLANS.reg.concat(['race']);
@@ -5504,6 +5553,7 @@ function showTab(name) {
   document.querySelectorAll('.panel').forEach(p => p.hidden = p.id !== 'p-' + name);
   if (location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
   if (name === 'week' && typeof renderWeekTab === 'function' && dataReady) renderWeekTab();
+  if (name === 'keeper' && typeof renderKeeper === 'function' && dataReady) renderKeeper();
   if (scrollTo) setTimeout(() => { const el = document.getElementById(scrollTo); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
 }
 document.querySelector('nav').onclick = e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); };
@@ -5533,6 +5583,14 @@ async function init() {
     isFinal = w => w < curWeek;
     const lists = await Promise.all(Array.from({ length: maxWeek }, (_, i) => j(`/league/${LEAGUE_ID}/matchups/${i + 1}`).catch(() => [])));
     lists.forEach((l, i) => weeks[i + 1] = l);
+    { // Sleeper's week can lag for hours after the games end. On Wednesday from 6 am ET, if last week's games are all played, treat the new week as started so the Weekly Recap, previews and pick are not held up.
+      const p = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', hour12: false }).formatToParts(new Date(nowMs())).forEach(x => { p[x.type] = x.value; });
+      const cur = weeks[curWeek] || [];
+      if (!off && p.weekday === 'Wed' && Number(p.hour) % 24 >= 6 && curWeek < lastWk && cur.filter(m => (m.points || 0) > 0).length >= Math.min(cur.length, 6)) {
+        curWeek++; CLOCK_ROLL = true; maxWeek = Math.min(lastWk, curWeek);
+        weeks[curWeek] = await j(`/league/${LEAGUE_ID}/matchups/${curWeek}`).catch(() => []);
+      }
+    }
     regEnd = ((league.settings || {}).playoff_week_start || 15) - 1;
     await Promise.all(Array.from({ length: Math.max(0, regEnd - maxWeek) }, (_, i) => { const w = maxWeek + i + 1; return j(`/league/${LEAGUE_ID}/matchups/${w}`).then(l => { sched[w] = l; }).catch(() => {}); }));
     dataReady = true;

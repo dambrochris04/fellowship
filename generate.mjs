@@ -11,8 +11,8 @@ const MODEL = process.env.CLAUDE_MODEL || 'claude-sonnet-5-5';
 const API_URL = process.env.API_URL || 'https://api.anthropic.com/v1/messages';
 const KEEP = 2000; // nothing is thrown away: every story from every season stays in stories.json // newest stories kept in stories.json
 
-// which kinds of post this run writes: recap (Weekly Recap), previews (Rivalry Week, Playoffs, Toilet Bowl), pick (Gandalf's Pick). A manual run with nothing chosen writes all three.
-let KIND = new Set(String(process.env.KINDS || 'recap,previews,pick').split(/[ ,]+/).filter(Boolean));
+// which kinds of post this run writes: recap (Weekly Recap), previews (Rivalry Week, Playoffs, Toilet Bowl), pick (Gandalf's Pick). Matchup previews are switched off (decided Dec 23, 2026): only the recap and the pick are written unless KINDS lists previews.
+let KIND = new Set(String(process.env.KINDS || 'recap,pick').split(/[ ,]+/).filter(Boolean));
 let WRITE = []; // graphic posts that need a longer write-up
 let RECAPPIC = null;
 let RECAP_STORY = null; // this run's Weekly Recap, sent to Discord when a webhook is set
@@ -64,6 +64,7 @@ Rules:
 - Use ONLY numbers and facts in the brief. Never invent scores, records, or events. Double-check every number you write.
 - Use the private background notes only where it is funny and flows. Never list them, never repeat them word for word, no more than one or two per story, and do not use them in every story.
 - Never joke about anything sensitive: health, money struggles, family problems. Teasing about fandom, smack talk, quirks and the league is fine. Keep it affectionate, except in the Weekly Recap, which can be savage about fantasy performance.
+- WORDING RULE: "winning the Toilet Bowl" or being "the Toilet Bowl champion" means EARNING THE PUNISHMENT, which is bad. Never write it as an achievement or a good chance, and never say a manager has a "great chance to win the Toilet Bowl". Say "earn the punishment", "is headed for the clubs" or "is the favorite to lose the final". In the final, everyone tries to win the GAME; the one who loses it earns the punishment.
 - Toilet Bowl: this is a losers bracket. Everyone in it is trying to WIN, because the manager who LOSES (scores less than their opponent) advances to the next round, and the one who loses both games takes the punishment (18 holes caddying for the champion). Nobody is trying to score low or lose on purpose, and never write it as if managers want a bad week. Write it as a fight to escape the punishment, where the 'favorite' is the manager more likely to lose and get stuck, which is a dubious honor. Hailey vs Chandler style: say who is more likely to be the loser and why.
 - Vary sentence shapes and jokes across stories and avoid repeating phrases from the previous stories you are shown. Do not reuse headlines.
 - "managers" must be first names exactly as they appear in the standings.`;
@@ -1214,9 +1215,8 @@ async function dailyStep(when = 'morning') {
   let old = []; try { old = JSON.parse(fs.readFileSync('stories.json', 'utf8')); if (!Array.isArray(old)) old = old.stories || []; } catch {}
   const recent = (re, days = 5) => old.some(s => re.test(s.tag || '') && !s.retired && Date.now() - Date.parse(s.date) < days * 864e5);
   const dow = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short' }).format(new Date()), today = etYmd(Date.now());
-  if (when === 'noon') { // Wednesday around noon (Thursday or Friday if that run was missed): the matchup previews (only rivalry weeks, the playoffs and the Toilet Bowl have them) and Gandalf's Pick for the new week
+  if (when === 'noon') { // Wednesday around noon (Thursday or Friday if that run was missed): Gandalf's Pick for the new week (no matchup previews any more)
     const kinds = [];
-    if (['Wed', 'Thu', 'Fri'].includes(dow) && !recent(/^(playoffs|toilet bowl|rivalry week)$/i)) kinds.push('previews');
     if (['Wed', 'Thu', 'Fri'].includes(dow) && !recent(/^gandalf/i, 3)) kinds.push('pick');
     if (dow === 'Wed') kinds.push('recap'); // backup: written only if the morning run found Sleeper still on the old week (weeklyRun drops it when that week already has its recap)
     console.log(`Noon check: ${dow} ${today}; writing: ${kinds.join(', ') || 'nothing'}.`);
@@ -1294,6 +1294,12 @@ async function weeklyRun() {
   if (OVER) { await finalStep(brief, season, week); return; }
   { // never write a second Weekly Recap for a week that already has one (Sleeper may not have moved to the new week yet): wait for the next run instead
     const lcw = (brief.match(/LAST COMPLETED WEEK (\d+)/) || [])[1];
+    { // Sleeper may still be on the old week: never write a second pick or second set of previews for a week that already has them
+      let st1 = []; try { st1 = JSON.parse(fs.readFileSync('stories.json', 'utf8')); if (!Array.isArray(st1)) st1 = st1.stories || []; } catch {}
+      const mine = x => !x.retired && new RegExp(`^(s${season}-)?wk${week}-`).test(x.key || '') && Date.now() - Date.parse(x.date) < 40 * 864e5;
+      if (KIND.has('pick') && st1.some(x => /^gandalf/i.test(x.tag || '') && mine(x))) { KIND.delete('pick'); console.log(`Gandalf's Pick for week ${week} already exists, so none is written now (Sleeper has not moved to the new week yet).`); }
+      if (KIND.has('previews') && st1.some(x => /^(playoffs|toilet bowl|rivalry week)$/i.test(x.tag || '') && mine(x))) { KIND.delete('previews'); console.log(`Matchup previews for week ${week} already exist, so none are written now (Sleeper has not moved to the new week yet).`); }
+    }
     if (KIND.has('recap') && lcw) {
       let st0 = []; try { st0 = JSON.parse(fs.readFileSync('stories.json', 'utf8')); if (!Array.isArray(st0)) st0 = st0.stories || []; } catch {}
       if (st0.some(x => /^weekly recap$/i.test(x.tag || '') && !x.retired && new RegExp(`Week ${lcw}\\b`).test(x.head || '') && Date.now() - Date.parse(x.date) < 40 * 864e5)) { KIND.delete('recap'); console.log(`A Weekly Recap for week ${lcw} already exists, so none is written now. The next run will write the new week's recap once Sleeper has moved on.`); }
