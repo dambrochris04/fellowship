@@ -1215,7 +1215,7 @@ async function dailyStep(when = 'morning') {
   let old = []; try { old = JSON.parse(fs.readFileSync('stories.json', 'utf8')); if (!Array.isArray(old)) old = old.stories || []; } catch {}
   const recent = (re, days = 5) => old.some(s => re.test(s.tag || '') && !s.retired && Date.now() - Date.parse(s.date) < days * 864e5);
   const dow = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short' }).format(new Date()), today = etYmd(Date.now());
-  if (when === 'noon') { // Wednesday around noon (Thursday or Friday if that run was missed): Gandalf's Pick for the new week (no matchup previews any more)
+  if (when === 'noon') { // backup for Wednesday noon (Thursday or Friday): Gandalf's Pick, only if the morning run did not write it (no matchup previews any more)
     const kinds = [];
     if (['Wed', 'Thu', 'Fri'].includes(dow) && !recent(/^gandalf/i, 3)) kinds.push('pick');
     if (dow === 'Wed') kinds.push('recap'); // backup: written only if the morning run found Sleeper still on the old week (weeklyRun drops it when that week already has its recap)
@@ -1229,8 +1229,10 @@ async function dailyStep(when = 'morning') {
   const ev = await espnWeek(), first = ev.length ? Math.min(...ev.map(x => x.t).filter(Boolean)) : 0, kinds = [];
   // Wednesday morning (or Thursday or Friday, if Wednesday's run was missed): Sleeper has finalized the week, so the Weekly Recap (the previews follow about 12 hours later)
   if (['Wed', 'Thu', 'Fri'].includes(dow) && !recent(/^weekly recap$/i)) kinds.push('recap');
+  // Gandalf's Pick goes up with the recap on Wednesday morning (decided Dec 23, 2026); Thursday or Friday only if Wednesday's run was missed
+  if (['Wed', 'Thu', 'Fri'].includes(dow) && !recent(/^gandalf/i, 3)) kinds.push('pick');
   // the morning of the week's first game: Gandalf's Pick
-  if (first && etYmd(first) === today && !recent(/^gandalf/i, 3)) kinds.push('pick'); // normally written Wednesday at noon; this is the backup
+  if (first && etYmd(first) === today && !recent(/^gandalf/i, 3)) kinds.push('pick'); // normally written Wednesday morning with the recap; this is the backup
   console.log(`Daily check: ${dow} ${today}; ESPN games ${ev.length}; first game ${first ? new Date(first).toISOString() : 'unknown'}; writing: ${kinds.join(', ') || 'nothing from the weekly set'}.`);
   KIND = new Set(kinds);
   await weeklyRun(); // with nothing to write it still checks whether the champion is decided (then the Champion post, and the Season Recap a day later)

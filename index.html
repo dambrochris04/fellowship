@@ -5242,7 +5242,11 @@ function pkResultWin() {
   try {
     if (/[?&]preview\b/.test(location.search)) return true;
     const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(new Date(nowMs())).reduce((o, x) => (o[x.type] = x.value, o), {});
-    return (p.weekday === 'Tue' && (+p.hour % 24) >= 5) || (p.weekday === 'Wed' && (+p.hour % 24) * 60 + (+p.minute) < 570); // result card Tuesday 5 am to Wednesday 9:30 am, then the new pick (the same moment Gandalf's post goes up)
+    const inWin = (p.weekday === 'Tue' && (+p.hour % 24) >= 5) || (p.weekday === 'Wed' && (+p.hour % 24) * 60 + (+p.minute) < 1080); // result card from Tuesday 5 am; Wednesday 6 pm is only the fallback if the new pick never arrives
+    if (!inWin) return false;
+    // the moment the new Gandalf's Pick post exists (written after Tuesday 5 am), the tab switches to the new matchup and voting
+    const back = ((p.weekday === 'Tue' ? 0 : 1) * 24 + (+p.hour % 24) - 5) * 3600e3 + (+p.minute) * 60e3, since = nowMs() - back;
+    return !(EXTRA_STORIES || []).some(x => x && /^gandalf/i.test(x.tag || '') && !x.retired && Date.parse(x.date) >= since);
   } catch (e) { return false; }
 }
 function pkResult() {
@@ -5271,7 +5275,7 @@ function pkResult() {
     parts.push(voters.length ? `${right.length} of ${voters.length} pickers called it${right.length === voters.length ? '. Nobody missed' : ''}.` : 'Nobody made a pick this week.');
     const li = arr => arr.length ? arr.map(esc).join(', ') : 'nobody';
     return `<div class="pgame pkres"><div class="pwhy">Week ${wk} Weekly Pick: final result</div><div class="pbtns"><div class="pbtn ${!tie && tw === ta ? 'win' : ''}"><b>${esc(ta.name)}</b><small>${f1(pa)}</small></div><div class="pvs">vs</div><div class="pbtn ${!tie && tw === tb ? 'win' : ''}"><b>${esc(tb.name)}</b><small>${f1(pb)}</small></div></div>` +
-      `<p class="pline">${tie ? 'The game ended in a tie, so it does not count.' : `${esc(tw.name)} won.`}</p>${voters.length && !tie ? `<p class="pline"><b>Picked correctly:</b> ${li(right)}<br><b>Picked incorrectly:</b> ${li(wrong)}</p>` : ''}<p class="pkrecap">${parts.map(esc).join(' ')}</p><p class="pline"><small>The next pick is announced Wednesday morning.</small></p></div>`;
+      `<p class="pline">${tie ? 'The game ended in a tie, so it does not count.' : `${esc(tw.name)} won.`}</p>${voters.length && !tie ? `<p class="pline"><b>Picked correctly:</b> ${li(right)}<br><b>Picked incorrectly:</b> ${li(wrong)}</p>` : ''}<p class="pkrecap">${parts.map(esc).join(' ')}</p>${mandatoryGame(liveWeek) ? '' : '<p class="pline"><small>The next pick is announced Wednesday.</small></p>'}</div>`;
   } catch (e) { console.warn(e); return ''; }
 }
 function pickLocked(f) {
@@ -5376,7 +5380,7 @@ function renderPicks() {
       gG = `<div class="gnote"><b>Gandalf's Pick of the Week</b>${pnm ? `<p class="gpick"><b>${esc(pnm)} ${esc(spread)}</b></p>` : ''}<p>${esc(ex.length > 520 ? ex.slice(0, 517).replace(/\s+\S*$/, '') + '...' : ex)}</p><button class="back" data-gstory="x-${esc(gn.e.key || EXTRA_STORIES.indexOf(gn.e))}">Read Gandalf's full pick</button></div>`;
     } } catch (e) { console.warn(e); }
   try { if (f) { const mine_ = f; g += `<div class="pgame pkx">${gG}${pkLineups(f)}</div>`; } else g += gG; } catch (e) { console.warn(e); }
-  try { const rr = pkResult(); if (rr) g = rr; } catch (e) { console.warn(e); }
+  try { const rr = pkResult(); if (rr) { if (mandatoryGame(liveWeek)) g += rr; else g = rr; } } catch (e) { console.warn(e); } // in Week 16 and 17 the game is fixed by rule, so voting opens right away and last week's result sits underneath
   if (!(PK_READY.s && PK_READY.n)) g = '<div class="pgame"><p class="pline">Gathering this week\'s pick…</p></div>';
   $('pkGame').innerHTML = `<div style="text-align:right"><button class="sharebtn" data-sharepage="picks" aria-label="Share Gandalf's Pick">${SHARE_ICON} Share</button></div>` + g;
   document.querySelectorAll('#pkGame .pbtn[data-img]').forEach(el => { const im = new Image(); im.onload = () => { el.style.setProperty('--pbg', `url('${el.dataset.img}')`); el.classList.add('pimg'); }; im.src = el.dataset.img; }); // AI pictures for Gandalf's chosen and passed-over manager (made once by the job: draft = themes)
