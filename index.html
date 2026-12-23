@@ -5241,6 +5241,11 @@ function pkGraph(f) {
   } catch (e) { return ''; }
 }
 /* Tuesday (ET): last week's pick result, who picked right, and a short recap */
+function pkSince() { // the most recent Tuesday 5 am ET: the new week's Gandalf's Pick is always written after this
+  const p = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(new Date(nowMs())).reduce((o, x) => (o[x.type] = x.value, o), {});
+  const dow = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday); let back = (dow - 2 + 7) % 7; if (back === 0 && (+p.hour % 24) < 5) back = 7;
+  return nowMs() - (back * 24 + (+p.hour % 24) - 5) * 3600e3 - (+p.minute) * 60e3;
+}
 function pkResultWin() {
   try {
     if (/[?&]preview\b/.test(location.search)) return true;
@@ -5248,15 +5253,15 @@ function pkResultWin() {
     const inWin = (p.weekday === 'Tue' && (+p.hour % 24) >= 5) || (p.weekday === 'Wed' && (+p.hour % 24) * 60 + (+p.minute) < 1080); // result card from Tuesday 5 am; Wednesday 6 pm is only the fallback if the new pick never arrives
     if (!inWin) return false;
     // the moment the new Gandalf's Pick post exists (written after Tuesday 5 am), the tab switches to the new matchup and voting
-    const back = ((p.weekday === 'Tue' ? 0 : 1) * 24 + (+p.hour % 24) - 5) * 3600e3 + (+p.minute) * 60e3, since = nowMs() - back;
+    const since = pkSince();
     return !(EXTRA_STORIES || []).some(x => x && /^gandalf/i.test(x.tag || '') && !x.retired && Date.parse(x.date) >= since);
   } catch (e) { return false; }
 }
 function pkResult() {
   try {
     const wk = liveWeek - 1; if (wk < 1 || !pkResultWin()) return '';
-    const s_ = String(SEASON), gs = (EXTRA_STORIES || []).filter(x => x && /^gandalf/i.test(x.tag || '') && (x.managers || []).length === 2).sort((x, y) => Date.parse(y.date) - Date.parse(x.date))[0], e = (PICKS[s_] || {})[wk] || {};
-    let an, bn; if (gs) { an = gs.managers[0]; bn = gs.managers[1]; } else if (e.g) { an = e.g.a; bn = e.g.b; }
+    const s_ = String(SEASON), e = (PICKS[s_] || {})[wk] || {}, since = pkSince(), gs = (EXTRA_STORIES || []).filter(x => x && /^gandalf/i.test(x.tag || '') && (x.managers || []).length === 2 && Date.parse(x.date) < since).sort((x, y) => Date.parse(y.date) - Date.parse(x.date))[0];
+    let an, bn; if (e.g && e.g.a && e.g.b) { an = e.g.a; bn = e.g.b; } else if (gs) { an = gs.managers[0]; bn = gs.managers[1]; } // last week's own recorded pick first, never the new week's pick
     if (!an) return '';
     const byName = n => Object.values(teams).find(t => String(t.name).toLowerCase() === String(n).toLowerCase());
     const ta = byName(an), tb = byName(bn); if (!ta || !tb) return '';
@@ -5296,6 +5301,13 @@ function pickOutcome(season, week, an, bn) {
   const g = (r.scores[ra.id] || []).find(x => x.week === +week && x.opp === rb.id);
   if (!g) return null;
   return g.pts > g.oppPts ? an : g.pts < g.oppPts ? bn : 'tie';
+}
+function pickWhy(season, week, an, bn) { // a finished week with no result: say why instead of "Pending"
+  const r = SEASON_RESULTS[season]; if (!r) return 'Pending';
+  const ra = r.rows.find(x => x.name === an), rb = r.rows.find(x => x.name === bn); if (!ra || !rb) return 'Pending';
+  const mine = (r.scores[ra.id] || []).find(x => x.week === +week);
+  if (!mine) return 'Pending';
+  return mine.opp === rb.id ? 'Pending' : 'Did not play each other';
 }
 function pickStats(seasons) {
   const st = {};
@@ -5398,7 +5410,7 @@ function renderPicks() {
     const e = PICKS[sn][wk_]; if (!e || !e.g) return;
     const out = pickOutcome(sn, wk_, e.g.a, e.g.b), v = e.v || {};
     const right = Object.keys(v).filter(k => out && out !== 'tie' && v[k] === out), wrong = Object.keys(v).filter(k => out && out !== 'tie' && v[k] !== out);
-    rowsH.push(`<tr><td>${esc(sn)} Wk ${wk_}</td><td class="l">${esc(e.g.a)} vs ${esc(e.g.b)}</td><td>${out ? (out === 'tie' ? 'Tie' : esc(out)) : 'Pending'}</td><td class="l"><small>${out && out !== 'tie' ? `Right: ${right.map(esc).join(', ') || 'nobody'}<br>Wrong: ${wrong.map(esc).join(', ') || 'nobody'}` : `${Object.keys(v).length} pick${Object.keys(v).length === 1 ? '' : 's'}`}</small></td></tr>`);
+    rowsH.push(`<tr><td>${esc(sn)} Wk ${wk_}</td><td class="l">${esc(e.g.a)} vs ${esc(e.g.b)}</td><td>${out ? (out === 'tie' ? 'Tie' : esc(out)) : (+wk_ < liveWeek && String(sn) === String(SEASON) ? pickWhy(sn, wk_, e.g.a, e.g.b) : 'Pending')}</td><td class="l"><small>${out && out !== 'tie' ? `Right: ${right.map(esc).join(', ') || 'nobody'}<br>Wrong: ${wrong.map(esc).join(', ') || 'nobody'}` : `${Object.keys(v).length} pick${Object.keys(v).length === 1 ? '' : 's'}`}</small></td></tr>`);
   }));
   $('pkHist').innerHTML = rowsH.length ? `<table style="min-width:520px"><thead><tr><th>Week</th><th class="l">Game</th><th>Winner</th><th class="l">Who called it</th></tr></thead><tbody>${rowsH.join('')}</tbody></table>` : '<p class="sub">Nothing here yet. The first prophecy will appear once a pick is made.</p>';
   $('pkNote').textContent = '';
