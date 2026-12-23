@@ -2544,16 +2544,23 @@ function injShow(sn, now) {
 }
 /* What the job saves: the injured starters in this week's lineups right now */
 function injurySnapshot() { try { if (!PDB_RAW) return null; return { season: String(SEASON), week: liveWeek, ts: Date.now(), list: injuryList(liveWeek) }; } catch (e) { return null; } }
+/* The finished week for the Weekly Recap. Season totals hold only regular season weeks, so a finished playoff week is read straight from Sleeper's bracket and matchups. */
+function lastWeekResults(res) {
+  let lastW = 0; Object.values(res.scores).forEach(l => l.forEach(g => { if (g.week > lastW) lastW = g.week; }));
+  let poGames = null;
+  { const pw = Math.min(curWeek - 1, regEnd + 3); if (pw > lastW && pw > res.regEnd) { try { const g = liveGames(pw).filter(x => x.played); if (g.length) { lastW = pw; poGames = g; } } catch (e) { console.warn(e); } } }
+  const wk = [];
+  if (poGames) poGames.forEach(g => { wk.push({ id: g.a.roster_id, pts: g.a.points || 0, opp: g.b.roster_id, op: g.b.points || 0 }, { id: g.b.roster_id, pts: g.b.points || 0, opp: g.a.roster_id, op: g.a.points || 0 }); });
+  else Object.entries(res.scores).forEach(([id, l]) => l.forEach(g => { if (g.week === lastW) wk.push({ id: +id, pts: g.pts, opp: g.opp, op: g.oppPts }); }));
+  return { lastW, wk };
+}
 /* Facts about the last completed week, for the Weekly Recap story */
 function recapFacts() {
   const res = SEASON_RESULTS[SEASON]; if (!res || !res.scores) return [];
-  let lastW = 0; Object.values(res.scores).forEach(l => l.forEach(g => { if (g.week > lastW) lastW = g.week; }));
-  let poGames = null; // the season totals only hold regular season weeks, so a finished playoff week comes straight from Sleeper's bracket and matchups
-  { const pw = Math.min(curWeek - 1, regEnd + 3); if (pw > lastW && pw > res.regEnd) { try { const g = liveGames(pw).filter(x => x.played); if (g.length) { lastW = pw; poGames = g; } } catch (e) { console.warn(e); } } }
+  const LW0 = lastWeekResults(res); let lastW = LW0.lastW;
   if (!lastW) return [];
   const nm = id => res.name(id), f = x => x.toFixed(2), L = [], po = lastW > res.regEnd;
-  const wk = []; if (poGames) poGames.forEach(g => { wk.push({ id: g.a.roster_id, pts: g.a.points || 0, opp: g.b.roster_id, op: g.b.points || 0 }, { id: g.b.roster_id, pts: g.b.points || 0, opp: g.a.roster_id, op: g.a.points || 0 }); });
-  else Object.entries(res.scores).forEach(([id, l]) => l.forEach(g => { if (g.week === lastW) wk.push({ id: +id, pts: g.pts, opp: g.opp, op: g.oppPts }); }));
+  const wk = LW0.wk.slice();
   if (!wk.length) return [];
   L.push(`\nLAST COMPLETED WEEK ${lastW}${po ? ' (playoffs)' : ''}: results for the Weekly Recap story`);
   let br = {}; try { if (po) { const pp = playoffPairs(lastW); (pp ? pp.pairs : []).forEach(m => { br[[m.a, m.b].sort((x, y) => x - y).join(',')] = m.br === 'l' ? 'Toilet Bowl (the loser advances toward the punishment)' : 'Playoffs'; }); } } catch (e) {}
@@ -2614,24 +2621,23 @@ function waiverMoves() {
 function recapBrief() {
   try {
     const res = SEASON_RESULTS[SEASON]; if (!res || !res.scores) return null;
-    let lastW = 0; Object.values(res.scores).forEach(l => l.forEach(g => { if (g.week > lastW) lastW = g.week; }));
-    const wk = []; Object.entries(res.scores).forEach(([id, l]) => l.forEach(g => { if (g.week === lastW && g.pts >= g.oppPts) wk.push({ id: +id, opp: g.opp, pts: g.pts, op: g.oppPts }); }));
+    const LW = lastWeekResults(res), lastW = LW.lastW, wk = LW.wk.filter(g => g.pts >= g.op), low = LW.wk.slice().sort((x, y) => x.pts - y.pts)[0];
     const seen = new Set(), games = [];
     wk.sort((a, b) => (b.pts - b.op) - (a.pts - a.op)).forEach(g => { const k = [g.id, g.opp].sort((x, y) => x - y).join(','); if (!seen.has(k)) { seen.add(k); games.push(g); } });
     if (!games.length) return null;
     const photos = [], who = n => { const ph = MANAGER_PHOTOS[n]; if (ph && photos.length < 10) { photos.push(ph); return `${n} (the person in attached photo ${photos.length})`; } return `${n} (a cartoon character, no photo)`; };
+    const SETTINGS = ['the burning ruins of a scoreboard tower after the game', 'a muddy battlefield at sunrise with banners and catapults', 'a grand throne room with a messy banquet table', 'a rickety mountain bridge over a lava river', 'a candle-lit library full of overflowing scroll piles', 'a snowy mountain pass with a camp fire', 'a loud blacksmith forge with sparks flying', 'a riverside market with fish and barrels flying', 'a dark cave with glowing mushrooms and a mine cart', 'a hobbit-hole kitchen in full chaos', 'a stormy ship deck with waves crashing', 'a courtroom where the judge is a grumpy troll'], MODES = ["one single hero: the week's biggest loser or lowest scorer in a huge, dramatic, hilarious close-up, everything else tiny in the background", "a head-to-head face-off between the two managers of the week's biggest blowout, split diagonally", 'the biggest winner standing on a pile of defeated rivals, gloating, with one sad loser in the corner', 'an ensemble scene with 4 to 6 managers each reacting to their result in their own funny way', 'a mock trial or awards ceremony where the lowest scorer is being punished and the winner is celebrating', 'a three-panel comic strip about the funniest matchup', 'a chaotic action shot of the closest game, both managers diving for the finish line'], pickR = a => a[Math.floor(Math.random() * a.length)], setting = pickR(SETTINGS), mode = pickR(MODES);
     const vign = games.slice(0, 5).map((g, i) => { const w = res.name(g.id), l = res.name(g.opp), m = g.pts - g.op, tie = m === 0;
       const wt = who(w), lt = who(l);
       return `Scene ${i + 1}: ${tie ? `${wt} and ${lt} tie and shake hands, both baffled` : m >= 30 ? `${wt} stands triumphantly over ${lt}, who is flattened like a pancake with swirling stars` : m >= 10 ? `${wt} beats ${lt} in a comic duel, and ${lt} is knocked on the seat of their pants` : `${wt} narrowly edges out ${lt} in a photo finish, both gasping, ${lt} pouting`}.`; });
     return { week: lastW, names: games.map(g => res.name(g.id)), photos,
-      scene: `A funny, busy cartoon illustration of one whole week of a fantasy football league: a big Middle-earth tavern courtyard with several separate comic vignettes happening at once, each about one matchup. Here are the week's matchups. You do NOT have to show all of them or everyone: pick the funniest 2 to 5 moments and arrange them however makes the best, most entertaining picture, using only the people you need. ${vign.join(' ')} A wise grey wizard in the center holds a long parchment scorecard, shaking his head. Cheering hobbits fill the background.` };
+      scene: `A brand-new, funny cartoon illustration that tells the story of one week of a fantasy football league. It must NOT look like any earlier weekly picture, so do not use a tavern courtyard and do not draw a wizard holding a scorecard unless the setting below asks for it. Setting for this week: ${setting}. Composition for this week: ${mode}. Here are the week's matchups. ${vign.join(' ')}${low ? ` The week's lowest score belongs to ${res.name(low.id)}, who barely put up any points.` : ''} Show only the people the composition needs (it can be one manager or several), as costumed Middle-earth characters, with the mood matching the roast: savage and sarcastic.` };;
   } catch (e) { return null; }
 }
 function recapPoster() {
   try {
     const res = SEASON_RESULTS[SEASON]; if (!res || !res.scores) return '';
-    let lastW = 0; Object.values(res.scores).forEach(l => l.forEach(g => { if (g.week > lastW) lastW = g.week; }));
-    const wk = []; Object.entries(res.scores).forEach(([id, l]) => l.forEach(g => { if (g.week === lastW && g.pts >= g.oppPts) wk.push({ id: +id, opp: g.opp, pts: g.pts, op: g.oppPts }); }));
+    const LW = lastWeekResults(res), lastW = LW.lastW, wk = LW.wk.filter(g => g.pts >= g.op);
     const seen = new Set(), rows = [];
     wk.sort((a, b) => (b.pts - b.op) - (a.pts - a.op)).forEach(g => { const k = [g.id, g.opp].sort((x, y) => x - y).join(','); if (seen.has(k)) return; seen.add(k);
       rows.push({ id: g.id, left: res.name(g.id) + (g.pts === g.op ? ' ties' : ' wins'), sub: 'over ' + res.name(g.opp), right: g.pts.toFixed(1), small: 'to ' + g.op.toFixed(1) }); });
