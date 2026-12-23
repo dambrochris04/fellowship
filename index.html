@@ -248,6 +248,7 @@ article.hl:hover .hook{color:var(--ember)}
 .wkg.th-champ{background:linear-gradient(rgba(184,134,11,.22),rgba(255,255,255,.25));border-color:var(--gold);border-width:2px}.wkg.th-play{background:linear-gradient(rgba(184,134,11,.10),rgba(255,255,255,.25))}
 .wkg.th-tb{background:linear-gradient(rgba(120,40,20,.18),rgba(60,40,30,.08));border-color:#7a2e1a}.wkg.th-tb::before,.wkg.th-tb::after{border-color:#b5441f}.wkg.th-tb .wkdeco i{background:linear-gradient(90deg,transparent,#b5441f,transparent)}.wkg.th-tb .wkdeco svg{stroke:#b5441f}
 .wkg.th-riv{background:linear-gradient(rgba(150,30,20,.12),rgba(255,255,255,.25))}.wkg.th-riv .wkdeco svg{stroke:#9b2c1c}
+.wkg.wktbf{box-shadow:0 0 0 3px #7a8f14,0 0 22px rgba(150,190,20,.55)}.wktag.tbf{color:#eaf08a;font-size:15px;font-weight:700}.wkpun{text-align:center;font-family:'Cinzel',serif;font-weight:700;font-size:13px;letter-spacing:.04em;color:#f6f9c0;background:rgba(40,52,6,.75);border:1px solid #8aa01c;border-radius:4px;padding:5px 8px;margin:0 0 8px}
 .wktag{font-family:'Cinzel',serif;font-size:13px;letter-spacing:.06em;color:var(--ember);text-align:center;margin-bottom:4px;text-transform:uppercase}.wktag.tb{color:var(--mute)}
 .pdt{font-size:14px;color:var(--mute);margin:2px 0 4px;letter-spacing:.02em}
 .pwgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:10px 0 18px}
@@ -566,16 +567,17 @@ footer p+p{bottom:42px}
 #tbShow{margin:10px 0 6px}
 
 .nflpost.big{border:0;padding:0;background:none;margin:6px 0}.nflpost.big>.ptag,.nflpost.big>h3.nfhead{display:none}
-.bigbox{padding:58px 12px 18px;margin:0}.bigbox.bigcr{padding-top:22px}
+.bigbox{padding:34px 10px 12px;margin:0}.bigbox.bigcr{padding-top:16px}
 .bigbox.bg-on.bigtb{background-image:linear-gradient(rgba(12,18,4,.34),rgba(12,18,4,.6)),var(--bbg);background-size:cover;background-position:center}
 .bigbox.bg-on.bigcr{background-image:linear-gradient(rgba(20,10,40,.22),rgba(20,10,40,.5)),var(--bbg);background-size:cover;background-position:center}
-.bigbox .tbk{font-size:14px}.bigbox .tbamt{font-size:clamp(17px,3.6vw,24px)}
-.bigbox .tbf .bgs{font-family:'Cinzel',serif;font-size:clamp(34px,9vw,56px);font-weight:700;line-height:1;margin-top:4px;color:#f6f9c0;text-shadow:2px 3px 0 #2a2005,0 0 18px rgba(170,210,30,.8)}
+.bigbox .tbk{font-size:12px}.bigbox .tbamt{font-size:clamp(13px,3vw,17px)}
+.bigbox .tbf .bgs{font-family:'Cinzel',serif;font-size:clamp(24px,6.4vw,36px);font-weight:700;line-height:1;margin-top:2px;color:#f6f9c0;text-shadow:2px 3px 0 #2a2005,0 0 18px rgba(170,210,30,.8)}
 .bigcr .tbf .bgs{color:#fff3cf;text-shadow:0 3px 0 #6b4a10,0 0 22px rgba(255,208,90,.8)}
-.bigbox .tbf .bgm{font-size:14px;opacity:.92}
-.bigbox .bgst{position:relative;z-index:2;text-align:center;font-family:'Cinzel',serif;font-weight:700;font-size:clamp(15px,3.6vw,19px);margin:12px 0 2px;color:#eaf08a;text-shadow:1px 2px 0 #2a2005}
+.bigbox .tbf .bgm{font-size:12px;opacity:.92}
+.bigbox .bgst{position:relative;z-index:2;text-align:center;font-family:'Cinzel',serif;font-weight:700;font-size:clamp(13px,3.2vw,16px);margin:6px 0 2px;color:#eaf08a;text-shadow:1px 2px 0 #2a2005}
 .bigcr .bgst{color:#fff3cf;text-shadow:0 2px 0 #6b4a10}
-.bigbox .tbf .stand img.cut,.bigbox .tbf.tblead .stand img.cut{height:min(300px,56vw)}
+.bigbox .tbf .stand img.cut,.bigbox .tbf.tblead .stand img.cut{height:min(150px,34vw)}.bigbox .tbf b{font-size:13px}
+.bglink{display:block;position:relative;z-index:2;text-align:center;margin:8px 0 0;font-size:13px;font-weight:700;color:#fff;text-decoration:underline;text-underline-offset:3px;text-shadow:0 1px 2px rgba(0,0,0,.8)}.bigtb .bglink{color:#f6f9c0}.bigcr .bglink{color:#fff3cf}
 .bigtb{box-shadow:inset 0 -44px 54px rgba(90,110,10,.65),0 0 0 3px #1d2a05,0 8px 22px rgba(40,50,0,.6)}
 .bigcr{box-shadow:0 0 0 3px #1b1038,0 0 0 5px #e3b94f,0 0 30px rgba(255,200,80,.45),0 8px 22px rgba(0,0,0,.4)}
 .tbbox.royal{overflow:hidden}
@@ -977,7 +979,7 @@ function liveGames(w) {
   const pp = playoffPairs(w);
   if (!pp || !pp.pairs.length) return games(weeks[w]);
   const e = id => (weeks[w] || []).find(x => x.roster_id === id) || { roster_id: id, points: 0 };
-  return pp.pairs.map(p => ({ a: e(p.a), b: e(p.b), played: (e(p.a).points || 0) + (e(p.b).points || 0) > 0, br: p.br, r: p.r }));
+  return pp.pairs.map(p => ({ a: e(p.a), b: e(p.b), played: (e(p.a).points || 0) + (e(p.b).points || 0) > 0, br: p.br, r: p.r, p: p.p }));
 }
 function games(list) {
   const g = {};
@@ -1509,13 +1511,13 @@ function bigBox(o) {
   const { isTB, A, B, status, foot } = o, nmx = id => esc((teams[id] || {}).name || '?');
   const fig = id => cutImg((teams[id] || {}).name, esc((teams[id] || {}).name || ''), isTB ? 'shame' : 'gold');
   const side = (X, k) => `<div class="tbf${k ? '' : ' tblead'}">${fig(X.id)}<b>${nmx(X.id)}</b><span class="bgs">${X.pts.toFixed(2)}</span><span class="bgm">${X.proj ? 'Proj ' + X.proj + ' &middot; ' : ''}${o.done ? 'Done' : X.left + ' left'}</span></div>`;
-  const vs = `<div class="tbx">VS</div>`, variant = ((liveWeek || 1) % 2) + 1;
+  const vs = `<div class="tbx">VS</div>`, variant = ((liveWeek || 1) % 2) + 1, mu = `<a class="bglink" href="#" data-bgmu="${A.id},${B.id}">See the full matchup, lineups and projections &rsaquo;</a>`;
   if (isTB) {
-    const { bubs, deco } = tbDecoParts();
-    return `<div class="tbbox bigbox bigtb" data-bg="toilet-${variant}">${TB_DRIP}${bubs}${deco}<small class="tbk">WEEK ${liveWeek} &middot; THE TOILET BOWL FINAL</small><span class="tbamt">The loser: ${esc(PUNISHMENT_TEXT)}</span><div class="tbvs">${side(A, 0)}${vs}${side(B, 1)}</div><p class="bgst">${status}</p><em class="tbrg">${foot}</em></div>`;
+    const { bubs } = tbDecoParts();
+    return `<div class="tbbox bigbox bigtb" data-bg="toilet-${variant}">${TB_DRIP}${bubs}<small class="tbk">WEEK ${liveWeek} &middot; THE TOILET BOWL FINAL</small><span class="tbamt">The loser: ${esc(PUNISHMENT_TEXT)}</span><div class="tbvs">${side(A, 0)}${vs}${side(B, 1)}</div><p class="bgst">${status}</p><em class="tbrg">${foot}</em>${mu}</div>`;
   }
   const { fx, crown } = crownFxParts();
-  return `<div class="tbbox royal bigbox bigcr" data-bg="crown-${variant}"><div class="rfx" aria-hidden="true">${fx}</div>${crown}<small class="tbk">WEEK ${liveWeek} &middot; THE LEAGUE CHAMPIONSHIP</small><span class="tbamt">For the crown of the realm</span><div class="tbvs">${side(A, 0)}${vs}${side(B, 1)}</div><p class="bgst">${status}</p><em class="tbrg">${foot}</em></div>`;
+  return `<div class="tbbox royal bigbox bigcr" data-bg="crown-${variant}"><div class="rfx" aria-hidden="true">${fx}</div>${crown}<small class="tbk">WEEK ${liveWeek} &middot; THE LEAGUE CHAMPIONSHIP</small><span class="tbamt">For the crown of the realm</span><div class="tbvs">${side(A, 0)}${vs}${side(B, 1)}</div><p class="bgst">${status}</p><em class="tbrg">${foot}</em>${mu}</div>`;
 }
 function bigBoxBackgrounds() { document.querySelectorAll('#livePosts .bigbox[data-bg]').forEach(el => { const u = 'bigcards/' + el.dataset.bg + '.jpg', im = new Image(); im.onload = () => { el.style.setProperty('--bbg', `url('${u}')`); el.classList.add('bg-on'); }; im.src = u; }); }
 function seasonCfg(season) {
@@ -3340,7 +3342,8 @@ function buildPosts() {
     const ppx = week > regEnd ? playoffPairs(week) : null;
     if (ppx && ppx.pairs.length) {
       const lbMax = Math.max(0, ...ppx.lb.map(m => m.r));
-      ppx.pairs.filter(m => (m.br === 'l' && lbMax && m.r === lbMax) || (m.br === 'w' && m.r === ppx.maxR)).forEach(m => {
+      const hasP = nodes => (nodes || []).some(x => x.p != null); // only the game that decides the title (placement 1) gets the big card, never the other matchup in the same round (such as the third place game)
+      ppx.pairs.filter(m => (m.br === 'l' && lbMax && m.r === lbMax && (hasP(ppx.lb) ? m.p === 1 : true)) || (m.br === 'w' && m.r === ppx.maxR && (hasP(ppx.wb) ? m.p === 1 : true))).forEach(m => {
         const isTB = m.br === 'l', row = id => (weeks[week] || []).find(x => x.roster_id === id) || {}, S = id => {
           let L = null; try { L = lineupFor(id); } catch (e) {}
           return { id, pts: Number(row(id).points) || 0, proj: L && L.projSet > 0 ? L.projSet.toFixed(1) : null, left: L ? L.left.length : 0 };
@@ -3849,6 +3852,8 @@ async function renderWeekTab() {
       } catch (e) {}
       return { g, c };
     }).filter(Boolean).sort((x, y) => Math.abs(x.c.now - .5) - Math.abs(y.c.now - .5));
+    const isTBF = r => r.g.br === 'l' && r.g.p === 1; // the Toilet Bowl championship (the punishment game) is always first
+    rows.sort((x, y) => (isTBF(y) ? 1 : 0) - (isTBF(x) ? 1 : 0));
     const nmW = id => esc((teams[id] || {}).name || '?');
     const proj = pp && pp.projected ? `<p class="wkproj"><b>Projected schedule.</b> Sleeper finalizes Week ${regEnd} on Wednesday at 1 am PST (4 am ET) after stat corrections, so seeds and matchups can still change until then.</p>` : '';
     const byeNote = pp && pp.byes.length ? `<p class="wkproj">First-round byes: ${pp.byes.map(nmW).join(' and ')}.</p>` : '';
@@ -3872,14 +3877,14 @@ async function renderWeekTab() {
         WK_DATA[i].sw = { t: sw.t, up, who: aUp ? nA : nB, pct: Math.round(Math.abs(sw.d) * 100) };
         swing = `${wkTime(sw.t)}: ${aUp ? nA : nB}'s win chance jumped ${Math.round(Math.abs(sw.d) * 100)} points` + (topQ ? ` as ${esc(topQ.p.n)} (${esc([topQ.p.pos, topQ.p.tm].filter(Boolean).join(', '))}) scored ${topQ.d.toFixed(1)} points${gT}.` : '.');
       }
-      const tagTxt = r.g.br ? `<div class="wktag${r.g.br === 'l' ? ' tb' : ''}">${r.g.br === 'l' ? 'Toilet Bowl' : pp && r.g.r === pp.maxR ? 'Championship' : pp && r.g.r === pp.maxR - 1 ? 'Semifinal' : 'Playoffs'} · Round ${r.g.r}${pp && pp.projected ? ' · Projected' : ''}</div>` : '';
+      const tagTxt = isTBF(r) ? `<div class="wktag tb tbf">Toilet Bowl Championship · Week ${liveWeek}${pp && pp.projected ? ' · Projected' : ''}</div><div class="wkpun">THE PUNISHMENT GAME: the loser's punishment is ${esc(PUNISHMENT_TEXT)}</div>` : r.g.br ? `<div class="wktag${r.g.br === 'l' ? ' tb' : ''}">${r.g.br === 'l' ? 'Toilet Bowl' : pp && r.g.r === pp.maxR ? 'Championship' : pp && r.g.r === pp.maxR - 1 ? 'Semifinal' : 'Playoffs'} · Round ${r.g.r}${pp && pp.projected ? ' · Projected' : ''}</div>` : '';
       const pj = rid => { try { const L = lineupFor(rid); return L && L.projSet > 0 ? L.projSet.toFixed(1) : '–'; } catch (e) { return '–'; } };
       const pbox = (rid, pts) => `<div class="wkpp"><span>Projected <b>${pj(rid)}</b></span><span>Actual <b>${(pts || 0).toFixed(2)}</b></span></div>`;
       const ICON = { swords: '<path d="M5 4l14 14M19 4L5 18M3 6l3-3M21 6l-3-3M7 21l-2-2M17 21l2-2"/>', ring: '<circle cx="12" cy="13" r="7"/><circle cx="12" cy="13" r="4"/><path d="M10 4h4l-1 2h-2z"/>', crown: '<path d="M3 18h18M4 18L3 8l5 4 4-7 4 7 5-4-1 10"/><circle cx="3" cy="7" r="1"/><circle cx="12" cy="4" r="1"/><circle cx="21" cy="7" r="1"/>', tree: '<path d="M12 22V10M12 16l-4-3M12 14l4-3M12 10C8 10 5 8 5 5c3 0 5 1 7 3 2-2 4-3 7-3 0 3-3 5-7 5z"/><path d="M5 22h14"/>', eye: '<path d="M2 12c4-6 16-6 20 0-4 6-16 6-20 0z"/><ellipse cx="12" cy="12" rx="1.6" ry="4"/><path d="M12 2v3M6 4l1.5 2.5M18 4l-1.5 2.5"/>' };
       const th = r.g.br === 'l' ? ['th-tb', 'eye', 'The Eye is watching'] : r.g.br ? (pp && r.g.r === pp.maxR ? ['th-champ', 'crown', 'For the throne of Gondor'] : ['th-play', 'tree', 'The White Tree']) : RIVALRY_WEEKS.includes(liveWeek) ? ['th-riv', 'swords', 'Rivals meet'] : ['th-reg', 'ring', 'One ring to rule the week'];
       const deco = `<div class="wkdeco"><i></i><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[th[1]]}</svg><small>${th[2]}</small><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:scaleX(-1)">${ICON[th[1]]}</svg><i></i></div>`;
       const thName = { 'th-champ': 'championship', 'th-play': 'playoffs', 'th-tb': 'toilet', 'th-riv': 'rivalry', 'th-reg': 'regular' }[th[0]], thVar = ((a.roster_id * 7 + b.roster_id * 3 + liveWeek) % 4) + 1;
-      return `<article class="wkg ${th[0]}" data-img="themes/${thName}-${thVar}.jpg">${deco}${tagTxt}<div class="wkh"><div class="t">${nA}</div><div><div class="sc"><span class="vs">vs</span></div></div><div class="t">${nB}</div></div>` +
+      return `<article class="wkg ${th[0]}${isTBF(r) ? ' wktbf' : ''}" data-img="themes/${thName}-${thVar}.jpg">${deco}${tagTxt}<div class="wkh"><div class="t">${nA}</div><div><div class="sc"><span class="vs">vs</span></div></div><div class="t">${nB}</div></div>` +
         `<div class="wkh wkfigs"><div class="wkfig l">${cutImg((teams[a.roster_id] || {}).name, nA, 'wk')}</div><div></div><div class="wkfig r">${cutImg((teams[b.roster_id] || {}).name, nB, 'wk')}</div></div>` +
         (() => { let pa = null, pb = null; try { const LA = lineupFor(a.roster_id), LB = lineupFor(b.roster_id); if (LA && PROJ.map) pa = LA.projSet; if (LB && PROJ.map) pb = LB.projSet; } catch (e) {} const pr = v => v == null ? '-' : v.toFixed(1);
           return `<div class="wkh wkpts"><div><small>Projected</small><b>${pr(pa)}</b></div><div></div><div><small>Projected</small><b>${pr(pb)}</b></div></div><div class="wkh wkpts wkrun"><div><small>Total</small><b>${(a.points || 0).toFixed(2)}</b></div><div></div><div><small>Total</small><b>${(b.points || 0).toFixed(2)}</b></div></div>`; })() +
@@ -3900,6 +3905,7 @@ document.addEventListener('pointermove', e => {
   const rd = hit.parentNode.parentNode.querySelector('.wkread'); if (rd) rd.innerHTML = `<b>${esc(wkTime(t))}</b>: ${d.nA} ${Math.round(p * 100)}%, ${d.nB} ${100 - Math.round(p * 100)}%${t > nowMs() ? ' (projected)' : ''}`;
 });
 $('mdClose').onclick = closeMatchupModal; $('mdModal').addEventListener('click', e => { if (e.target === $('mdModal')) closeMatchupModal(); }); document.addEventListener('keydown', e => { if (e.key === 'Escape' && MD) closeMatchupModal(); });
+document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-bgmu]'); if (!t) return; e.preventDefault(); e.stopPropagation(); const [x, y] = t.dataset.bgmu.split(',').map(Number); openMatchup(x, y, true); }, true);
 $('p-week').onclick = e => { const b = e.target.closest('[data-wk]'); if (b) { const [x, y] = b.dataset.wk.split(',').map(Number); openMatchup(x, y, true); } };
 
 /* Each picture gets its own gradient id: the front-page hero also uses id="sky", and once the banner art hides that hero a browser cannot draw a gradient defined inside a hidden SVG, which left these pictures blank. */
@@ -3931,7 +3937,7 @@ function teaserOf(p) {
   return t && t.toLowerCase() !== plain(p.head).toLowerCase() && t.toLowerCase() !== h.toLowerCase() ? `<p class="tz">${esc(t)}</p>` : '';
 }
 function renderLive() {
-  const rk = p => p.tag === 'Big Game' ? 5 : p.tag === 'Primetime' ? 4 : p.wl ? 3 : p.pin ? 1 : 0; // 4 = Primetime cards (earliest kickoff first, a finished game drops off so the next one moves up), then 3 = a fresh Winners and Losers post // 3 = a fresh Winners and Losers post, pinned above everything for its first 36 hours
+  const rk = p => p.tag === 'Primetime' ? 5 : p.tag === 'Big Game' ? 4 : p.wl ? 3 : p.pin ? 1 : 0; // 4 = Primetime cards (earliest kickoff first, a finished game drops off so the next one moves up), then 3 = a fresh Winners and Losers post // 3 = a fresh Winners and Losers post, pinned above everything for its first 36 hours
   let all = buildPosts().sort((a, b) => rk(b) - rk(a) || (b.ts || 0) - (a.ts || 0) || b.pri - a.pri); const now = nowMs();
   /* After the championship the Live tab holds only the Champion post, the Season Recap and the records poster (the April draft posts replace it later) */
   if ((TAB_PHASE === 'over' || TAB_PHASE === 'draftday') && all.some(p => /^(champion|season recap|draft day|draft review|draft recap|season projection)$/i.test(p.tag || ''))) all = all.filter(p => /^(champion|season recap|draft order|draft day|draft review|draft recap|season projection)$/i.test(p.tag || '') || p.key === 'poster-records');
@@ -4902,7 +4908,7 @@ function renderBracket(pm, res, opts) {
   $('racePaths').innerHTML = ''; $('racePaths').className = '';
   document.querySelectorAll('#p-race h3').forEach(h => { if (h.textContent === 'Playoff Pathways') h.hidden = true; });
   $('pathSub').textContent = '';
-  $('raceNote').textContent = `Odds come from ${bm.N.toLocaleString()} simulated playoff runs using each team's current lineup this week and season scoring averages for later rounds.`;
+  $('raceNote').textContent = '';
 }
 function renderPunTop(pm, res) {
   const box = $('punTop'); if (!box) return;
