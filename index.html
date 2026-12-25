@@ -5308,14 +5308,21 @@ function pickOutcome(season, week, an, bn) {
   const ra = r.rows.find(x => x.name === an), rb = r.rows.find(x => x.name === bn);
   if (!ra || !rb) return null;
   const g = (r.scores[ra.id] || []).find(x => x.week === +week && x.opp === rb.id);
-  if (!g) return null;
+  if (!g) { const q = playoffPick(season, week, ra.id, rb.id); return q ? (q.pa > q.pb ? an : q.pa < q.pb ? bn : 'tie') : null; }
   return g.pts > g.oppPts ? an : g.pts < g.oppPts ? bn : 'tie';
+}
+/* The season totals only hold regular season weeks, so a finished playoff week is read straight from Sleeper's matchups */
+function playoffPick(season, week, ida, idb) {
+  const r = SEASON_RESULTS[season];
+  if (!r || String(season) !== String(SEASON) || +week <= r.regEnd || !isFinal(+week)) return null;
+  try { const x = liveGames(+week).find(q => (q.a.roster_id === ida && q.b.roster_id === idb) || (q.a.roster_id === idb && q.b.roster_id === ida)); if (!x) return null;
+    return x.a.roster_id === ida ? { pa: x.a.points || 0, pb: x.b.points || 0 } : { pa: x.b.points || 0, pb: x.a.points || 0 }; } catch (e) { return null; }
 }
 function pickWhy(season, week, an, bn) { // a finished week with no result: say why instead of "Pending"
   const r = SEASON_RESULTS[season]; if (!r) return 'Pending';
   const ra = r.rows.find(x => x.name === an), rb = r.rows.find(x => x.name === bn); if (!ra || !rb) return 'Pending';
   const mine = (r.scores[ra.id] || []).find(x => x.week === +week);
-  if (!mine) return 'Pending';
+  if (!mine) { if (+week > r.regEnd && isFinal(+week)) { try { return liveGames(+week).some(q => q.a.roster_id === ra.id || q.b.roster_id === ra.id) ? 'Did not play each other' : 'Pending'; } catch (e) {} } return 'Pending'; }
   return mine.opp === rb.id ? 'Pending' : 'Did not play each other';
 }
 function pickStats(seasons) {
